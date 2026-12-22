@@ -7,7 +7,7 @@ export interface SequenceStep {
   image: string;
   blend: "max" | "multiply" | "add";
   holdMs: number;
-  mode: "morph" | "fade" | "dissolve";
+  mode: "morph" | "fade" | "dissolve" | "travel";
   durationMs: number;
 }
 

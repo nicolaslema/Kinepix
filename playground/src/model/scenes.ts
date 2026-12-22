@@ -8,7 +8,7 @@ export interface Scene {
   values: Values;
 }
 
-const step = (type: "text" | "image" | "both", text: string, image: string, mode: "morph" | "fade" | "dissolve", blend: "max" | "multiply" | "add" = "max") =>
+const step = (type: "text" | "image" | "both", text: string, image: string, mode: "morph" | "fade" | "dissolve" | "travel", blend: "max" | "multiply" | "add" = "max") =>
   ({ type, text, image, blend, holdMs: 1600, mode, durationMs: 1100 });
 
 /** Starting points. Between them they turn on every effect, so they also work as a visual check. */
@@ -30,6 +30,13 @@ export const scenes: Scene[] = [
     "grid.colors": ["#fde68a", "#fb923c", "#ef4444"], "grid.canvasBackground": "#2a0f12", "grid.gap": 8, "mask.kind": "sequence",
     "mask.text.strength": 1.5,
     "mask.sequence.steps": [step("text", "UNO", "", "morph"), step("image", "", "sphere", "dissolve"), step("text", "DOS", "", "fade"), step("both", "AMBOS", "stripes", "morph", "multiply")] } },
+  { id: "mudanza", name: "Mudanza", engine: "grid", about: "Los mismos píxeles viajan de una forma a la siguiente.", values: {
+    "grid.colors": ["#5fe0e0", "#ffe0a3", "#ff9452", "#8b7cf6"], "grid.canvasBackground": "#12142e", "grid.gap": 8, "mask.kind": "sequence", "mask.image.sampleMode": "alpha",
+    "mask.sequence.steps": [
+      { ...step("text", "VIAJA", "", "travel"), durationMs: 1800 }, { ...step("image", "", "rocket", "travel"), durationMs: 1800 },
+      { ...step("text", "LEJOS", "", "travel"), durationMs: 1800 }, { ...step("image", "", "sphere", "travel"), durationMs: 1800 }],
+    "grid.organicNoise.enabled": true, "grid.organicNoise.falloff": "none", "grid.organicNoise.strength": 0.12, "grid.organicNoise.speed": 0.001,
+    "grid.hoverEffects.mode": "reactive", "grid.hoverEffects.displace": 14 } },
   { id: "marea", name: "Marea", engine: "grid", about: "Dos capas de ruido, oleaje y color por celda.", values: {
     "grid.colors": ["#0ea5e9", "#22d3ee", "#a7f3d0", "#6366f1"], "grid.canvasBackground": "#071a2f", "grid.gap": 11,
     "grid.organicNoise.enabled": true, "grid.organicNoise.falloff": "none", "grid.organicNoise.strength": 0.8,

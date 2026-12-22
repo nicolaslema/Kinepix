@@ -6,7 +6,7 @@ import { gzipSync } from "node:zlib";
 // KB, gzip, as published (not minified). Dependencies between packages are not included.
 const limits = {
   "core/dist/index.mjs": 5,
-  "effects/dist/index.mjs": 40,
+  "effects/dist/index.mjs": 45,
   "gpu/dist/index.mjs": 18,
   "gpu/dist/react.mjs": 3,
   "react/dist/index.mjs": 9

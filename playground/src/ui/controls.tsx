@@ -111,7 +111,7 @@ function ListEditor<T>({ items, onChange, create, name, max, children }: {
 }
 
 const STEP_TYPES = [["text", "Texto"], ["image", "Imagen"], ["both", "Texto e imagen"]] as const;
-const STEP_MODES = [["morph", "Se transforma"], ["fade", "Se funde"], ["dissolve", "Se disuelve"]] as const;
+const STEP_MODES = [["morph", "Se transforma"], ["fade", "Se funde"], ["dissolve", "Se disuelve"], ["travel", "Viaja"]] as const;
 const STEP_BLENDS = [["max", "Unión"], ["multiply", "Intersección"], ["add", "Suma"]] as const;
 
 function SequenceControl({ value, onChange }: ControlProps<SequenceStep[]>) {
