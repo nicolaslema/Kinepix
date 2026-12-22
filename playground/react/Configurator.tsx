@@ -1,7 +1,7 @@
 import { CSSProperties, useMemo, useRef, useState } from "react";
-import { PixelGridCanvas } from "@pixel-engine/react";
-import type { PixelGridPresetName, PixelGridMaskInput, DebugHudPosition } from "@pixel-engine/react";
-import type { PixelGridEffect } from "@pixel-engine/effects";
+import { PixelGridCanvas } from "@kinepix/react";
+import type { PixelGridPresetName, PixelGridMaskInput, DebugHudPosition } from "@kinepix/react";
+import type { PixelGridEffect } from "@kinepix/effects";
 import type {
   PixelGridConfig,
   PixelGridInfluenceOptions,
@@ -16,7 +16,7 @@ import type {
   WaveWobbleDirection,
   ScanLineDirection,
   ShockwaveTriggerMode
-} from "@pixel-engine/effects";
+} from "@kinepix/effects";
 import { Button, ColorControl, FileControl, Section, SelectControl, SliderControl, TextControl, ToggleControl, panelStyle } from "./controls";
 
 const PRESETS: PixelGridPresetName[] = ["minimal", "card-soft", "card-ripple", "hero-image"];

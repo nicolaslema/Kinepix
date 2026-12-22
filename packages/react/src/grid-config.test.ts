@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PixelEngine } from "@pixel-engine/core";
-import { PixelGridEffect } from "@pixel-engine/effects";
+import { Engine } from "@kinepix/core";
+import { PixelGridEffect } from "@kinepix/effects";
 import { createMaskConfig, resolveGridConfigInput, resolveGridConfigInputWithWarnings } from "./grid-config";
 import {
   createPixelPreset,
@@ -68,7 +68,7 @@ describe("grid config helpers", () => {
     // Bug being guarded against: the hybrid branch used to auto-derive a default timeline
     // by re-declaring each already-declared textMask/imageMask into maskTimeline.items
     // (full mask redefinition, same id). Since normalizeMaskCollections (in
-    // @pixel-engine/effects) treats textMasks/imageMasks and maskTimeline.items as
+    // @kinepix/effects) treats textMasks/imageMasks and maskTimeline.items as
     // independent declaration sources, the same id showed up twice, the second
     // registration was dropped as a duplicate, and the whole auto-derived timeline
     // silently ended up disabled (0 usable steps) instead of cycling through both masks.
@@ -115,7 +115,7 @@ describe("grid config helpers", () => {
 
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({ canvas, width: 200, height: 120 });
+    const engine = new Engine({ canvas, width: 200, height: 120 });
     const resolved = resolveGridConfigInput({
       preset: "minimal",
       mask: { type: "hybrid", texts: [{ text: "A" }, { text: "B" }] }
@@ -293,7 +293,7 @@ describe("grid config helpers", () => {
     // resolveGridConfigInput's job is merging preset/gridConfig/mask and guarding the
     // *required* scalars (colors/gap/expandEase/breathSpeed) -- it intentionally passes
     // hoverEffects/rippleEffects/breathing through unresolved. Defaults/clamping for those
-    // is @pixel-engine/effects' resolvePixelGridConfig's job (single authority) -- see
+    // is @kinepix/effects' resolvePixelGridConfig's job (single authority) -- see
     // packages/effects/src/entities/pixel-grid/normalizeConfig.test.ts for clamp coverage
     // (resolvePixelGridConfig is an internal resolver, not part of the public package API,
     // so it can't be exercised from here across the package boundary).
@@ -383,7 +383,7 @@ describe("grid config helpers", () => {
     expect(JSON.stringify(second)).toBe(JSON.stringify(first));
   });
 
-  it("passes singular and plural mask props through independently when both are set on gridConfig (ordering/dedup is @pixel-engine/effects' job)", () => {
+  it("passes singular and plural mask props through independently when both are set on gridConfig (ordering/dedup is @kinepix/effects' job)", () => {
     const resolved = resolveGridConfigInput({
       preset: "minimal",
       gridConfig: {

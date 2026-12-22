@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PixelEngine } from "@pixel-engine/core";
+import { Engine } from "@kinepix/core";
 import { resolvePixelGridConfig } from "../normalizeConfig";
 import { createPixelGridRuntimeController } from "./runtime-controller";
 import { PixelGridConfig } from "../types";
@@ -42,7 +42,7 @@ describe("createPixelGridRuntimeController", () => {
     vi.stubGlobal("Image", FailingImage);
 
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 220,
       height: 140
@@ -84,7 +84,7 @@ describe("createPixelGridRuntimeController", () => {
 
   it("runs update/render and keeps timeline controls available", () => {
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 220,
       height: 140
@@ -162,7 +162,7 @@ describe("createPixelGridRuntimeController", () => {
       });
 
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 200,
       height: 120
@@ -214,7 +214,7 @@ describe("createPixelGridRuntimeController", () => {
     const unfusedHoverSpy = vi.spyOn(interactionCoordinator, "applyHoverInteractionsPass");
 
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 200,
       height: 120
@@ -254,7 +254,7 @@ describe("createPixelGridRuntimeController", () => {
   describe("cell-count guard (item 1.1)", () => {
     it("clamps the effective gap and reports a warning when the cap is exceeded", () => {
       const canvas = document.createElement("canvas");
-      const engine = new PixelEngine({ canvas, width: 400, height: 300 });
+      const engine = new Engine({ canvas, width: 400, height: 300 });
 
       const config: PixelGridConfig = {
         colors: ["#334155", "#475569", "#64748b"],
@@ -286,7 +286,7 @@ describe("createPixelGridRuntimeController", () => {
 
     it("reports no warnings when the cell count is under the cap", () => {
       const canvas = document.createElement("canvas");
-      const engine = new PixelEngine({ canvas, width: 200, height: 120 });
+      const engine = new Engine({ canvas, width: 200, height: 120 });
 
       const config: PixelGridConfig = {
         colors: ["#334155", "#475569", "#64748b"],
@@ -311,7 +311,7 @@ describe("createPixelGridRuntimeController", () => {
 
     it("keeps the buffer's gap consistent with its actual cell count after a clamp", () => {
       const canvas = document.createElement("canvas");
-      const engine = new PixelEngine({ canvas, width: 400, height: 300 });
+      const engine = new Engine({ canvas, width: 400, height: 300 });
 
       const config: PixelGridConfig = {
         colors: ["#334155", "#475569", "#64643b"],
@@ -344,7 +344,7 @@ describe("createPixelGridRuntimeController", () => {
   describe("ripple maxRadius (item 2.2)", () => {
     it("dies at the configured maxRadius instead of the canvas-derived default", () => {
       const canvas = document.createElement("canvas");
-      const engine = new PixelEngine({ canvas, width: 400, height: 300 });
+      const engine = new Engine({ canvas, width: 400, height: 300 });
 
       const config: PixelGridConfig = {
         colors: ["#334155", "#475569", "#64748b"],
@@ -376,7 +376,7 @@ describe("createPixelGridRuntimeController", () => {
 
     it("falls back to the canvas-derived default when maxRadius is unset", () => {
       const canvas = document.createElement("canvas");
-      const engine = new PixelEngine({ canvas, width: 400, height: 300 });
+      const engine = new Engine({ canvas, width: 400, height: 300 });
 
       const config: PixelGridConfig = {
         colors: ["#334155", "#475569", "#64748b"],

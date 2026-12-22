@@ -37,5 +37,5 @@ export function warnIfResponsiveCanvasStyleMismatch(
   const message = getResponsiveCanvasStyleWarning(style, fitMode);
   if (!message) return;
   if (typeof process !== "undefined" && process.env?.NODE_ENV === "production") return;
-  console.warn(`[pixel-engine/react] ${message}`);
+  console.warn(`[@kinepix/react] ${message}`);
 }

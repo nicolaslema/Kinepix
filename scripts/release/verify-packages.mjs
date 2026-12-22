@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { execSync } from "node:child_process";
 
 const root = resolve(process.cwd());
-const outDir = mkdtempSync(join(tmpdir(), "pixel-engine-pack-verify-"));
+const outDir = mkdtempSync(join(tmpdir(), "kinepix-pack-verify-"));
 
 function run(command) {
   execSync(command, {
@@ -27,14 +27,14 @@ function assertTarball(prefix) {
 
 try {
   run(`npm pack --pack-destination "${outDir}"`);
-  run(`npm pack --pack-destination "${outDir}" -w @pixel-engine/core`);
-  run(`npm pack --pack-destination "${outDir}" -w @pixel-engine/effects`);
-  run(`npm pack --pack-destination "${outDir}" -w @pixel-engine/react`);
+  run(`npm pack --pack-destination "${outDir}" -w @kinepix/core`);
+  run(`npm pack --pack-destination "${outDir}" -w @kinepix/effects`);
+  run(`npm pack --pack-destination "${outDir}" -w @kinepix/react`);
 
-  assertTarball("pixel-engine-");
-  assertTarball("pixel-engine-core-");
-  assertTarball("pixel-engine-effects-");
-  assertTarball("pixel-engine-react-");
+  assertTarball("kinepix-");
+  assertTarball("kinepix-core-");
+  assertTarball("kinepix-effects-");
+  assertTarball("kinepix-react-");
 
   console.log("release-pack-verify: all tarballs generated successfully");
 } finally {

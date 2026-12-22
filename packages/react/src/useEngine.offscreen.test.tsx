@@ -1,18 +1,18 @@
 import React, { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRoot, Root } from "react-dom/client";
-import { PixelEngine } from "@pixel-engine/core";
-import { usePixelEngine } from "./usePixelEngine";
-import { UsePixelEngineOptions } from "./types";
+import { Engine } from "@kinepix/core";
+import { useEngine } from "./useEngine";
+import { UseEngineOptions } from "./types";
 
 type Entry = { isIntersecting: boolean };
 
-describe("usePixelEngine offscreen pause", () => {
+describe("useEngine offscreen pause", () => {
   let container: HTMLDivElement;
   let root: Root;
   let notify: (...entries: Entry[]) => void;
   let observers: Array<{ disconnect: ReturnType<typeof vi.fn> }>;
-  let engine: PixelEngine;
+  let engine: Engine;
   let tick: FrameRequestCallback;
   let now: number;
 
@@ -49,9 +49,9 @@ describe("usePixelEngine offscreen pause", () => {
     vi.restoreAllMocks();
   });
 
-  function mount(options: Partial<UsePixelEngineOptions> = {}): void {
+  function mount(options: Partial<UseEngineOptions> = {}): void {
     function Test() {
-      const { canvasRef } = usePixelEngine({ width: 100, height: 100, onReady: (e) => { engine = e; }, ...options });
+      const { canvasRef } = useEngine({ width: 100, height: 100, onReady: (e) => { engine = e; }, ...options });
       return <canvas ref={canvasRef} />;
     }
     act(() => root.render(<Test />));

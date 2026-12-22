@@ -1,4 +1,4 @@
-import { type EnginePointerSource } from "@pixel-engine/core";
+import { type EnginePointerSource } from "@kinepix/core";
 import { HoverInfluence } from "../../../influences/HoverInfluence";
 import { InfluenceManager } from "../../../influences/InfluenceManager";
 import { OrganicNoiseInfluence } from "../../../influences/OrganicNoiseInfluence";

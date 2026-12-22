@@ -587,7 +587,7 @@ describe("usePixelGridEffect", () => {
       );
     });
 
-    // The underlying usePixelEngine still double-invokes under StrictMode (phantom engine
+    // The underlying useEngine still double-invokes under StrictMode (phantom engine
     // created and destroyed, then a live one created), but the grid-creation effect only
     // fires once it observes a stable, non-null engine -- so the grid effect itself is
     // created and attached exactly once here, not twice.

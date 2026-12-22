@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
-import { PixelGridEffect } from "@pixel-engine/effects";
-import { usePixelEngine } from "./usePixelEngine";
+import { PixelGridEffect } from "@kinepix/effects";
+import { useEngine } from "./useEngine";
 import { UsePixelGridEffectOptions, UsePixelGridEffectResult } from "./types";
 import { resolveGridConfigInputWithWarnings } from "./grid-config";
 import { isPlainObject } from "./internal/deep-merge-config";
@@ -63,7 +63,7 @@ function stableSerialize(value: unknown): string {
 }
 
 /**
- * Owns a `PixelGridEffect` attached to a canvas managed by `usePixelEngine`.
+ * Owns a `PixelGridEffect` attached to a canvas managed by `useEngine`.
  *
  * Recreates the underlying `PixelGridEffect` whenever the *resolved* `gridConfig`/
  * `influenceOptions` change in content (not identity) or `effectKey` changes — see
@@ -92,7 +92,7 @@ export function usePixelGridEffect(options: UsePixelGridEffectOptions): UsePixel
     ...engineOptions
   } = options;
 
-  const { canvasRef, engine, isReady } = usePixelEngine({
+  const { canvasRef, engine, isReady } = useEngine({
     width,
     height,
     fitMode,

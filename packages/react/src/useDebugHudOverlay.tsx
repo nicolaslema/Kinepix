@@ -1,13 +1,13 @@
 import { CSSProperties, MutableRefObject, ReactNode, RefObject, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { PixelEngine } from "@pixel-engine/core";
-import { PixelGridEffect } from "@pixel-engine/effects";
+import { Engine } from "@kinepix/core";
+import { PixelGridEffect } from "@kinepix/effects";
 import { DebugHudOptions, DebugHudPosition } from "./types";
 
 interface UseDebugHudOverlayParams {
   canvasRef: RefObject<HTMLCanvasElement | null>;
   gridRef: MutableRefObject<PixelGridEffect | null>;
-  engine: PixelEngine | null;
+  engine: Engine | null;
   options?: DebugHudOptions;
 }
 
@@ -115,7 +115,7 @@ export function useDebugHudOverlay(params: UseDebugHudOverlayParams): ReactNode 
     const update = () => {
       const canvas = params.canvasRef.current;
       if (!canvas) {
-        hud.textContent = "pixel-engine hud: canvas unavailable";
+        hud.textContent = "kinepix hud: canvas unavailable";
         return;
       }
 
@@ -124,7 +124,7 @@ export function useDebugHudOverlay(params: UseDebugHudOverlayParams): ReactNode 
 
       const engine = params.engine;
       const grid = params.gridRef.current;
-      const lines: string[] = ["pixel-engine hud"];
+      const lines: string[] = ["kinepix hud"];
 
       if (options.showFps) {
         const fps = engine?.getFPS?.();
@@ -194,7 +194,7 @@ export function useDebugHudOverlay(params: UseDebugHudOverlayParams): ReactNode 
   return createPortal(
     <div
       ref={hudRef}
-      data-pixel-engine-debug-hud="true"
+      data-kinepix-debug-hud="true"
       role="status"
       aria-live="polite"
       style={hudStyle}

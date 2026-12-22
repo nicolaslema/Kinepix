@@ -2,25 +2,25 @@ import { IRenderer } from "../renderers/IRenderer";
 
 export type QualityLevel = "low" | "medium" | "high";
 
-export interface PixelEngineRendererFactory {
+export interface EngineRendererFactory {
   (canvas: HTMLCanvasElement): IRenderer;
 }
 
-export interface PixelEngineLoopOptions {
+export interface EngineLoopOptions {
   fixedTimeStep?: number;
   maxDelta?: number;
   maxUpdatesPerFrame?: number;
 }
 
-export interface PixelEngineOptions {
+export interface EngineOptions {
   width: number;
   height: number;
   canvas: HTMLCanvasElement;
   // Runtime scheduling profile used to derive loop defaults.
   quality?: QualityLevel;
   // Explicit loop tuning overrides quality defaults.
-  loop?: PixelEngineLoopOptions;
+  loop?: EngineLoopOptions;
   clearColor?: string | null;
   devicePixelRatio?: number;
-  rendererFactory?: PixelEngineRendererFactory;
+  rendererFactory?: EngineRendererFactory;
 }

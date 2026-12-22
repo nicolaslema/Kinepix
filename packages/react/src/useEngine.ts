@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { PixelEngine, PixelEngineOptions } from "@pixel-engine/core";
-import { UsePixelEngineOptions, UsePixelEngineResult } from "./types";
+import { Engine, EngineOptions } from "@kinepix/core";
+import { UseEngineOptions, UseEngineResult } from "./types";
 
 function getClientSize(canvas: HTMLCanvasElement): { width: number; height: number } {
   return {
@@ -10,11 +10,11 @@ function getClientSize(canvas: HTMLCanvasElement): { width: number; height: numb
 }
 
 /**
- * Owns a `PixelEngine` instance's lifecycle (construction, start, resize, teardown) bound to
+ * Owns an `Engine` instance's lifecycle (construction, start, resize, teardown) bound to
  * a `<canvas>` via the returned `canvasRef`. SSR-safe: the engine is only constructed once
  * mounted in a browser (`typeof window !== "undefined"`).
  */
-export function usePixelEngine(options: UsePixelEngineOptions): UsePixelEngineResult {
+export function useEngine(options: UseEngineOptions): UseEngineResult {
   const {
     width,
     height,
@@ -35,7 +35,7 @@ export function usePixelEngine(options: UsePixelEngineOptions): UsePixelEngineRe
   } = options;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const engineRef = useRef<PixelEngine | null>(null);
+  const engineRef = useRef<Engine | null>(null);
   const onReadyRef = useRef(onReady);
   const onDestroyRef = useRef(onDestroy);
   const onHoverStartRef = useRef(onHoverStart);
@@ -63,7 +63,7 @@ export function usePixelEngine(options: UsePixelEngineOptions): UsePixelEngineRe
         ? getClientSize(canvas)
         : { width: Math.max(1, width), height: Math.max(1, height) };
 
-    const engineOptions: PixelEngineOptions = {
+    const engineOptions: EngineOptions = {
       canvas,
       width: resolvedSize.width,
       height: resolvedSize.height,
@@ -73,11 +73,11 @@ export function usePixelEngine(options: UsePixelEngineOptions): UsePixelEngineRe
       devicePixelRatio
     };
 
-    let engine: PixelEngine;
+    let engine: Engine;
     try {
       engine = createEngineRef.current
         ? createEngineRef.current(engineOptions)
-        : new PixelEngine(engineOptions);
+        : new Engine(engineOptions);
     } catch (error) {
       onEngineErrorRef.current?.(error);
       return () => {};

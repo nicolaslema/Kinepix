@@ -4,6 +4,9 @@ All notable changes to this project are documented in this file.
 
 ## [Unreleased]
 
+### Renamed
+- The project is now **Kinepix**. Packages: `pixel-engine` → `kinepix`, `@pixel-engine/{core,effects,react}` → `@kinepix/{core,effects,react}`. Exports: `PixelEngine` → `Engine`, `usePixelEngine` → `useEngine`, and their derived types. There are no compatibility aliases because the old names were never published. Entries below keep the names in use at the time.
+
 ### Internal
 - Removed the manually-mirrored root `src/{core,input,scene,renderers,grid,utils,entities,influences}` copy of `packages/core/src` / `packages/effects/src`. `packages/*/src` is now the only source location; root `src/` contains only the aggregate re-export (`src/index.ts`) and playground assets.
 - All unit tests moved from root `src/**/*.test.ts` into their matching `packages/{core,effects}/src/**` locations (colocated with the source they test).

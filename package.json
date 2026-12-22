@@ -1,5 +1,5 @@
 {
-  "name": "pixel-engine",
+  "name": "kinepix",
   "version": "1.0.0",
   "description": "A high-performance typed-array based pixel simulation engine.",
   "author": "nicolaslema",
@@ -38,8 +38,8 @@
     }
   },
   "dependencies": {
-    "@pixel-engine/core": "^1.0.0",
-    "@pixel-engine/effects": "^1.0.0"
+    "@kinepix/core": "^1.0.0",
+    "@kinepix/effects": "^1.0.0"
   },
   "sideEffects": false,
   "files": [
@@ -52,7 +52,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint \"src/**/*.ts\" \"packages/*/src/**/*.{ts,tsx}\" \"playground/**/*.{ts,tsx}\" \"scripts/**/*.{mjs,cjs}\"",
     "format": "prettier --write \"src/**/*.ts\" \"packages/*/src/**/*.{ts,tsx}\" \"playground/**/*.{ts,tsx}\" \"scripts/**/*.{mjs,cjs}\"",
-    "build:packages": "npm run build -w @pixel-engine/core && npm run build -w @pixel-engine/effects && npm run build -w @pixel-engine/react",
+    "build:packages": "npm run build -w @kinepix/core && npm run build -w @kinepix/effects && npm run build -w @kinepix/react",
     "build:all": "npm run build:packages && npm run build",
     "bench:pixelgrid": "npm run build:all && node scripts/bench/pixelgrid-bench.cjs --suite=all --runs=3",
     "bench:pixelgrid:classic": "npm run build:all && node scripts/bench/pixelgrid-bench.cjs --suite=classic --runs=5",
@@ -72,7 +72,7 @@
     "release:docs:prepare": "node scripts/release/prepare-release-docs.mjs",
     "release:docs:check": "node scripts/release/check-release-docs.mjs",
     "release:pack:verify": "node scripts/release/verify-packages.mjs",
-    "pack:dry": "npm pack --dry-run && npm pack --dry-run -w @pixel-engine/core && npm pack --dry-run -w @pixel-engine/effects && npm pack --dry-run -w @pixel-engine/react",
+    "pack:dry": "npm pack --dry-run && npm pack --dry-run -w @kinepix/core && npm pack --dry-run -w @kinepix/effects && npm pack --dry-run -w @kinepix/react",
     "smoke:consumer": "node scripts/smoke-consumer.mjs",
     "release:check": "npm run verify && npm run check:use-client && npm run release:docs:check && npm run pack:dry && npm run release:pack:verify && npm run smoke:consumer",
     "build:playground": "vite build",

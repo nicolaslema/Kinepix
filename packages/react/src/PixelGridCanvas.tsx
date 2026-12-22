@@ -1,5 +1,5 @@
 import { CSSProperties, forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from "react";
-import { PixelGridEffect } from "@pixel-engine/effects";
+import { PixelGridEffect } from "@kinepix/effects";
 import { usePixelGridEffect } from "./usePixelGridEffect";
 import { PixelGridCanvasHandle, PixelGridCanvasProps } from "./types";
 import { useScrollReactiveGrid } from "./useScrollReactiveGrid";

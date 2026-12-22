@@ -1,4 +1,4 @@
-import { type EnginePointerSource } from "@pixel-engine/core";
+import { type EnginePointerSource } from "@kinepix/core";
 import { Influence, BlendMode } from "./Influence";
 import {
   cellularNoise2D,

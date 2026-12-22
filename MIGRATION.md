@@ -2,6 +2,20 @@
 
 This guide covers migration to the formal v1 stable baseline and the new package split.
 
+## Update: Unreleased — renamed to Kinepix (2026-12-22)
+
+| Before | Now |
+|---|---|
+| `pixel-engine` | `kinepix` |
+| `@pixel-engine/core`, `/effects`, `/react` | `@kinepix/core`, `/effects`, `/react` |
+| `PixelEngine` | `Engine` |
+| `PixelEngineOptions`, `PixelEngineLoopOptions`, `PixelEngineRendererFactory` | `EngineOptions`, `EngineLoopOptions`, `EngineRendererFactory` |
+| `usePixelEngine` | `useEngine` |
+| `UsePixelEngineOptions`, `UsePixelEngineResult` | `UseEngineOptions`, `UseEngineResult` |
+| `data-pixel-engine-debug-hud` | `data-kinepix-debug-hud` |
+
+`PixelGridEffect`, `PixelGridCanvas`, `PixelCanvas`, `PixelCard`, `PixelSurface` and `usePixelGridEffect` keep their names. There are no aliases: the old packages were never published. Older entries in this guide keep the old names.
+
 ## Update: Unreleased — `expandEase` no longer depends on `quality` (2026-12-22)
 
 - `expandEase` is now defined per 1/60 s. `quality="medium"` looks the same, `low` reaches its target faster and `high` slower, all in the same time. If you tuned `expandEase` for `low` or `high`, check it again.
