@@ -29,6 +29,7 @@ All notable changes to this project are documented in this file.
 - Cells are drawn at subpixel positions and sizes, so movement no longer advances in whole-pixel steps.
 - `usePixelGridEffect` runs the effect's `onDestroy` when the grid is recreated or unmounted.
 - `PixelGridEffect.resize` works in place: surviving cells keep size, color and breathing phase, images are not reloaded, and ripples, post-effects and the mask timeline keep their progress.
+- `expandEase` is applied per 1/60 s, so cells grow at the same speed with every `quality`. `medium` is unchanged; `low` is now faster and `high` slower than before.
 - Text masks are drawn again once their web font has loaded.
 
 ### Added

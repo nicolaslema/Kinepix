@@ -4,7 +4,7 @@ exports[`PixelGrid visual baseline > breathing baseline 1`] = `
 {
   "active": 428,
   "avgOpacity": 0.962,
-  "avgSize": 1.487,
+  "avgSize": 1.458,
   "sample": [
     {
       "c": "#111827",
@@ -238,7 +238,7 @@ exports[`PixelGrid visual baseline > classic hover circle baseline 1`] = `
 {
   "active": 285,
   "avgOpacity": 1,
-  "avgSize": 0.771,
+  "avgSize": 0.753,
   "sample": [
     {
       "c": "#334155",
@@ -472,7 +472,7 @@ exports[`PixelGrid visual baseline > reactive hover + ripple baseline 1`] = `
 {
   "active": 513,
   "avgOpacity": 1,
-  "avgSize": 2.138,
+  "avgSize": 2.079,
   "sample": [
     {
       "c": "#64748b",

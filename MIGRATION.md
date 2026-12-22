@@ -2,6 +2,10 @@
 
 This guide covers migration to the formal v1 stable baseline and the new package split.
 
+## Update: Unreleased — `expandEase` no longer depends on `quality` (2026-12-22)
+
+- `expandEase` is now defined per 1/60 s. `quality="medium"` looks the same, `low` reaches its target faster and `high` slower, all in the same time. If you tuned `expandEase` for `low` or `high`, check it again.
+
 ## Update: Unreleased — loop pauses offscreen, and catch-up updates are capped (2026-12-22)
 
 - React hooks and components stop the loop while the canvas is outside the viewport. Pass `pauseOffscreen={false}` if your simulation must keep running unseen.
