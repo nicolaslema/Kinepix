@@ -1,5 +1,5 @@
-// Installs the @kinepix/gpu tarball in a new Next.js App Router project, builds it and opens
-// it in Chrome. Usage: npm run smoke:next (needs network access and Chrome or CHROME_PATH).
+// Installs the packages for React in a new Next.js App Router project, builds it and opens it in
+// Chrome. Usage: npm run smoke:next (needs network access and Chrome or CHROME_PATH).
 /* global window, document */
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -25,16 +25,24 @@ const freePort = () => new Promise((done) => {
 let server;
 let browser;
 try {
-  npm(`pack --pack-destination "${app}" -w @kinepix/gpu`, process.cwd());
-  const tarball = readdirSync(app).find((file) => file.endsWith(".tgz"));
+  npm(`pack --pack-destination "${app}" ${["core", "effects", "gpu", "react"].map((name) => `-w @kinepix/${name}`).join(" ")}`, process.cwd());
+  const tarballs = readdirSync(app).filter((file) => file.endsWith(".tgz")).map((file) => `./${file}`).join(" ");
   mkdirSync(join(app, "app"));
   write("package.json", JSON.stringify({ name: "smoke-next", private: true }));
   write("app/layout.jsx", `export default function Layout({ children }) {
   return <html lang="en"><body style={{ margin: 0 }}>{children}</body></html>;
 }`);
   // A Server Component that renders the client one
-  write("app/page.jsx", `import { Scene } from "./scene";
-export default function Page() { return <Scene />; }`);
+  write("app/page.jsx", `import { PixelGrid } from "@kinepix/react";
+import { Scene } from "./scene";
+export default function Page() {
+  return <>
+    <Scene />
+    <div id="grid" style={{ position: "fixed", right: 0, top: 0, width: 200, height: 120 }}>
+      <PixelGrid colors={["#0000ff"]} background="#ffffff" gap={10} noise={{ strength: 9 }} text="HI"><b>Content</b></PixelGrid>
+    </div>
+  </>;
+}`);
   write("app/scene.jsx", `"use client";
 import { useRef } from "react";
 import { shapeFromFunction } from "@kinepix/gpu";
@@ -51,7 +59,7 @@ export function Scene() {
     <div style={{ position: "fixed", inset: 0 }}><PixelField shapes={shapes} count={2500} progress={progress} pointer={false} /></div>
   </main>;
 }`);
-  npm(`install --no-audit --no-fund --no-package-lock next@${NEXT_VERSION} react@19 react-dom@19 ./${tarball}`, app);
+  npm(`install --no-audit --no-fund --no-package-lock next@${NEXT_VERSION} react@19 react-dom@19 ${tarballs}`, app);
 
   const next = join(app, "node_modules/next/dist/bin/next");
   execFileSync(process.execPath, [next, "build"], { cwd: app, env, stdio: "inherit" });
@@ -76,7 +84,7 @@ export function Scene() {
   }
   const center = async () => {
     await page.waitForTimeout(2000);
-    const image = (await page.locator("canvas").screenshot()).toString("base64");
+    const image = (await page.locator("main canvas").screenshot()).toString("base64");
     return page.evaluate(async (data) => {
       const image = new window.Image();
       image.src = `data:image/png;base64,${data}`;
@@ -91,6 +99,15 @@ export function Scene() {
   const bottom = await center();
   if (top[0] < 200 || top[1] > 60) throw new Error(`Expected the first shape in red, got ${top}`);
   if (bottom[1] < 200 || bottom[0] > 60) throw new Error(`Expected the second shape in green, got ${bottom}`);
+  const grid = page.locator("#grid");
+  if ((await grid.innerText()) !== "Content") throw new Error("The content of the grid is missing");
+  const blue = await grid.locator("canvas").evaluate((canvas) => {
+    const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] < 40 && data[i + 2] > 200) count++;
+    return count / (data.length / 4);
+  });
+  if (blue < 0.3) throw new Error(`Expected a grid with blue cells, got ${(blue * 100).toFixed(1)} % of blue`);
   if (errors.length) throw new Error(errors.join("\n"));
   console.log("Next.js smoke test passed: build, server rendering, hydration and scroll");
 } finally {

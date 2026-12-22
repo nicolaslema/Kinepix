@@ -99,18 +99,23 @@ async function views(browser) {
   await page.waitForTimeout(500);
   if (colors(await page.locator(".stage").screenshot()) < 4) fail("without React", "the canvas looks empty");
 
-  at("live options without React");
   const stage = page.locator(".stage").first();
-  await stage.locator("canvas").evaluate((canvas) => { canvas.dataset.same = "yes"; });
-  const before = await stage.screenshot();
   const gap = page.locator('[data-path="grid.gap"] input[type=number]');
-  const initialGap = await gap.inputValue();
-  await gap.fill("24");
-  await page.waitForTimeout(500);
-  const after = await stage.screenshot();
-  if (colors(after) < 4 || before.equals(after)) fail("live options", "the new gap is not drawn");
-  if ((await stage.locator("canvas").getAttribute("data-same")) !== "yes") fail("live options", "the canvas was created again");
-  await gap.fill(initialGap);
+  for (const api of ["vanilla", "react"]) {
+    at(`live options: ${api}`);
+    await setMode("stage.api", api);
+    await page.waitForTimeout(600);
+    await stage.locator("canvas").evaluate((canvas) => { canvas.dataset.same = "yes"; });
+    const cells = page.locator(".status div", { hasText: "Celdas" }).locator("dd");
+    const initial = { gap: await gap.inputValue(), picture: await stage.screenshot(), cells: await cells.textContent() };
+    await gap.fill("24");
+    await page.waitForTimeout(900);
+    const after = await stage.screenshot();
+    if (colors(after) < 4 || initial.picture.equals(after)) fail(`live options: ${api}`, "the new gap is not drawn");
+    if ((await cells.textContent()) === initial.cells) fail(`live options: ${api}`, "the number of cells did not change");
+    if ((await stage.locator("canvas").getAttribute("data-same")) !== "yes") fail(`live options: ${api}`, "the canvas was created again");
+    await gap.fill(initial.gap);
+  }
 
   at("drawing backends");
   await page.locator(".scenes li > button:first-child", { hasText: "Grilla densa" }).click();
@@ -133,7 +138,7 @@ async function views(browser) {
 
   at("code");
   await page.getByRole("button", { name: "Ver código" }).click();
-  if (!(await page.locator(".code textarea").inputValue()).includes("gap: 30")) fail("code", "the changed option is missing");
+  if (!(await page.locator(".code textarea").inputValue()).includes("gap={30}")) fail("code", "the changed option is missing");
   await page.getByRole("button", { name: "Cerrar" }).click();
 
   at("link");

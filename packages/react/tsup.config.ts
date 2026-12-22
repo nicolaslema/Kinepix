@@ -8,7 +8,7 @@ export default defineConfig({
   sourcemap: true,
   clean: true,
   minify: false,
-  external: ["react", "react-dom"],
+  external: ["react"],
   // Required for Next.js App Router: every export in this package uses hooks/refs/canvas,
   // so it's client-only. `splitting: false` means one output file per format, so this
   // banner is the single source of truth (don't also add the directive to src/index.ts --

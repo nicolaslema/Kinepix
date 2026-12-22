@@ -9,7 +9,7 @@ const limits = {
   "effects/dist/index.mjs": 40,
   "gpu/dist/index.mjs": 18,
   "gpu/dist/react.mjs": 3,
-  "react/dist/index.mjs": 17
+  "react/dist/index.mjs": 9
 };
 
 for (const [file, limit] of Object.entries(limits)) {

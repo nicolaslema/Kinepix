@@ -48,7 +48,7 @@
   "scripts": {
     "dev": "vite --config playground/vite.config.ts --open",
     "build": "tsup",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p examples/tsconfig.json && tsc --noEmit -p playground/tsconfig.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p examples/tsconfig.json && tsc --noEmit -p playground/tsconfig.json && node scripts/check-doc-examples.mjs",
     "lint": "eslint \"src/**/*.ts\" \"packages/*/src/**/*.{ts,tsx}\" \"playground/**/*.{ts,tsx}\" \"examples/**/*.{ts,tsx}\" \"scripts/**/*.{mjs,cjs}\"",
     "format": "prettier --write \"src/**/*.ts\" \"packages/*/src/**/*.{ts,tsx}\" \"playground/**/*.{ts,tsx}\" \"scripts/**/*.{mjs,cjs}\"",
     "build:packages": "npm run build -w @kinepix/core && npm run build -w @kinepix/effects && npm run build -w @kinepix/gpu && npm run build -w @kinepix/react",
@@ -60,7 +60,7 @@
     "bench:pixelgrid:ripplestorm": "npm run build:all && node scripts/bench/pixelgrid-bench.cjs --suite=rippleStorm --runs=5",
     "dev:gpu": "npm run build -w @kinepix/gpu && vite examples/prototype",
     "dev:gpu:react": "npm run build -w @kinepix/gpu && vite examples/react",
-    "smoke:next": "npm run build -w @kinepix/gpu && node scripts/smoke-next.mjs",
+    "smoke:next": "npm run build:packages && node scripts/smoke-next.mjs",
     "test:playground": "node scripts/playground-test.mjs",
     "test:drawers": "node scripts/grid-parity.mjs",
     "test:gpu": "npm run build -w @kinepix/gpu && node scripts/gpu-browser-test.mjs",

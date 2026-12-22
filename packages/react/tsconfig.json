@@ -6,7 +6,8 @@
     "baseUrl": ".",
     "paths": {
       "@kinepix/core": ["../core/src/index.ts"],
-      "@kinepix/effects": ["../effects/src/index.ts"]
+      "@kinepix/effects": ["../effects/src/index.ts"],
+      "@kinepix/gpu": ["../gpu/src/index.ts"]
     }
   },
   "include": ["src"],
