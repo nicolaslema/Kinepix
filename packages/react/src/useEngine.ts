@@ -34,6 +34,8 @@ export function useEngine(options: UseEngineOptions): UseEngineResult {
     createEngine
   } = options;
 
+  // By value: `loop` is usually written inline, and a new object must not replace the engine
+  const { fixedTimeStep, maxDelta, maxUpdatesPerFrame } = loop ?? {};
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const engineRef = useRef<Engine | null>(null);
   const onReadyRef = useRef(onReady);
@@ -42,7 +44,8 @@ export function useEngine(options: UseEngineOptions): UseEngineResult {
   const onHoverEndRef = useRef(onHoverEnd);
   const onEngineErrorRef = useRef(onEngineError);
   const createEngineRef = useRef(createEngine);
-  const [isReady, setIsReady] = useState(false);
+  // In state, so that replacing the engine always renders again: whoever uses it must attach to the new one
+  const [currentEngine, setCurrentEngine] = useState<Engine | null>(null);
 
   useEffect(() => {
     onReadyRef.current = onReady;
@@ -68,7 +71,7 @@ export function useEngine(options: UseEngineOptions): UseEngineResult {
       width: resolvedSize.width,
       height: resolvedSize.height,
       quality,
-      loop,
+      loop: { fixedTimeStep, maxDelta, maxUpdatesPerFrame },
       clearColor,
       devicePixelRatio
     };
@@ -86,7 +89,7 @@ export function useEngine(options: UseEngineOptions): UseEngineResult {
 
     if (autoStart) engine.start();
     onReadyRef.current?.(engine);
-    setIsReady(true);
+    setCurrentEngine(engine);
 
     const toLocalPayload = (event: MouseEvent | PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
@@ -153,15 +156,17 @@ export function useEngine(options: UseEngineOptions): UseEngineResult {
         current.destroy();
       }
       engineRef.current = null;
-      setIsReady(false);
+      setCurrentEngine(null);
     };
   }, [
     autoStart,
     clearColor,
     devicePixelRatio,
     fitMode,
+    fixedTimeStep,
     height,
-    loop,
+    maxDelta,
+    maxUpdatesPerFrame,
     pauseOffscreen,
     quality,
     resizeMode,
@@ -170,7 +175,7 @@ export function useEngine(options: UseEngineOptions): UseEngineResult {
 
   return {
     canvasRef,
-    engine: engineRef.current,
-    isReady
+    engine: currentEngine,
+    isReady: currentEngine !== null
   };
 }
