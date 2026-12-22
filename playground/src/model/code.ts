@@ -1,4 +1,4 @@
-import { createPixelPreset, mergePixelOptions } from "@kinepix/react";
+import { resolvePixelGridOptions, type PixelGridProps } from "@kinepix/react";
 import { buildField, buildGrid, cleanValues, readValue } from "./build";
 import { findImage } from "./images";
 import type { Engine, ShapeEntry, Values } from "./schema";
@@ -18,51 +18,59 @@ function literal(value: unknown, indent = 0): string {
   return `{\n${entries.map(([key, child]) => `${pad}${/^[\w$]+$/.test(key) ? key : JSON.stringify(key)}: ${literal(child, indent + 1)}`).join(",\n")}\n${end}}`;
 }
 
-const attributes = (props: object): string =>
-  Object.entries(props).map(([key, value]) => `\n      ${key}=${typeof value === "string" ? literal(value) : `{${literal(value, 3)}}`}`).join("");
+const attributes = (props: object, indent = 3): string =>
+  Object.entries(props).map(([key, value]) => {
+    const name = `\n${"  ".repeat(indent)}${key}`;
+    if (value === true) return name;
+    return `${name}=${typeof value === "string" ? literal(value) : `{${literal(value, indent)}}`}`;
+  }).join("");
+
+/** A text or an image with only its content is written as a string. */
+function shorten({ text, image, sequence, ...props }: PixelGridProps): object {
+  const short = <T extends object>(value: T | string | undefined, key: keyof T): T | string | undefined =>
+    typeof value === "object" && Object.keys(value).length === 1 ? String(value[key]) : value;
+  const steps = (list: NonNullable<Extract<typeof sequence, unknown[]>>) =>
+    list.map((step) => ({ ...step, ...(step.text ? { text: short(step.text, "text") } : {}), ...(step.image ? { image: short(step.image, "src") } : {}) }));
+  return {
+    ...props,
+    ...(text ? { text: short(text, "text") } : {}),
+    ...(image ? { image: short(image, "src") } : {}),
+    ...(sequence ? { sequence: Array.isArray(sequence) ? steps(sequence) : { ...sequence, steps: steps(sequence.steps) } } : {})
+  };
+}
 
 function gridReact(values: Values): string {
-  const card = values["stage.frame"] === "card";
-  const { gridConfig, ...props } = buildGrid(values);
-  const name = card ? "PixelCard" : "PixelGridCanvas";
-  const rest = attributes(props);
-  return `import { ${name} } from "@kinepix/react";
-
-const gridConfig = ${literal(gridConfig)};
+  const card = readValue("grid", values, "stage.frame") === "card";
+  return `import { PixelGrid } from "@kinepix/react";
 
 export function Demo() {
   return (
-    <${name}
-      width={960}
-      height={600}
-      fitMode="client"
-      style={{ width: "100%", height: "100%" }}
-      gridConfig={gridConfig}${rest}${card ? `
-      overlayPointerEvents="hybrid"
+    <PixelGrid${attributes(shorten(buildGrid(values)))}${card ? `
     >
       <h2>Tu contenido</h2>
-    </PixelCard>` : "\n    />"}
+    </PixelGrid>` : "\n    />"}
   );
 }
 `;
 }
 
 function gridVanilla(values: Values): string {
-  const { gridConfig, preset = "minimal", influenceOptions, quality, devicePixelRatio } = buildGrid(values);
-  const options = [quality && `quality: "${quality}"`, devicePixelRatio && `devicePixelRatio: ${devicePixelRatio}`].filter(Boolean);
+  const props = buildGrid(values);
+  const { config, influenceOptions } = resolvePixelGridOptions(props);
+  const webgl = props.drawing !== "canvas2d";
   return `import { Engine } from "@kinepix/core";
-import { PixelGridEffect } from "@kinepix/effects";
+import { PixelGridEffect } from "@kinepix/effects";${webgl ? `\nimport { createGridDrawer } from "@kinepix/gpu";` : ""}
 
 const canvas = document.querySelector("canvas");
 const { clientWidth: width, clientHeight: height } = canvas;
-const engine = new Engine({ canvas, width, height${options.map((option) => `, ${option}`).join("")} });
+const engine = new Engine({ canvas, width, height${props.quality ? `, quality: "${props.quality}"` : ""} });
 
-const effect = new PixelGridEffect(engine, width, height, ${literal(mergePixelOptions(createPixelPreset(preset), gridConfig))}${influenceOptions ? `, ${literal(influenceOptions)}` : ""});
-
+const effect = new PixelGridEffect(engine, width, height, ${literal(config)}, ${literal(influenceOptions)});
+${webgl ? "effect.setDrawer(createGridDrawer());\n" : ""}
 engine.addEntity(effect);
 engine.start();
-canvas.addEventListener("click", (event) => effect.triggerRipple(event.offsetX, event.offsetY));
-`;
+${props.ripple === false ? "" : `canvas.addEventListener("click", (event) => effect.triggerRipple(event.offsetX, event.offsetY));
+`}`;
 }
 
 function fieldParts(values: Values) {

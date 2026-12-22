@@ -99,6 +99,36 @@ async function views(browser) {
   await page.waitForTimeout(500);
   if (colors(await page.locator(".stage").screenshot()) < 4) fail("without React", "the canvas looks empty");
 
+  const stage = page.locator(".stage").first();
+  const gap = page.locator('[data-path="grid.gap"] input[type=number]');
+  for (const api of ["vanilla", "react"]) {
+    at(`live options: ${api}`);
+    await setMode("stage.api", api);
+    await page.waitForTimeout(600);
+    await stage.locator("canvas").evaluate((canvas) => { canvas.dataset.same = "yes"; });
+    const cells = page.locator(".status div", { hasText: "Celdas" }).locator("dd");
+    const initial = { gap: await gap.inputValue(), picture: await stage.screenshot(), cells: await cells.textContent() };
+    await gap.fill("24");
+    await page.waitForTimeout(900);
+    const after = await stage.screenshot();
+    if (colors(after) < 4 || initial.picture.equals(after)) fail(`live options: ${api}`, "the new gap is not drawn");
+    if ((await cells.textContent()) === initial.cells) fail(`live options: ${api}`, "the number of cells did not change");
+    if ((await stage.locator("canvas").getAttribute("data-same")) !== "yes") fail(`live options: ${api}`, "the canvas was created again");
+    await gap.fill(initial.gap);
+  }
+
+  at("drawing backends");
+  await page.locator(".scenes li > button:first-child", { hasText: "Grilla densa" }).click();
+  const backend = page.locator(".status div", { hasText: "Dibujo" }).locator("dd");
+  await setMode("stage.drawer", "canvas2d");
+  await backend.filter({ hasText: "Canvas 2D" }).waitFor();
+  if (colors(await stage.screenshot()) < 4) fail("drawing backends", "Canvas 2D looks empty");
+  await setMode("stage.drawer", "auto");
+  // Without a graphics card the automatic mode stays on Canvas 2D
+  await backend.filter({ hasText: software || process.env.CI ? "Canvas 2D" : "WebGL2" }).waitFor();
+  await page.waitForTimeout(300);
+  if (colors(await stage.screenshot()) < 4) fail("drawing backends", "WebGL2 looks empty");
+
   at("compare");
   await page.getByRole("button", { name: "Comparar", exact: true }).click();
   await page.locator('[data-path="grid.gap"] input[type=number]').fill("30");
@@ -108,7 +138,7 @@ async function views(browser) {
 
   at("code");
   await page.getByRole("button", { name: "Ver código" }).click();
-  if (!(await page.locator(".code textarea").inputValue()).includes("gap: 30")) fail("code", "the changed option is missing");
+  if (!(await page.locator(".code textarea").inputValue()).includes("gap={30}")) fail("code", "the changed option is missing");
   await page.getByRole("button", { name: "Cerrar" }).click();
 
   at("link");

@@ -58,7 +58,7 @@ function buildPerlinPermutationTable(seed: number): Uint8Array {
 // isn't a practical concern.
 const permutationTableCache = new Map<number, Uint8Array>();
 
-function getPermutationTable(seed: number): Uint8Array {
+export function getPermutationTable(seed: number): Uint8Array {
   let table = permutationTableCache.get(seed);
   if (!table) {
     table = buildPerlinPermutationTable(seed);
@@ -67,15 +67,15 @@ function getPermutationTable(seed: number): Uint8Array {
   return table;
 }
 
-function fade(t: number): number {
+export function fade(t: number): number {
   return t * t * t * (t * (t * 6 - 15) + 10);
 }
 
-function lerp(t: number, a: number, b: number): number {
+export function lerp(t: number, a: number, b: number): number {
   return a + t * (b - a);
 }
 
-function grad(hash: number, x: number, y: number): number {
+export function grad(hash: number, x: number, y: number): number {
   const h = hash & 7;
   const u = h < 4 ? x : y;
   const v = h < 4 ? y : x;
@@ -120,7 +120,7 @@ export function perlinNoise2D(x: number, y: number, seed: number = DEFAULT_NOISE
  * distinct nonzero phase shift for any other seed -- NOT `seed * constant` directly, which
  * would perturb the phase even at the default seed since DEFAULT_NOISE_SEED itself is a
  * large nonzero number. */
-function hash2D(ix: number, iy: number, offset: number, seed: number): number {
+export function hash2D(ix: number, iy: number, offset: number, seed: number): number {
   const seedPhase = (seed - DEFAULT_NOISE_SEED) * 0.7137;
   const s = Math.sin(ix * 127.1 + iy * 311.7 + offset + seedPhase) * 43758.5453;
   return s - Math.floor(s);

@@ -16,6 +16,39 @@ This guide covers migration to the formal v1 stable baseline and the new package
 
 `PixelGridEffect`, `PixelGridCanvas`, `PixelCanvas`, `PixelCard`, `PixelSurface` and `usePixelGridEffect` keep their names. There are no aliases: the old packages were never published. Older entries in this guide keep the old names.
 
+## Update: Unreleased — one React component, `PixelGrid` (2026-12-22)
+
+The previous components and hooks of `@kinepix/react` were never published, so there are no aliases.
+
+| Before | Now |
+|---|---|
+| `PixelGridCanvas`, `PixelCard`, `PixelSurface` | `PixelGrid`. The content goes inside |
+| `usePixelGridEffect` | `usePixelGrid` |
+| `PixelCanvas`, `useEngine` | `Engine` directly, or `engine` in the `ref` of `PixelGrid` |
+| `width`, `height`, `fitMode`, `resizeMode` | Nothing: it follows the CSS size of its container |
+| `gridConfig={{ hoverEffects, rippleEffects }}`, `influenceOptions` | `hover`, `magnetic`, `ripple` |
+| `gridConfig={{ effects: { waveWobble: { enabled: true } } }}` | `waveWobble` |
+| `gridConfig={{ organicNoise, organicNoises }}` | `noise`, with an object or a list |
+| `gridConfig={{ canvasBackground }}`, `clearColor` | `background`. Transparent by default, it was black |
+| `mask={{ type: "text" }}`, `mask={{ type: "image" }}` | `text`, `image`. They fit the canvas by default |
+| `mask={{ type: "hybrid", items, steps }}` | `sequence={[{ text }, { image }]}` |
+| `themeSync`, `statePreset` | `theme`, `state` |
+| `scrollReactive`, `sectionTransition` | `scrollRipples`, `appear` |
+| `debugHud`, `ssrPlaceholder` | `debug`; a CSS background in `style` |
+| `rippleTrigger="pointerdown"` | `ripple={{ trigger: "press" }}` |
+| `respectReducedMotion={false}` | `reducedMotion="never"` |
+| `devicePixelRatio` | `maxPixelRatio`, 2 by default |
+| `overlayPointerEvents` | Nothing: the pointer is followed over the content |
+| `ref.getGrid()`, `triggerRipple`, `playMaskTimeline` | `ref.effect`, `ripple`, `play` |
+| `loadPixelConfigFromJson` | Spread the JSON: `<PixelGrid {...config} />`. Invalid values are reported in the console |
+| `createPixelPreset`, `mergePixelOptions` | `resolvePixelGridOptions` |
+
+## Update: Unreleased — sizes and options are checked (2026-12-22)
+
+- `new Engine`, `Engine.resize`, `new PixelGridEffect` and `PixelGridEffect.resize` throw if a size is not a finite number. `Engine` also rejects negative sizes; `0` is valid.
+- Colors that a canvas cannot draw, including `var(--name)`, are ignored with a warning. Read the variable with `getComputedStyle` and pass its value.
+- Custom influences without `getVersion` keep the grid computing on every frame, as before.
+
 ## Update: Unreleased — `expandEase` no longer depends on `quality` (2026-12-22)
 
 - `expandEase` is now defined per 1/60 s. `quality="medium"` looks the same, `low` reaches its target faster and `high` slower, all in the same time. If you tuned `expandEase` for `low` or `high`, check it again.

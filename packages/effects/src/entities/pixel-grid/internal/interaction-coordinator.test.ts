@@ -6,7 +6,7 @@ import {
   applyReactiveRipplePass
 } from "./interaction-coordinator";
 import { applyBreathingSystem } from "./breathing-system";
-import { createTestCellBuffer } from "./test-utils/cell-buffer";
+import { createTestCellBuffer, colorOf } from "./test-utils/cell-buffer";
 import { RippleInfluence } from "../../../influences/RippleInfluence";
 
 describe("interaction-coordinator", () => {
@@ -42,7 +42,7 @@ describe("interaction-coordinator", () => {
 
     expect(buffer.targetSize[0]).toBeLessThan(1);
     expect(Math.abs(buffer.offsetX[0]) + Math.abs(buffer.offsetY[0])).toBeGreaterThan(0);
-    expect(buffer.color[0]).toBe("#ff0000");
+    expect(colorOf(buffer, 0)).toBe("#ff0000");
   });
 
   it("applies magnetic hover pass in classic mode (reactive effect off)", () => {
@@ -153,7 +153,7 @@ describe("interaction-coordinator", () => {
 
     // Reactive effect landed: targetSize reduced and tint applied.
     expect(buffer.targetSize[0]).toBeLessThan(1);
-    expect(buffer.color[0]).toBe("#ff0000");
+    expect(colorOf(buffer, 0)).toBe("#ff0000");
     // Magnetic effect landed too: pulled toward the origin (negative offsetX, cell at x=30).
     expect(buffer.offsetX[0]).toBeLessThan(0);
   });
@@ -224,7 +224,7 @@ describe("interaction-coordinator", () => {
     });
 
     expect(buffer.targetSize[0]).toBeLessThan(1);
-    expect(buffer.color[0]).toBe("#00ff00");
+    expect(colorOf(buffer, 0)).toBe("#00ff00");
   });
 
   it("applyHoverAndBreathingPass matches running hover then breathing sequentially, with no ripples (3b.1)", () => {

@@ -58,16 +58,17 @@ This produces `./dist-packs/kinepix-core-1.0.0.tgz`, `kinepix-effects-1.0.0.tgz`
 
 ### 2. Install the tarballs together, in one command
 
-In the consumer project (for the GPU engine, `kinepix-gpu-1.0.0.tgz` alone is enough):
+In the consumer project (for `PixelField`, `kinepix-gpu-1.0.0.tgz` alone is enough):
 
 ```bash
 npm install react react-dom \
   /path/to/kinepix-core-1.0.0.tgz \
   /path/to/kinepix-effects-1.0.0.tgz \
+  /path/to/kinepix-gpu-1.0.0.tgz \
   /path/to/kinepix-react-1.0.0.tgz
 ```
 
-**Install all three in a single `npm install` command, not one at a time.** `@kinepix/react`'s `package.json` declares `@kinepix/core`/`@kinepix/effects` as regular `dependencies` — if you install only the React tarball by itself, npm falls back to resolving those two from the public npm registry instead of using your local build. They have not been published there yet, so it would fail or, worse, pick up an unrelated package that uses the same name. Listing all the tarballs explicitly in one `npm install` call avoids this — npm resolves the internal `@kinepix/*` dependency links from what you gave it, not the registry.
+**Install all four in a single `npm install` command, not one at a time.** `@kinepix/react`'s `package.json` declares the other three as regular `dependencies` — if you install only the React tarball by itself, npm falls back to resolving those from the public npm registry instead of using your local build. They have not been published there yet, so it would fail or, worse, pick up an unrelated package that uses the same name. Listing all the tarballs explicitly in one `npm install` call avoids this — npm resolves the internal `@kinepix/*` dependency links from what you gave it, not the registry.
 
 Only using the vanilla `@kinepix/core`/`@kinepix/effects` API (no React)? Drop the `react react-dom` and the React tarball from the command above.
 
@@ -78,23 +79,18 @@ This is a snapshot, not a live link — after changing source in this repo, repe
 ## Quick Start (React)
 
 ```tsx
-import { PixelGridCanvas } from "@kinepix/react";
+import { PixelGrid } from "@kinepix/react";
 
 export default function App() {
   return (
-    <PixelGridCanvas
-      width={900}
-      height={520}
-      preset="card-soft"
-      onRipple={(e) => console.log("ripple", e.x, e.y)}
-    />
+    <PixelGrid preset="card-soft" text="HELLO" style={{ height: 520 }} onRipple={([x, y]) => console.log("ripple", x, y)}>
+      <button>Your content goes inside</button>
+    </PixelGrid>
   );
 }
 ```
 
-`@kinepix/react` ships a `"use client"` directive on its bundle — every component/hook in it is client-only (canvas, refs, effects), so it's safe to import directly in a Next.js App Router Server Component tree without wrapping it yourself.
-
-For framework setup (Next.js/Vite/CRA), the responsive-canvas footgun, the full prop/hook reference, a cookbook of common use cases, and troubleshooting, see the dedicated **[`@kinepix/react` guide](packages/react/README.md)**.
+It fills its container, updates live when a prop changes, and works in a Next.js App Router Server Component tree. See the **[`@kinepix/react` guide](packages/react/README.md)**.
 
 ## Quick Start (Vanilla)
 
@@ -118,11 +114,11 @@ engine.addEntity(grid);
 engine.start();
 ```
 
-For the full React usage ladder (easy/medium/advanced), the complete component/hook reference, and overlay behavior notes, see the **[`@kinepix/react` guide](packages/react/README.md)**.
+For React, see the **[`@kinepix/react` guide](packages/react/README.md)**.
 
 ## Which One Should I Use?
 
-- **`PixelGridEffect` / `PixelGridCanvas` / `PixelCard`**: pixels stay in a grid and react to the pointer. Canvas 2D, light, several per page. For cards and backgrounds.
+- **`PixelGrid`** (React) / **`PixelGridEffect`**: pixels stay in a grid and react to the pointer. Light, several per page. For cards and backgrounds.
 - **`PixelField`** (`@kinepix/gpu`): pixels travel in 3D between text, images and solids. WebGL2, one main scene per page, needs a fallback. For heroes and scroll stories.
 
 See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
@@ -131,12 +127,12 @@ See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
 
 - `@kinepix/core`: engine lifecycle, loop, scene, renderers, input.
 - `@kinepix/effects`: `PixelGridEffect`, masks, influences, timeline runtime.
-- `@kinepix/react`: hooks/components/helpers for declarative integration.
-- `@kinepix/gpu`: WebGL2 pixel field, with React in `@kinepix/gpu/react`. Independent from the others.
+- `@kinepix/react`: the `PixelGrid` component and the `usePixelGrid` hook. Uses the other three.
+- `@kinepix/gpu`: WebGL2 pixel field, with React in `@kinepix/gpu/react`, and the WebGL2 drawing of the grid. Does not depend on the others.
 
 ## Documentation Map
 
-- Full `@kinepix/react` guide (setup, concepts, reference, cookbook, troubleshooting): `packages/react/README.md`
+- `@kinepix/react` guide: `packages/react/README.md`. Longer, in Spanish, from simple to advanced: `Docs/REACT.md`
 - `@kinepix/gpu` guide (shapes, scroll, React, performance, accessibility): `packages/gpu/README.md`
 - Vanilla `core`/`effects` API and examples: `API.md`
 - Migration notes: `MIGRATION.md`
@@ -173,7 +169,8 @@ See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
 ## Runtime Notes
 
 - Fixed timestep loop with tunable runtime profile.
-- `PixelGridEffect` supports `resize(width, height)`.
+- `PixelGridEffect.setDrawer(createGridDrawer())` draws with WebGL2 (`@kinepix/gpu`), and falls back to Canvas 2D by itself.
+- `PixelGridEffect` supports `resize(width, height)` and `setOptions(config)`, both without restarting.
 - React wrappers recreate effect instances automatically when resolved `gridConfig` or `influenceOptions` changes.
 - Use `effectKey` only when you need an explicit remount/reset boundary.
 

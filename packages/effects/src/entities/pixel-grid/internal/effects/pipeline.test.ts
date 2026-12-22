@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ResolvedPixelGridEffectsOptions } from "../../types";
 import { createPixelGridEffectsPipeline } from "./pipeline";
-import { createTestCellBuffer, CellInit } from "../test-utils/cell-buffer";
+import { createTestCellBuffer, CellInit, colorOf } from "../test-utils/cell-buffer";
 
 function createBuffer() {
   return createTestCellBuffer([
@@ -346,7 +346,7 @@ describe("createPixelGridEffectsPipeline", () => {
     pipeline.update(1000);
     pipeline.apply(buffer);
 
-    expect(buffer.color[0]).toBe("#222222");
+    expect(colorOf(buffer, 0)).toBe("#222222");
     expect(buffer.color[1]).toBe(inactiveBaseColor);
     pipeline.dispose();
   });
@@ -487,8 +487,8 @@ describe("createPixelGridEffectsPipeline", () => {
     pipeline.update(1000);
     pipeline.apply(buffer);
 
-    expect(buffer.color[0]).toBe("#BBBBBB");
-    expect(buffer.color[1]).toBe("#AAAAAA");
+    expect(colorOf(buffer, 0)).toBe("#BBBBBB");
+    expect(colorOf(buffer, 1)).toBe("#AAAAAA");
     expect(buffer.color[0]).not.toBe(buffer.color[1]);
     pipeline.dispose();
   });
@@ -554,7 +554,7 @@ describe("createPixelGridEffectsPipeline", () => {
     pipeline.update(1000);
     pipeline.apply(buffer);
 
-    expect(["#CCCCCC", "#DDDDDD"]).toContain(buffer.color[0]);
+    expect(["#CCCCCC", "#DDDDDD"]).toContain(colorOf(buffer, 0));
     pipeline.dispose();
   });
 

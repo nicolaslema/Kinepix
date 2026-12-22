@@ -17,6 +17,19 @@ export interface MaskStateMachine {
   /** Call after moving or regenerating masks, so a transition in progress picks it up. */
   refreshTransition(): void;
   getCurrentStepIndex(): number;
+  /** Where the sequence is, to continue it in another state machine through `resume`. */
+  getProgress(): MaskProgress;
+  /** Takes every mask out of the influence manager. */
+  dispose(): void;
+}
+
+export interface MaskProgress {
+  stepIndex: number;
+  /** Time spent in the current step, or in the transition that leaves it. */
+  elapsedMs: number;
+  playing: boolean;
+  /** Step the transition goes to, or null outside a transition. */
+  targetStepIndex: number | null;
 }
 
 interface CreateMaskStateMachineParams {
@@ -25,6 +38,7 @@ interface CreateMaskStateMachineParams {
   initialMask: InitialMask;
   imageMasks: RuntimeMaskRegistryEntry[];
   textMasks: RuntimeMaskRegistryEntry[];
+  resume?: MaskProgress;
 }
 
 export function createMaskStateMachine(
@@ -72,14 +86,14 @@ export function createMaskStateMachine(
     setActiveTypeMasks();
   };
 
-  const setActiveMasks = (masks: RuntimeMaskRegistryEntry[]) => {
+  const setActiveMasks = (masks: RuntimeMaskRegistryEntry[], restartReveal = true) => {
     for (const entry of registry.getAll()) {
       influenceManager.remove(entry.influence);
     }
 
     for (const mask of masks) {
       influenceManager.add(mask.influence);
-      resetMaskRevealIfSupported(mask.influence);
+      if (restartReveal) resetMaskRevealIfSupported(mask.influence);
     }
 
     setActiveTypeMasks(...masks);
@@ -228,7 +242,7 @@ export function createMaskStateMachine(
     stateTimer = 0;
   };
 
-  const reset = () => {
+  const reset = (restartReveal = true) => {
     removeAllMaskInfluences();
 
     phase = "hold";
@@ -248,7 +262,7 @@ export function createMaskStateMachine(
         initialMasks = fallback ? [fallback] : [];
       }
       currentMask = initialMasks[0] ?? null;
-      setActiveMasks(initialMasks);
+      setActiveMasks(initialMasks, restartReveal);
       playing = params.maskTimeline.autoplay;
       return;
     }
@@ -256,8 +270,32 @@ export function createMaskStateMachine(
     const fallback = registry.resolve(null, params.initialMask);
     if (fallback) fallback.influence.blendMode = "max";
     currentMask = fallback;
-    setActiveMasks(fallback ? [fallback] : []);
+    setActiveMasks(fallback ? [fallback] : [], restartReveal);
     playing = false;
+  };
+
+  const resume = (progress: MaskProgress) => {
+    reset(false);
+    const { steps } = params.maskTimeline;
+    if (!params.maskTimeline.enabled || progress.stepIndex < 0 || progress.stepIndex >= steps.length) return;
+    const masks = resolveMasksForStep(progress.stepIndex);
+    if (masks.length === 0) return;
+
+    currentStepIndex = progress.stepIndex;
+    currentMask = masks[0];
+    setActiveMasks(masks, false);
+    playing = progress.playing;
+
+    const target = progress.targetStepIndex;
+    if (target === null) {
+      stateTimer = progress.elapsedMs;
+    } else if (target < steps.length) {
+      startTransitionToStep(target);
+      if (morphMask) {
+        morphMask.update(progress.elapsedMs);
+        stateTimer = progress.elapsedMs;
+      }
+    }
   };
 
   const play = () => {
@@ -276,6 +314,7 @@ export function createMaskStateMachine(
     if (params.maskTimeline.steps.length === 0) return;
 
     if (phase === "transition") {
+      stateTimer += delta;
       if (morphMask && !morphMask.isAlive()) {
         finalizeTransition();
       }
@@ -295,7 +334,8 @@ export function createMaskStateMachine(
     startTransitionToStep(nextStepIndex);
   };
 
-  reset();
+  if (params.resume) resume(params.resume);
+  else reset();
 
   return {
     get imageMask() {
@@ -310,13 +350,22 @@ export function createMaskStateMachine(
     update,
     play,
     pause,
-    reset,
+    reset: () => reset(),
     refreshTransition() {
       morphMask?.refresh();
     },
     isPlaying() {
       return playing;
     },
+    getProgress() {
+      return {
+        stepIndex: currentStepIndex,
+        elapsedMs: stateTimer,
+        playing,
+        targetStepIndex: phase === "transition" ? transitionTargetStepIndex : null
+      };
+    },
+    dispose: removeAllMaskInfluences,
     getCurrentStepIndex() {
       return currentStepIndex;
     }

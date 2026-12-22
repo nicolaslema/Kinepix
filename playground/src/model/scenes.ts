@@ -15,7 +15,7 @@ const step = (type: "text" | "image" | "both", text: string, image: string, mode
 export const scenes: Scene[] = [
   { id: "titulo", name: "Título vivo", engine: "grid", about: "Texto que se abre al paso del puntero.", values: {
     "grid.colors": ["#5fe0e0", "#2f97b5", "#ff9452", "#ffe0a3"], "grid.canvasBackground": "#15183f", "grid.gap": 8,
-    "mask.kind": "text", "mask.text.fontSize": 180, "mask.text.fontWeight": "900", "mask.text.strength": 1.6,
+    "mask.kind": "text",
     "grid.hoverEffects.mode": "reactive", "grid.hoverEffects.interactionScope": "all", "grid.hoverEffects.displace": 16, "grid.hoverEffects.radius": 130,
     "grid.organicNoise.enabled": true, "grid.organicNoise.falloff": "none", "grid.organicNoise.strength": 0.3, "grid.organicNoise.speed": 0.001 } },
   { id: "lluvia", name: "Lluvia", engine: "grid", about: "Ondas con tinte. Hacé clic varias veces.", values: {
@@ -24,11 +24,11 @@ export const scenes: Scene[] = [
     "grid.organicNoise.enabled": true, "grid.organicNoise.falloff": "none", "grid.organicNoise.pattern": "perlin", "grid.organicNoise.strength": 0.45 } },
   { id: "esfera", name: "Esfera que respira", engine: "grid", about: "Máscara de imagen con respiración.", values: {
     "grid.colors": ["#f472b6", "#c084fc", "#818cf8"], "grid.canvasBackground": "#1a0b2e", "grid.gap": 9,
-    "mask.kind": "image", "mask.image.scale": 2.2, "grid.breathing.enabled": true, "grid.breathing.speed": 2.4, "grid.breathing.radius": 420, "grid.breathing.radiusY": 420,
+    "mask.kind": "image", "grid.breathing.enabled": true, "grid.breathing.speed": 2.4, "grid.breathing.radius": 420, "grid.breathing.radiusY": 420,
     "grid.hoverEffects.mode": "reactive", "grid.hoverEffects.displace": 10 } },
   { id: "secuencia", name: "Secuencia", engine: "grid", about: "Texto e imagen con las tres transiciones y un paso combinado.", values: {
     "grid.colors": ["#fde68a", "#fb923c", "#ef4444"], "grid.canvasBackground": "#2a0f12", "grid.gap": 8, "mask.kind": "sequence",
-    "mask.text.fontWeight": "900", "mask.text.fontSize": 200, "mask.text.strength": 1.5, "mask.image.scale": 2,
+    "mask.text.strength": 1.5,
     "mask.sequence.steps": [step("text", "UNO", "", "morph"), step("image", "", "sphere", "dissolve"), step("text", "DOS", "", "fade"), step("both", "AMBOS", "stripes", "morph", "multiply")] } },
   { id: "marea", name: "Marea", engine: "grid", about: "Dos capas de ruido, oleaje y color por celda.", values: {
     "grid.colors": ["#0ea5e9", "#22d3ee", "#a7f3d0", "#6366f1"], "grid.canvasBackground": "#071a2f", "grid.gap": 11,
@@ -42,7 +42,7 @@ export const scenes: Scene[] = [
     "grid.effects.magneticTrail.enabled": true, "grid.effects.magneticTrail.strength": 9, "grid.effects.magneticTrail.lifetimeMs": 1200 } },
   { id: "interferencia", name: "Interferencia", engine: "grid", about: "Presioná para sacudir y lanzar una onda expansiva.", values: {
     "grid.colors": ["#ff2e63", "#08d9d6", "#eaeaea"], "grid.canvasBackground": "#252a34", "grid.gap": 9,
-    "mask.kind": "text", "mask.text.text": "ERROR", "mask.text.fontFamily": "Courier New", "mask.text.fontSize": 250, "mask.text.strength": 2,
+    "mask.kind": "text", "mask.text.text": "ERROR", "mask.text.fontFamily": "Courier New", "mask.text.strength": 2,
     "grid.effects.glitchRgbSplit.enabled": true, "grid.effects.glitchRgbSplit.radius": 220, "grid.effects.glitchRgbSplit.jitterAmount": 26, "grid.effects.glitchRgbSplit.durationMs": 500,
     "grid.effects.shockwaveBurst.enabled": true, "grid.effects.shockwaveBurst.strength": 1.2, "grid.effects.shockwaveBurst.scope": "all",
     "grid.effects.dissolve.enabled": true, "grid.effects.dissolve.amount": 0.12, "grid.effects.dissolve.speed": 0.1 } },
@@ -51,18 +51,18 @@ export const scenes: Scene[] = [
     "grid.organicNoise.enabled": true, "grid.organicNoise.falloff": "none", "grid.organicNoise.pattern": "turbulence", "grid.organicNoise.strength": 1.2,
     "grid.effects.cursorSpotlight.enabled": true, "grid.effects.cursorSpotlight.minOpacity": 0.06, "grid.effects.constellationConnect.enabled": true, "influence.hover": false } },
   { id: "derrumbe", name: "Derrumbe", engine: "grid", about: "Las letras caen cuando cambia el texto.", values: {
-    "grid.colors": ["#a3e635", "#4d7c0f", "#ecfccb"], "grid.canvasBackground": "#14210a", "grid.gap": 9, "mask.kind": "sequence", "mask.text.fontSize": 230, "mask.text.fontWeight": "900", "mask.text.strength": 1.6,
+    "grid.colors": ["#a3e635", "#4d7c0f", "#ecfccb"], "grid.canvasBackground": "#14210a", "grid.gap": 9, "mask.kind": "sequence",
     "mask.sequence.steps": [{ ...step("text", "CAE", "", "fade"), durationMs: 60 }, { ...step("text", "SUBE", "", "fade"), durationMs: 60 }],
     "grid.effects.gravityFallApart.enabled": true, "grid.effects.gravityFallApart.gravity": 0.002, "grid.effects.gravityFallApart.fallDurationMs": 1100, "grid.effects.gravityFallApart.activationThreshold": 0.5 } },
   { id: "barrido", name: "Barrido de luz", engine: "grid", about: "Una franja enciende la grilla mientras rota la paleta.", values: {
     "grid.colors": ["#6d28d9", "#db2777", "#f59e0b", "#14b8a6"], "grid.canvasBackground": "#110726", "grid.gap": 12,
     "grid.effects.scanLineReveal.enabled": true, "grid.effects.scanLineReveal.speed": 320, "grid.effects.scanLineReveal.bandWidth": 220,
     "grid.effects.paletteCycle.enabled": true, "grid.effects.paletteCycle.speed": 0.3 } },
-  { id: "tarjeta", name: "Tarjeta", engine: "grid", about: "PixelCard con contenido encima que no corta la interacción.", values: {
+  { id: "tarjeta", name: "Tarjeta", engine: "grid", about: "Contenido encima que no corta la interacción.", values: {
     "stage.frame": "card", "react.preset": "card-soft", "grid.colors": ["#0f766e", "#14b8a6", "#5eead4"], "grid.canvasBackground": "#062a28", "grid.gap": 8,
     "grid.hoverEffects.interactionScope": "all", "grid.hoverEffects.displace": 8, "grid.organicNoise.enabled": true, "grid.organicNoise.falloff": "none", "grid.organicNoise.strength": 0.5 } },
   { id: "pagina", name: "Página con scroll", engine: "grid", about: "Bajá: hay ondas con el scroll y una entrada en pantalla.", values: {
-    "stage.frame": "page", "react.scrollReactive.enabled": true, "react.scrollReactive.intensity": 2, "react.sectionTransition.enabled": true, "react.sectionTransition.preset": "lift", "react.sectionTransition.amount": 80,
+    "stage.frame": "page", "react.scrollRipples.enabled": true, "react.scrollRipples.intensity": 2, "react.appear.enabled": true, "react.appear.style": "lift", "react.appear.distance": 80,
     "grid.colors": ["#1d4ed8", "#60a5fa", "#dbeafe"], "grid.canvasBackground": "#0a1433", "grid.gap": 10, "grid.organicNoise.enabled": true, "grid.organicNoise.falloff": "none", "grid.organicNoise.strength": 0.6 } },
   { id: "densa", name: "Grilla densa", engine: "grid", about: "Muchas celdas, para medir el costo.", values: {
     "grid.colors": ["#e11d48", "#fb7185", "#fecdd3"], "grid.canvasBackground": "#1f0610", "grid.gap": 4,

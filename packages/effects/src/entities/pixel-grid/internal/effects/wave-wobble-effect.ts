@@ -17,6 +17,10 @@ export class WaveWobbleEffect implements PixelGridPostEffect {
     this.time += delta * 0.001 * this.options.speed;
   }
 
+  isIdle(hasActiveCells: boolean): boolean {
+    return this.options.amplitude === 0 || (this.options.scope === "activeOnly" && !hasActiveCells);
+  }
+
   apply(buffer: PixelCellBuffer): void {
     const { amplitude, frequency, direction, scope, activationThreshold } = this.options;
     if (amplitude === 0) return;

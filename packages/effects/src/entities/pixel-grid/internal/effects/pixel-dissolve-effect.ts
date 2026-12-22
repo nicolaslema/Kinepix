@@ -16,6 +16,10 @@ export class PixelDissolveEffect implements PixelGridPostEffect {
     this.phase += delta * 0.001 * this.options.speed;
   }
 
+  isIdle(hasActiveCells: boolean): boolean {
+    return this.options.amount <= 0 || (this.options.scope === "activeOnly" && !hasActiveCells);
+  }
+
   apply(buffer: PixelCellBuffer): void {
     const amount = this.options.amount;
     if (amount <= 0) return;

@@ -35,15 +35,20 @@ export class Engine {
     down: false
   };
 
-  constructor(private options: EngineOptions) {
+  constructor(options: EngineOptions) {
     const { canvas, width, height, rendererFactory, loop } = options;
+
+    if (typeof canvas?.getContext !== "function") {
+      throw new Error("Engine needs a canvas element. In React, create it inside an effect, once the canvas is mounted.");
+    }
+    checkSize(width, height);
 
     this.width = width;
     this.height = height;
     this.clearColor = options.clearColor ?? "black";
     this.quality = options.quality ?? "medium";
     this.loopTuning = resolveLoopTuning(this.quality, loop);
-    this.dpr = Math.max(1, options.devicePixelRatio ?? window.devicePixelRatio ?? 1);
+    this.dpr = Math.max(1, resolvePositiveNumber(options.devicePixelRatio, window.devicePixelRatio || 1));
 
     this.renderer = rendererFactory
       ? rendererFactory(canvas)
@@ -172,10 +177,18 @@ export class Engine {
     return this.loop.isRunning();
   }
 
-  resize(width: number, height: number): void {
+  /** `devicePixelRatio` keeps its value when omitted. Resizing clears the canvas: see `redraw`. */
+  resize(width: number, height: number, devicePixelRatio?: number): void {
+    checkSize(width, height);
+    this.dpr = Math.max(1, resolvePositiveNumber(devicePixelRatio, this.dpr));
     this.width = width;
     this.height = height;
     this.renderer.resize(width, height, this.dpr);
+  }
+
+  /** Draws the current state right away, for example after `resize`, to avoid a blank frame. */
+  redraw(): void {
+    this.render(1, 0);
   }
 
   getSize(): { width: number; height: number } {
@@ -199,6 +212,14 @@ export class Engine {
 
   getLoopTuning(): Readonly<Required<EngineLoopOptions>> {
     return this.loopTuning;
+  }
+}
+
+function checkSize(width: number, height: number): void {
+  for (const [name, value] of Object.entries({ width, height })) {
+    if (!Number.isFinite(value) || value < 0) {
+      throw new Error(`Engine ${name} must be a number of pixels, 0 or more, got ${value}.`);
+    }
   }
 }
 

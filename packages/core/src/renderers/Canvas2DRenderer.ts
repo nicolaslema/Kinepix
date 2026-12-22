@@ -1,13 +1,23 @@
 import { IRenderer } from "./IRenderer";
 
+export interface Canvas2DRendererOptions {
+  /** Whether `resize` also sets the CSS size of the canvas. False leaves it to the page. Default true. */
+  setStyle?: boolean;
+}
+
 export class Canvas2DRenderer implements IRenderer {
   private ctx: CanvasRenderingContext2D;
 
-  constructor(private canvas: HTMLCanvasElement) {
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private readonly options: Canvas2DRendererOptions = {}
+  ) {
     const context = canvas.getContext("2d");
 
     if (!context) {
-      throw new Error("Canvas 2D not supported");
+      throw new Error(
+        "Canvas 2D is not available: the browser does not support it, or this canvas already has a context of another type, such as WebGL."
+      );
     }
 
     this.ctx = context;
@@ -26,8 +36,10 @@ export class Canvas2DRenderer implements IRenderer {
   resize(width: number, height: number, dpr = 1): void {
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(height * dpr);
-    this.canvas.style.width = `${width}px`;
-    this.canvas.style.height = `${height}px`;
+    if (this.options.setStyle ?? true) {
+      this.canvas.style.width = `${width}px`;
+      this.canvas.style.height = `${height}px`;
+    }
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.ctx.scale(dpr, dpr);
   }

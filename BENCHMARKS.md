@@ -76,14 +76,33 @@ Snapshot (2026-12-22, one Windows 11 machine). Chrome 159.0.8154.113, 1920x1080,
 
 | gap | dpr | cells | update | draw | draw p95 | draw / update | resize |
 |---|---|---|---|---|---|---|---|
-| 8 | 1 | 32400 | 7.5 | 15.7 | 16.6 | 2.09 | 5.0 |
-| 6 | 1 | 57600 | 14.8 | 26.1 | 28.2 | 1.76 | 8.5 |
-| 4 | 1 | 129600 | 34.6 | 50.2 | 53.7 | 1.45 | 15.1 |
-| 8 | 2 | 32400 | 7.2 | 19.2 | 20.2 | 2.67 | 4.8 |
-| 6 | 2 | 57600 | 14.4 | 30.8 | 33.3 | 2.14 | 7.5 |
-| 4 | 2 | 129600 | 35.3 | 60.5 | 62.7 | 1.71 | 15.2 |
+| 8 | 1 | 32400 | 2.9 | 16.9 | 18.4 | 5.83 | 5.3 |
+| 6 | 1 | 57600 | 5.4 | 29.3 | 31.8 | 5.43 | 9.2 |
+| 4 | 1 | 129600 | 12.3 | 53.6 | 58.3 | 4.36 | 17.5 |
+| 8 | 2 | 32400 | 2.9 | 22.1 | 23.8 | 7.62 | 5.1 |
+| 6 | 2 | 57600 | 5.0 | 32.1 | 34.0 | 6.42 | 8.8 |
+| 4 | 2 | 129600 | 12.4 | 69.1 | 76.3 | 5.57 | 18.0 |
 
 In this scene drawing costs more than updating in all six scenarios. `resize` is a single sample.
+
+### Canvas 2D and WebGL2
+
+```bash
+npm run bench:chrome -- --gpu
+```
+
+Both on the graphics card, average ms per frame. RTX 5080, Chrome 159 (2026-12-22):
+
+| gap | dpr | cells | update | Canvas 2D | WebGL2 |
+|---|---|---|---|---|---|
+| 12 | 1 | 14400 | 1.4 | 8.9 | 0.2 |
+| 6 | 1 | 57600 | 5.7 | 30.1 | 0.4 |
+| 4 | 1 | 129600 | 12.4 | 62.3 | 0.8 |
+| 12 | 2 | 14400 | 1.4 | 7.9 | 0.2 |
+| 6 | 2 | 57600 | 5.2 | 28.5 | 0.4 |
+| 4 | 2 | 129600 | 11.7 | 62.7 | 0.6 |
+
+Firefox 161 reads the result back to the CPU (headless): about 16 ms instead of 22 at gap 6, whatever the number of cells. The drawer measures it and uses Canvas 2D when few cells are in view.
 
 ## Latest snapshot (2026-02-24)
 

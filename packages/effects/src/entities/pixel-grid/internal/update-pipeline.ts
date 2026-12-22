@@ -1,7 +1,8 @@
-import { PixelCellBuffer, updateCell } from "./cell-buffer";
+import { PixelCellBuffer, resetCells } from "./cell-buffer";
 import { InfluenceManager } from "../../../influences/InfluenceManager";
-import { compactAliveRipples, PixelGridRuntimeState, resetCell } from "./runtime-state";
+import { compactAliveRipples, PixelGridRuntimeState } from "./runtime-state";
 import { MaskStateMachine } from "./mask-state-machine";
+import { FrameGate } from "./frame-gate";
 
 interface UpdatePipelineParams {
   delta: number;
@@ -14,7 +15,9 @@ interface UpdatePipelineParams {
   prepareMaskWeightRecompute: () => boolean;
   writeCellMaskWeights: (buffer: PixelCellBuffer, index: number) => void;
   applyHoverBreathingAndRipple: () => void;
+  advancePostEffects: () => void;
   applyPostEffects: () => void;
+  frameGate?: FrameGate;
 }
 
 const REFERENCE_STEP_MS = 1000 / 60;
@@ -29,40 +32,42 @@ function resolveStepEase(expandEase: number, delta: number): number {
   return 1 - Math.pow(1 - expandEase, delta / REFERENCE_STEP_MS);
 }
 
+// Below this, a cell that is disappearing is set to 0. It is far smaller than anything drawn,
+// and without it the size would take many seconds to reach 0 by halving forever.
+const VANISHED_SIZE = 1e-6;
+
 export function runPixelGridUpdatePipeline(
   params: UpdatePipelineParams
 ): void {
-  params.runtime.reactiveTime += params.delta;
+  const { buffer, delta } = params;
 
-  params.influenceManager.update(params.delta);
+  // Clocks always advance, also on skipped frames, so motion resumes where it should be.
+  params.runtime.reactiveTime += delta;
+  params.influenceManager.update(delta);
   compactAliveRipples(
     params.runtime.activeRipples,
     params.runtime.recycledRipples
   );
-  params.maskState.update(params.delta);
+  params.maskState.update(delta);
+  params.advancePostEffects();
 
-  // resetCell() and (conditionally) writeCellMaskWeights() are fused into one full-grid
-  // loop here -- both are independent per-cell operations (resetCell touches only the
-  // buffer's visual/size fields, writeCellMaskWeights only the separate mask-weight
-  // Float32Arrays), and this is the earliest point in the frame where the mask-weight
-  // recompute gate is decidable (shouldRecompute() depends on activeRipples.length
-  // post-compaction and maskState's current masks post-update, both finalized just above).
-  const recomputeMaskCache = params.prepareMaskWeightRecompute();
-  for (let i = 0; i < params.buffer.count; i++) {
-    resetCell(params.buffer, i);
-    if (recomputeMaskCache) params.writeCellMaskWeights(params.buffer, i);
+  if (params.frameGate?.canSkip(delta)) return;
+
+  resetCells(buffer);
+  if (params.prepareMaskWeightRecompute()) {
+    for (let i = 0; i < buffer.count; i++) params.writeCellMaskWeights(buffer, i);
   }
 
-  params.influenceManager.apply(
-    params.buffer,
-    params.getCellIndex
-  );
-
+  params.influenceManager.apply(buffer, params.getCellIndex);
   params.applyHoverBreathingAndRipple();
   params.applyPostEffects();
 
-  const ease = resolveStepEase(params.expandEase, params.delta);
-  for (let i = 0; i < params.buffer.count; i++) {
-    updateCell(params.buffer, i, ease);
+  const ease = resolveStepEase(params.expandEase, delta);
+  const { size, targetSize } = buffer;
+  for (let i = 0; i < buffer.count; i++) {
+    const next = size[i] + (targetSize[i] - size[i]) * ease;
+    size[i] = targetSize[i] === 0 && next < VANISHED_SIZE && next > 0 ? 0 : next;
   }
+  params.runtime.version++;
+  params.frameGate?.finish(buffer);
 }

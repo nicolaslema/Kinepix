@@ -37,7 +37,7 @@ export class MorphMaskInfluence extends MaskInfluence {
     this.buffer = new Float32Array(this.width * this.height);
   }
 
-  update(delta: number): void {
+  override update(delta: number): void {
 
     if (this.finished) return;
 
@@ -75,7 +75,7 @@ export class MorphMaskInfluence extends MaskInfluence {
 
   generateMask(): void {}
 
-  isAlive(): boolean {
+  override isAlive(): boolean {
     return !this.finished;
   }
 

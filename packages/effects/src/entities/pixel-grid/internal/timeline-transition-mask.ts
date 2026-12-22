@@ -59,7 +59,7 @@ export class TimelineTransitionMaskInfluence extends MaskInfluence {
   constructor(
     private readonly maskA: MaskInfluence,
     private readonly maskB: MaskInfluence,
-    private readonly durationMs: number,
+    durationMs: number,
     private readonly mode: MaskTimelineTransitionMode,
     private readonly seed: number
   ) {
@@ -114,7 +114,7 @@ export class TimelineTransitionMaskInfluence extends MaskInfluence {
     this.writeBlend();
   }
 
-  update(delta: number): void {
+  override update(delta: number): void {
     if (this.finished) return;
 
     this.time += delta;
@@ -153,7 +153,7 @@ export class TimelineTransitionMaskInfluence extends MaskInfluence {
 
   protected generateMask(): void {}
 
-  isAlive(): boolean {
+  override isAlive(): boolean {
     return !this.finished;
   }
 

@@ -6,7 +6,7 @@ import { createTestCellBuffer } from "./test-utils/cell-buffer";
 import * as runtimeState from "./runtime-state";
 
 describe("runPixelGridUpdatePipeline", () => {
-  it("calls dependencies in the expected order and fuses resetCell + mask-weight writes into one loop (3b.1)", () => {
+  it("calls dependencies in the expected order (3b.1)", () => {
     const compactSpy = vi.spyOn(runtimeState, "compactAliveRipples");
     const order: string[] = [];
     const buffer = createTestCellBuffer([
@@ -47,6 +47,7 @@ describe("runPixelGridUpdatePipeline", () => {
       prepareMaskWeightRecompute,
       writeCellMaskWeights,
       applyHoverBreathingAndRipple,
+      advancePostEffects: vi.fn(),
       applyPostEffects
     });
 
@@ -83,6 +84,7 @@ describe("runPixelGridUpdatePipeline", () => {
       prepareMaskWeightRecompute: () => false,
       writeCellMaskWeights,
       applyHoverBreathingAndRipple: vi.fn(),
+      advancePostEffects: vi.fn(),
       applyPostEffects: vi.fn()
     });
 
@@ -108,6 +110,7 @@ describe("runPixelGridUpdatePipeline", () => {
       prepareMaskWeightRecompute: () => false,
       writeCellMaskWeights: vi.fn(),
       applyHoverBreathingAndRipple: vi.fn(),
+      advancePostEffects: vi.fn(),
       applyPostEffects: vi.fn()
     });
 
@@ -128,6 +131,7 @@ describe("runPixelGridUpdatePipeline", () => {
       prepareMaskWeightRecompute: () => false,
       writeCellMaskWeights: vi.fn(),
       applyHoverBreathingAndRipple: vi.fn(),
+      advancePostEffects: vi.fn(),
       applyPostEffects: vi.fn()
     };
     for (let i = 0; i < Math.round((ms * hz) / 1000); i++) runPixelGridUpdatePipeline(params);

@@ -9,6 +9,7 @@ export class GravityFallApartEffect implements PixelGridPostEffect {
   readonly order = 45;
 
   private delta = 0;
+  private falling = 0;
   private prevTargetSize: Float32Array;
   private fallElapsed: Float32Array; // -1 = not falling
   private fallVelocity: Float32Array;
@@ -45,9 +46,14 @@ export class GravityFallApartEffect implements PixelGridPostEffect {
     this.delta = delta;
   }
 
+  isIdle(): boolean {
+    return this.falling === 0;
+  }
+
   apply(buffer: PixelCellBuffer): void {
     const { gravity, fallDurationMs, activationThreshold } = this.options;
 
+    this.falling = 0;
     for (let i = 0; i < buffer.count; i++) {
       const currentTargetSize = buffer.targetSize[i];
 
@@ -68,6 +74,7 @@ export class GravityFallApartEffect implements PixelGridPostEffect {
         if (this.fallElapsed[i] >= fallDurationMs) {
           this.fallElapsed[i] = -1;
         } else {
+          this.falling++;
           this.fallVelocity[i] += gravity * this.delta;
           this.fallDistance[i] += this.fallVelocity[i] * this.delta;
           const progress = this.fallElapsed[i] / fallDurationMs;

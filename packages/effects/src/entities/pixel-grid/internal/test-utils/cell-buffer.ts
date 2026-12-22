@@ -1,4 +1,5 @@
 import { PixelCellBuffer } from "../cell-buffer";
+import { ColorTable } from "../color-table";
 
 export interface CellInit {
   x: number;
@@ -45,16 +46,17 @@ export function createTestCellBuffer(cells: CellInit[]): PixelCellBuffer {
     previousOpacity: new Float32Array(count).fill(1),
     breathPhase: new Float32Array(count),
     breathOffset: new Float32Array(count),
-    color: new Array(count),
-    baseColor: new Array(count)
+    color: new Uint32Array(count),
+    baseColor: new Uint32Array(count),
+    colors: new ColorTable()
   };
 
   for (let i = 0; i < count; i++) {
     const init = cells[i];
     buffer.x[i] = init.x;
     buffer.y[i] = init.y;
-    buffer.color[i] = init.color;
-    buffer.baseColor[i] = init.color;
+    buffer.color[i] = buffer.colors.add(init.color);
+    buffer.baseColor[i] = buffer.colors.add(init.color);
     buffer.size[i] = init.size ?? 0;
     buffer.previousSize[i] = init.previousSize ?? buffer.size[i];
     buffer.targetSize[i] = init.targetSize ?? 0;
@@ -69,6 +71,11 @@ export function createTestCellBuffer(cells: CellInit[]): PixelCellBuffer {
   }
 
   return buffer;
+}
+
+/** CSS color a cell is drawn with. */
+export function colorOf(buffer: PixelCellBuffer, index: number): string {
+  return buffer.colors.css[buffer.color[index]];
 }
 
 export function createTestCell(init: CellInit): { buffer: PixelCellBuffer; index: 0 } {

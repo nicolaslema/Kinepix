@@ -19,6 +19,7 @@ import {
   OrganicNoisePosition
 } from "../../influences/OrganicNoiseInfluence";
 import { BlendMode } from "../../influences/Influence";
+import { dropInvalidValues, keepDrawableColors } from "./check-config";
 import { DEFAULT_NOISE_SEED } from "../../utils/math";
 
 const DEFAULT_COLORS = ["#334155", "#475569", "#64748b"];
@@ -33,9 +34,10 @@ const WAVE_WOBBLE_DIRECTIONS: WaveWobbleDirection[] = ["horizontal", "vertical",
 const SCAN_LINE_DIRECTIONS: ScanLineDirection[] = ["horizontal", "vertical"];
 
 export function resolvePixelGridConfig(
-  config: PixelGridConfig
+  input: PixelGridConfig
 ): ResolvedPixelGridConfig {
   const warnings: string[] = [];
+  const config = dropInvalidValues(input, warnings);
   const resolvedMasks = normalizeMaskCollections(config, warnings);
   const hoverEffects = config.hoverEffects;
   const rippleEffects = config.rippleEffects;
@@ -43,11 +45,14 @@ export function resolvePixelGridConfig(
   // Required scalars have no fallback at the type level; this is the safety net for
   // consumers constructing PixelGridEffect directly (bypassing @kinepix/react's
   // own preset-aware validation), so an invalid value never reaches createCellBuffer's math.
-  const hasValidColors = Array.isArray(config.colors) && config.colors.length > 0;
+  const drawableColors = Array.isArray(config.colors)
+    ? keepDrawableColors(config.colors, "colors", warnings)
+    : [];
+  const hasValidColors = drawableColors.length > 0;
   if (!hasValidColors) {
     warnings.push("colors must be a non-empty array. Falling back to default colors.");
   }
-  const colors = hasValidColors ? config.colors : DEFAULT_COLORS;
+  const colors = hasValidColors ? drawableColors : DEFAULT_COLORS;
   const gap = ensurePositiveScalar(config.gap, DEFAULT_GAP, "gap", warnings);
   const expandEase = ensurePositiveScalar(config.expandEase, DEFAULT_EXPAND_EASE, "expandEase", warnings);
   const breathSpeed = ensurePositiveScalar(config.breathSpeed, DEFAULT_BREATH_SPEED, "breathSpeed", warnings);
@@ -77,7 +82,7 @@ export function resolvePixelGridConfig(
 
   const resolvedRipple: ResolvedPixelGridConfig["rippleEffects"] = {
     speed: rippleEffects?.speed ?? 0.5,
-    thickness: rippleEffects?.thickness ?? 50,
+    thickness: clampMin(rippleEffects?.thickness, 0.1, 50),
     strength: rippleEffects?.strength ?? 30,
     maxRipples: rippleEffects?.maxRipples ?? 20,
     enabled: rippleEffects?.enabled ?? true,
@@ -326,7 +331,7 @@ function resolveOrganicNoiseLayer(
 
   return {
     enabled: raw?.enabled ?? defaultEnabled,
-    radius: raw?.radius ?? legacy?.radius ?? 150,
+    radius: clampMin(raw?.radius ?? legacy?.radius, 0.1, 150),
     strength: raw?.strength ?? legacy?.strength ?? 0.4,
     speed: raw?.speed ?? legacy?.speed ?? 0.002,
     pattern,
@@ -884,9 +889,7 @@ function sanitizePalette(
     return gridColors;
   }
 
-  const sanitized = candidate
-    .map((entry) => entry.trim())
-    .filter((entry) => entry.length > 0);
+  const sanitized = keepDrawableColors(candidate, fieldPath, warnings);
 
   if (sanitized.length === 0) {
     warnings.push(`${fieldPath}: no valid colors found, using grid colors.`);
