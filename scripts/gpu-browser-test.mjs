@@ -117,7 +117,7 @@ const tests = {
         const [a, b] = [0, 1].map(() => window.context2d(300, 200));
         for (const context of [a, b]) setup(context);
         window.fillCells(a, cells, window.frame);
-        if (!drawer.draw(b, cells, window.frame)) return [name, "not drawn"];
+        if (!drawer.draw(b, [cells], window.frame)) return [name, "not drawn"];
         drawer.dispose();
         return [name, window.largestDifference(a, b)];
       });
@@ -138,7 +138,7 @@ const tests = {
           const frame = { ...window.frame, version: round + 1 };
           for (const context of [a, b]) context.clearRect(0, 0, 999, 999);
           window.fillCells(a, cells, frame);
-          if (!drawer.draw(b, cells, frame)) return "not drawn";
+          if (!drawer.draw(b, [cells], frame)) return "not drawn";
           largest = Math.max(largest, window.largestDifference(a, b));
         }
       }
@@ -147,7 +147,7 @@ const tests = {
       for (const { drawer } of grids) { drawer.dispose(); drawer.dispose(); }
       await window.wait(1300);
       // A disposed drawer can be used again
-      const again = grids[0].drawer.draw(grids[0].b, grids[0].cells, window.frame);
+      const again = grids[0].drawer.draw(grids[0].b, [grids[0].cells], window.frame);
       return { largest, surfaces: surfaces.size, freed: gl.isContextLost(), again };
     });
     assert(result.largest <= 8, `difference ${result.largest}`);
@@ -158,16 +158,16 @@ const tests = {
       const cells = window.makeCells(20, 20, 8);
       const [a, b] = [0, 1].map(() => window.context2d(160, 160));
       const drawer = window.createDrawer();
-      const before = drawer.draw(b, cells, window.frame);
+      const before = drawer.draw(b, [cells], window.frame);
       const extension = window.internals(drawer).gl.getExtension("WEBGL_lose_context");
       extension.loseContext();
-      const sameTurn = drawer.draw(b, cells, window.frame);
+      const sameTurn = drawer.draw(b, [cells], window.frame);
       await window.wait(50);
-      const lost = [drawer.draw(b, cells, window.frame), drawer.getBackend()];
+      const lost = [drawer.draw(b, [cells], window.frame), drawer.getBackend()];
       extension.restoreContext();
       await window.wait(200);
       b.clearRect(0, 0, 999, 999);
-      const after = drawer.draw(b, cells, window.frame);
+      const after = drawer.draw(b, [cells], window.frame);
       window.fillCells(a, cells, window.frame);
       return { before, sameTurn, lost, after, matches: window.largestDifference(a, b) <= 8 };
     });
@@ -179,7 +179,7 @@ const tests = {
       const draw = (setup, options, target = cells) => {
         const context = window.context2d(160, 160);
         setup(context);
-        return window.createDrawer(options).draw(context, target, window.frame);
+        return window.createDrawer(options).draw(context, [target], window.frame);
       };
       return {
         rotated: draw((context) => context.rotate(0.3)),
@@ -197,7 +197,7 @@ const tests = {
       const [a, b] = [0, 1].map(() => window.context2d(160, 160));
       const drawer = window.createDrawer();
       let cells = window.makeCells(20, 20, 8);
-      drawer.draw(b, cells, window.frame);
+      drawer.draw(b, [cells], window.frame);
       const { gl } = window.internals(drawer);
       let sent = 0;
       const original = gl.bufferSubData;
@@ -205,7 +205,7 @@ const tests = {
       const matches = (version) => {
         for (const context of [a, b]) context.clearRect(0, 0, 999, 999);
         window.fillCells(a, cells, { ...window.frame, version });
-        drawer.draw(b, cells, { ...window.frame, version });
+        drawer.draw(b, [cells], { ...window.frame, version });
         return window.largestDifference(a, b) <= 8;
       };
       const same = matches(1);

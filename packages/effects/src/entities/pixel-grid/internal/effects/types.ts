@@ -14,5 +14,11 @@ export interface PixelGridPostEffect {
    * is. Called after `update`. An effect without it keeps the grid computing every frame.
    */
   isIdle?(hasActiveCells: boolean): boolean;
+  /** Same as `apply`, for pixels that travel between masks. Without it the effect ignores them. */
+  applyToTravelers?(travelers: PixelCellBuffer): void;
+  /** A pixel left this cell of the grid: it did not go out by itself. */
+  onLeave?(index: number): void;
+  /** A pixel landed on this cell and gave it its color. */
+  onLand?(buffer: PixelCellBuffer, index: number): void;
   dispose?(): void;
 }

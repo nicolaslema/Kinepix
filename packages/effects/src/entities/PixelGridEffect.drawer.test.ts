@@ -27,7 +27,7 @@ describe("PixelGridEffect.setDrawer", () => {
     effect.setDrawer(drawer);
     effect.render(renderer, 0.25);
     expect(drawer.draw.mock.calls[0][0]).toBe(context);
-    expect(drawer.draw.mock.calls[0][1].count).toBe(100);
+    expect(drawer.draw.mock.calls[0][1][0].count).toBe(100);
     expect(frames[0]).toMatchObject({ alpha: 0.25, minSize: 0.75 });
     expect(fillRect).not.toHaveBeenCalled();
 

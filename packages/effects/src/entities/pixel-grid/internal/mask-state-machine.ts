@@ -1,14 +1,21 @@
 import { InfluenceManager } from "../../../influences/InfluenceManager";
+import { BlendMode } from "../../../influences/Influence";
 import { MaskInfluence } from "../../../influences/Masks/MaskInfluence";
 import { InitialMask, ResolvedPixelGridConfig } from "../types";
 import { createMaskRegistry, RuntimeMaskRegistryEntry } from "./mask-registry";
 import { TimelineTransitionMaskInfluence } from "./timeline-transition-mask";
+import { TravelMask, TravelTransition } from "./travel";
+/** Enough for one part of the preparation per frame, also at 45 steps per second. */
+const PREPARE_MS = 200;
+
 type TimelinePhase = "hold" | "transition";
 
 export interface MaskStateMachine {
   imageMask: MaskInfluence | null;
   textMask: MaskInfluence | null;
   morphMask: MaskInfluence | null;
+  /** Set during a `"travel"` transition. */
+  readonly travel: TravelTransition | null;
   update(delta: number): void;
   play(): void;
   pause(): void;
@@ -39,6 +46,7 @@ interface CreateMaskStateMachineParams {
   imageMasks: RuntimeMaskRegistryEntry[];
   textMasks: RuntimeMaskRegistryEntry[];
   resume?: MaskProgress;
+  createTravel?(from: TravelMask[], to: TravelMask[], durationMs: number, seed: number): TravelTransition;
 }
 
 export function createMaskStateMachine(
@@ -52,10 +60,11 @@ export function createMaskStateMachine(
 
   let imageMask: MaskInfluence | null = null;
   let textMask: MaskInfluence | null = null;
-  let morphMask: TimelineTransitionMaskInfluence | null = null;
+  let morphMask: TimelineTransitionMaskInfluence | TravelTransition | null = null;
+  let activeMasks: TravelMask[] = [];
   let phase: TimelinePhase = "hold";
   let currentMask: RuntimeMaskRegistryEntry | null = null;
-  let transitionTargetMask: RuntimeMaskRegistryEntry | null = null;
+  let transitionTargetMasks: RuntimeMaskRegistryEntry[] = [];
   let transitionTargetStepIndex = -1;
   let currentStepIndex = -1;
   let stateTimer = 0;
@@ -95,6 +104,7 @@ export function createMaskStateMachine(
       influenceManager.add(mask.influence);
       if (restartReveal) resetMaskRevealIfSupported(mask.influence);
     }
+    activeMasks = masks.map(({ influence }) => ({ influence, blendMode: influence.blendMode }));
 
     setActiveTypeMasks(...masks);
   };
@@ -114,43 +124,36 @@ export function createMaskStateMachine(
     return 0;
   };
 
-  const resolveMaskForStep = (stepIndex: number): RuntimeMaskRegistryEntry | null => {
-    const step = params.maskTimeline.steps[stepIndex];
-    if (!step) return null;
-    const entry = registry.resolve(step.maskRef, step.mask);
-    // Per-mask blendMode override only applies within a combo step's masks[]; a singular
-    // step always resets to "max" so an earlier combo activation's override never leaks in.
-    if (entry) entry.influence.blendMode = "max";
-    return entry;
-  };
-
   const isComboStep = (stepIndex: number): boolean =>
     (params.maskTimeline.steps[stepIndex]?.maskRefs?.length ?? 0) > 0;
 
   /**
-   * Resolves every mask active for a step: a normal step resolves to at most one entry
-   * (via resolveMaskForStep); a combo step (`maskRefs` non-empty, see
-   * MaskTimelineStepOptions.masks) resolves to up to one image + one text entry
-   * simultaneously.
+   * The masks of a step: one, or up to one image and one text in a combo step (`maskRefs`).
+   * Blend modes only apply inside a combo; any other step uses "max".
    */
-  const resolveMasksForStep = (stepIndex: number): RuntimeMaskRegistryEntry[] => {
+  const readMasksForStep = (stepIndex: number): Array<{ entry: RuntimeMaskRegistryEntry; blendMode: BlendMode }> => {
     const step = params.maskTimeline.steps[stepIndex];
     if (!step) return [];
+    const refs = step.maskRefs?.length
+      ? step.maskRefs.map((ref) => ({ entry: registry.resolve(ref, ref.type), blendMode: ref.blendMode ?? "max" }))
+      : [{ entry: registry.resolve(step.maskRef, step.mask), blendMode: "max" as const }];
+    return refs.flatMap(({ entry, blendMode }) => (entry ? [{ entry, blendMode }] : []));
+  };
 
-    if (step.maskRefs && step.maskRefs.length > 0) {
-      const resolved: RuntimeMaskRegistryEntry[] = [];
-      for (const ref of step.maskRefs) {
-        const entry = registry.resolve(ref, ref.type);
-        if (entry) {
-          entry.influence.blendMode = ref.blendMode ?? "max";
-          resolved.push(entry);
-        }
-      }
-      return resolved;
-    }
+  const resolveMasksForStep = (stepIndex: number): RuntimeMaskRegistryEntry[] =>
+    readMasksForStep(stepIndex).map(({ entry, blendMode }) => {
+      entry.influence.blendMode = blendMode;
+      return entry;
+    });
 
-    const single = resolveMaskForStep(stepIndex);
-    return single ? [single] : [];
+  /** The travel out of the current step, ready before its time so that no frame is late. */
+  let upcoming: { travel: TravelTransition; stepIndex: number } | null = null;
+
+  const createTravelTo = (stepIndex: number): TravelTransition | null => {
+    const leaving = getCurrentStepTransition();
+    if (leaving?.mode !== "travel" || !params.createTravel) return null;
+    const to = readMasksForStep(stepIndex).map(({ entry, blendMode }) => ({ influence: entry.influence, blendMode }));
+    return params.createTravel(activeMasks, to, leaving.durationMs, leaving.seed);
   };
 
   const finalizeTransition = () => {
@@ -160,11 +163,11 @@ export function createMaskStateMachine(
     }
     morphMask = null;
 
-    currentMask = transitionTargetMask;
+    currentMask = transitionTargetMasks[0] ?? null;
     currentStepIndex = transitionTargetStepIndex;
-    setActiveMasks(currentMask ? [currentMask] : []);
+    setActiveMasks(transitionTargetMasks);
     phase = "hold";
-    transitionTargetMask = null;
+    transitionTargetMasks = [];
     transitionTargetStepIndex = -1;
     stateTimer = 0;
   };
@@ -177,6 +180,20 @@ export function createMaskStateMachine(
     }
 
     const resolvedMasks = resolveMasksForStep(nextStepIndex);
+
+    const travel = upcoming?.stepIndex === nextStepIndex ? upcoming.travel : createTravelTo(nextStepIndex);
+    upcoming = null;
+    if (travel) {
+      travel.finishPreparing();
+      for (const entry of registry.getAll()) influenceManager.remove(entry.influence);
+      morphMask = travel;
+      phase = "transition";
+      transitionTargetMasks = resolvedMasks;
+      transitionTargetStepIndex = nextStepIndex;
+      setActiveTypeMasks(); // the travel stands for both masks
+      stateTimer = 0;
+      return;
+    }
 
     // Combo steps (either the one we're leaving or the one we're entering) always
     // hard-cut -- no morph/fade/dissolve support for simultaneous multi-mask activation.
@@ -236,7 +253,7 @@ export function createMaskStateMachine(
     );
     influenceManager.add(morphMask);
     phase = "transition";
-    transitionTargetMask = nextMask;
+    transitionTargetMasks = [nextMask];
     transitionTargetStepIndex = nextStepIndex;
     setActiveTypeMasks(currentMask, nextMask);
     stateTimer = 0;
@@ -244,9 +261,10 @@ export function createMaskStateMachine(
 
   const reset = (restartReveal = true) => {
     removeAllMaskInfluences();
+    upcoming = null;
 
     phase = "hold";
-    transitionTargetMask = null;
+    transitionTargetMasks = [];
     transitionTargetStepIndex = -1;
     stateTimer = 0;
     currentStepIndex = -1;
@@ -292,7 +310,8 @@ export function createMaskStateMachine(
     } else if (target < steps.length) {
       startTransitionToStep(target);
       if (morphMask) {
-        morphMask.update(progress.elapsedMs);
+        if (morphMask instanceof TravelTransition) morphMask.seek(progress.elapsedMs);
+        else morphMask.update(progress.elapsedMs);
         stateTimer = progress.elapsedMs;
       }
     }
@@ -315,6 +334,8 @@ export function createMaskStateMachine(
 
     if (phase === "transition") {
       stateTimer += delta;
+      // The other transitions are influences, which the manager updates
+      if (morphMask instanceof TravelTransition) morphMask.update(delta);
       if (morphMask && !morphMask.isAlive()) {
         finalizeTransition();
       }
@@ -323,9 +344,18 @@ export function createMaskStateMachine(
 
     stateTimer += delta;
     const holdMs = params.maskTimeline.steps[currentStepIndex]?.holdMs ?? 0;
-    if (stateTimer < holdMs) return;
-
     const nextStepIndex = getNextStepIndex();
+    if (stateTimer < holdMs) {
+      if (nextStepIndex !== null && holdMs - stateTimer <= PREPARE_MS) {
+        if (!upcoming) {
+          const travel = createTravelTo(nextStepIndex);
+          upcoming = travel && { travel, stepIndex: nextStepIndex };
+        }
+        upcoming?.travel.prepareNext();
+      }
+      return;
+    }
+
     if (nextStepIndex === null) {
       playing = false;
       return;
@@ -347,11 +377,15 @@ export function createMaskStateMachine(
     get morphMask() {
       return morphMask;
     },
+    get travel() {
+      return morphMask instanceof TravelTransition ? morphMask : null;
+    },
     update,
     play,
     pause,
     reset: () => reset(),
     refreshTransition() {
+      upcoming = null;
       morphMask?.refresh();
     },
     isPlaying() {

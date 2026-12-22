@@ -64,7 +64,7 @@ export interface PixelGridStep {
   image?: string | ImageOptions;
   /** Time the step stays. Default `2500`. */
   holdMs?: number;
-  /** How it turns into the next step. Default `"morph"`. */
+  /** How it turns into the next step. With `"travel"` the pixels fly from one to the other. Default `"morph"`. */
   transition?: MaskTimelineTransitionMode;
   /** Duration of that transition. Default `1200`. */
   durationMs?: number;

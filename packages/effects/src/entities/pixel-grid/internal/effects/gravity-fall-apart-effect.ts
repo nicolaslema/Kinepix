@@ -50,6 +50,10 @@ export class GravityFallApartEffect implements PixelGridPostEffect {
     return this.falling === 0;
   }
 
+  onLeave(index: number): void {
+    this.prevTargetSize[index] = 0; // otherwise the empty cell would fall too
+  }
+
   apply(buffer: PixelCellBuffer): void {
     const { gravity, fallDurationMs, activationThreshold } = this.options;
 

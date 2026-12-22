@@ -42,12 +42,23 @@ export class PaletteCycleEffect implements PixelGridPostEffect {
   }
 
   private createBaseIndices(buffer: PixelCellBuffer): Uint32Array {
-    const indices = new Uint32Array(buffer.count);
-    for (let i = 0; i < buffer.count; i++) {
-      const baseColorIndex = this.paletteIndexByColor.get(buffer.baseColor[i]);
-      indices[i] = baseColorIndex ?? (i % Math.max(1, this.palette.length));
+    return Uint32Array.from({ length: buffer.count }, (_, i) => this.getBaseIndex(buffer, i));
+  }
+
+  private getBaseIndex(buffer: PixelCellBuffer, index: number): number {
+    return this.paletteIndexByColor.get(buffer.baseColor[index]) ?? (index % Math.max(1, this.palette.length));
+  }
+
+  onLand(buffer: PixelCellBuffer, index: number): void {
+    this.baseIndices[index] = this.getBaseIndex(buffer, index);
+  }
+
+  applyToTravelers(travelers: PixelCellBuffer): void {
+    if (this.palette.length < 2) return;
+    const shift = this.getShift();
+    for (let k = 0; k < travelers.count; k++) {
+      travelers.color[k] = this.palette[(this.getBaseIndex(travelers, k) + shift) % this.palette.length];
     }
-    return indices;
   }
 
   update(delta: number): void {

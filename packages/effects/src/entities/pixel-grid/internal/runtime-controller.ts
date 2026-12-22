@@ -25,6 +25,7 @@ import { createMaskWeightCacheCoordinator } from "./mask-weight-cache";
 import { resolveGuardedGridDimensions } from "./cell-count-guard";
 import { createPixelGridEffectsPipeline } from "./effects/pipeline";
 import {
+  applyHoverToCell,
   applyHoverAndBreathingPass,
   applyHoverInteractionsPass,
   applyReactiveRipplePass
@@ -34,6 +35,7 @@ import { InfluenceManager } from "../../../influences/InfluenceManager";
 import { RippleInfluence } from "../../../influences/RippleInfluence";
 import { isEqual } from "../../../utils/is-equal";
 import { PixelGridDrawer, PixelGridDrawFrame } from "../drawer";
+import { breatheTravelers, TravelTransition } from "./travel";
 import { createMaskSet } from "./mask-set";
 
 export interface PixelGridRuntimeController {
@@ -48,6 +50,7 @@ export interface PixelGridRuntimeController {
   setOptions(resolvedConfig: ResolvedPixelGridConfig, influenceOptions: PixelGridInfluenceOptions): void;
   destroy(): void;
   getCellBufferForDebug(): PixelCellBuffer;
+  getTravelForDebug(): TravelTransition | null;
   getDebugSnapshot(): {
     totalCells: number;
     activeCells: number;
@@ -114,7 +117,15 @@ export function createPixelGridRuntimeController(
       initialMask: resolvedConfig.initialMask,
       imageMasks: maskSet.imageMasks,
       textMasks: maskSet.textMasks,
-      resume
+      resume,
+      createTravel: (from, to, durationMs, seed) => new TravelTransition({
+        from, to, durationMs, seed,
+        getGrid: () => ({ buffer, columns, rows }),
+        events: {
+          onLeave: (index) => effectsPipeline.onLeave(index),
+          onLand: (index) => effectsPipeline.onLand(buffer, index)
+        }
+      })
     });
   let maskState = createMaskState();
   const createMaskWeightCache = () =>
@@ -252,7 +263,25 @@ export function createPixelGridRuntimeController(
     effectsPipeline.apply(buffer);
   };
 
+  const placeTravelers = (): void => maskState.travel?.place((travelers) => {
+    const { hoverEffects, breathing } = resolvedConfig;
+    const applyReactive = !!influenceOptions.hover && params.engine.mouse.inside && hoverEffects.mode === "reactive";
+    const applyMagnetic = !!influenceOptions.hover && params.engine.mouse.inside && hoverEffects.magnetic.enabled;
+    if (applyReactive || applyMagnetic) {
+      // They are part of the mask, so they are always in scope
+      const context = {
+        runtime, hoverEffects: { ...hoverEffects, interactionScope: "all" as const }, mouse: params.engine.mouse, applyReactive, applyMagnetic
+      };
+      for (let k = 0; k < travelers.count; k++) applyHoverToCell(travelers, k, context);
+    }
+    if (breathing.enabled && (breathing.affectText || breathing.affectImage)) {
+      breatheTravelers(travelers, runtime.reactiveTime, breathing);
+    }
+    effectsPipeline.applyToTravelers(travelers);
+  });
+
   const isStill = (hasActiveCells: boolean): boolean => {
+    if (maskState.travel) return false;
     const { hoverEffects, breathing } = resolvedConfig;
     if (breathing.enabled && hasActiveCells) return false;
     const jitters =
@@ -279,6 +308,7 @@ export function createPixelGridRuntimeController(
     applyHoverBreathingAndRipple,
     advancePostEffects,
     applyPostEffects,
+    placeTravelers,
     frameGate
   };
 
@@ -317,11 +347,13 @@ export function createPixelGridRuntimeController(
 
     render(renderer: IRenderer, alpha: number): void {
       const { viewportCulling, cullingPadding, minRenderableSize } = resolvedConfig.performance;
+      const { travel } = maskState;
+      const layers = travel && travel.travelers.count > 0 ? [buffer, travel.travelers] : [buffer];
       if (drawer) {
         drawFrame.alpha = alpha;
         drawFrame.minSize = minRenderableSize;
         drawFrame.version = runtime.version;
-        if (drawer.draw(renderer.getContext(), buffer, drawFrame)) return;
+        if (drawer.draw(renderer.getContext(), layers, drawFrame)) return;
       }
 
       const size = viewportCulling ? params.engine.getSize?.() : undefined;
@@ -331,7 +363,9 @@ export function createPixelGridRuntimeController(
         renderViewport.maxX = size.width + cullingPadding;
         renderViewport.maxY = size.height + cullingPadding;
       }
-      renderPixelCells(renderer, buffer, minRenderableSize, size ? renderViewport : undefined, alpha);
+      for (const layer of layers) {
+        renderPixelCells(renderer, layer, minRenderableSize, size ? renderViewport : undefined, alpha);
+      }
     },
 
     setDrawer(next: PixelGridDrawer | null): void {
@@ -437,6 +471,10 @@ export function createPixelGridRuntimeController(
       drawer = null;
     },
 
+    getTravelForDebug(): TravelTransition | null {
+      return maskState.travel;
+    },
+
     getCellBufferForDebug(): PixelCellBuffer {
       return buffer;
     },
@@ -451,6 +489,7 @@ export function createPixelGridRuntimeController(
       for (let index = 0; index < buffer.count; index++) {
         if (buffer.targetSize[index] > 0.01) activeCells++;
       }
+      activeCells += maskState.travel?.travelers.size.reduce((sum, size) => sum + (size > 0.01 ? 1 : 0), 0) ?? 0;
 
       return {
         totalCells: buffer.count,

@@ -1,5 +1,6 @@
 import {
   InitialMask,
+  MaskTimelineTransitionMode,
   MaskTimelineItemOptions,
   OrganicNoiseOptions,
   PixelGridConfig,
@@ -31,6 +32,7 @@ const ORGANIC_NOISE_PATTERNS: OrganicNoisePattern[] = ["waves", "perlin", "cells
 const ORGANIC_NOISE_POSITIONS: OrganicNoisePosition[] = ["center", "follow-mouse"];
 const ORGANIC_NOISE_FALLOFFS: OrganicNoiseFalloff[] = ["radial", "none"];
 const WAVE_WOBBLE_DIRECTIONS: WaveWobbleDirection[] = ["horizontal", "vertical", "both"];
+const TRANSITION_MODES: MaskTimelineTransitionMode[] = ["morph", "fade", "dissolve", "travel"];
 const SCAN_LINE_DIRECTIONS: ScanLineDirection[] = ["horizontal", "vertical"];
 
 export function resolvePixelGridConfig(
@@ -578,10 +580,10 @@ function resolveMaskTimeline(
   type TimelineSourceStep = MaskRefEntry & {
     masks?: MaskRefEntry[];
     holdMs?: number;
-    mode?: "morph" | "fade" | "dissolve";
+    mode?: MaskTimelineTransitionMode;
     durationMs?: number;
     transition?: {
-      mode?: "morph" | "fade" | "dissolve";
+      mode?: MaskTimelineTransitionMode;
       durationMs?: number;
       seed?: number;
     };
@@ -626,7 +628,7 @@ function resolveMaskTimeline(
       ? itemSteps
       : legacySteps;
   const defaultTransition = {
-    mode: config.maskTimeline?.defaultTransition?.mode ?? "morph",
+    mode: resolveTransitionMode(config.maskTimeline?.defaultTransition?.mode, "morph", "maskTimeline.defaultTransition", warnings),
     durationMs: Math.max(1, config.maskTimeline?.defaultTransition?.durationMs ?? autoMorph.morphDurationMs),
     seed: config.maskTimeline?.defaultTransition?.seed ?? 1337
   };
@@ -794,7 +796,7 @@ function resolveMaskTimeline(
       ...(maskRefs.length > 0 ? { maskRefs } : {}),
       holdMs: Math.max(0, step.holdMs ?? defaultHoldMs),
       transition: {
-        mode: step.transition?.mode ?? step.mode ?? defaultTransition.mode,
+        mode: resolveTransitionMode(step.transition?.mode ?? step.mode, defaultTransition.mode, `maskTimeline.steps[${index}]`, warnings),
         durationMs: Math.max(1, step.transition?.durationMs ?? step.durationMs ?? defaultTransition.durationMs),
         seed: step.transition?.seed ?? defaultTransition.seed + index * 97
       }
@@ -921,4 +923,15 @@ function resolveScanLineDirection(
     `effects.scanLineReveal.direction: invalid value "${value}". Falling back to "horizontal".`
   );
   return "horizontal";
+}
+
+function resolveTransitionMode(
+  value: MaskTimelineTransitionMode | undefined,
+  fallback: MaskTimelineTransitionMode,
+  path: string,
+  warnings: string[]
+): MaskTimelineTransitionMode {
+  if (value === undefined || TRANSITION_MODES.includes(value)) return value ?? fallback;
+  warnings.push(`${path}: transition mode "${value}" is not recognized. Use ${TRANSITION_MODES.map((mode) => `"${mode}"`).join(", ")}. Falling back to "${fallback}".`);
+  return fallback;
 }
