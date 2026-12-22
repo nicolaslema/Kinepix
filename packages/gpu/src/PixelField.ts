@@ -83,6 +83,7 @@ class WebGLPixelField implements PixelField {
   private destroyed = false;
   private frameId = 0;
   private lastFrame = 0;
+  private drawn = false;
   private reducedMotion = false;
   private readonly motionQuery: MediaQueryList | null;
   private readonly viewObserver: IntersectionObserver | null = null;
@@ -105,6 +106,7 @@ class WebGLPixelField implements PixelField {
     this.options = options;
     this.canvas = options.canvas;
     this.shapes = options.shapes;
+    this.setProgress(options.progress ?? 0);
     this.count = resolveCount(options.count ?? DEFAULT_COUNT);
     this.quality = new QualityController(this.count, options.adaptive ?? true);
     this.random = options.random ?? Math.random;
@@ -195,6 +197,7 @@ class WebGLPixelField implements PixelField {
     this.setSize(width, height);
     if (Math.abs(this.aspect - this.view.aspect) > ASPECT_TOLERANCE) this.scheduleBuild();
     this.checkPointSizes();
+    if (this.drawn) this.draw(); // changing the size of a canvas clears it
     this.redrawIfStill();
   }
 
@@ -247,8 +250,10 @@ class WebGLPixelField implements PixelField {
     this.height = Math.max(1, height);
     this.aspect = this.width / this.height;
     const ratio = Math.min(this.maxPixelRatio, window.devicePixelRatio || 1);
-    this.canvas.width = this.width * ratio;
-    this.canvas.height = this.height * ratio;
+    const pixelWidth = Math.floor(this.width * ratio);
+    const pixelHeight = Math.floor(this.height * ratio);
+    if (this.canvas.width !== pixelWidth) this.canvas.width = pixelWidth;
+    if (this.canvas.height !== pixelHeight) this.canvas.height = pixelHeight;
   }
 
   // ---------------------------------------------------------------- shapes
@@ -494,6 +499,7 @@ class WebGLPixelField implements PixelField {
     gl.uniform3f(uniforms.background, background[0], background[1], background[2]);
     gl.uniform2f(uniforms.breatheOn, shapes[pair].motion?.breathe ? 1 : 0, shapes[next].motion?.breathe ? 1 : 0);
     this.gpu.simulation.draw(pair);
+    this.drawn = true;
   };
 
   /** Activates a program, sets the uniforms both share and returns the pair of shapes in view. */

@@ -53,6 +53,8 @@ export interface PixelFieldOptions {
   canvas: HTMLCanvasElement;
   /** At least one. */
   shapes: readonly Shape[];
+  /** Progress to start at, so that the pixels appear next to the right shape. Default `0`. */
+  progress?: number;
   /** Number of pixels. Default `80000`. */
   count?: number;
   /** Hexadecimal color, also used for the fog. Default `"#000000"`. */
