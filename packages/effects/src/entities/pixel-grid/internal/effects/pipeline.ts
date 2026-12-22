@@ -21,6 +21,9 @@ export interface PixelGridEffectsPipeline {
   setOptions(effects: ResolvedPixelGridEffectsOptions, buffer: PixelCellBuffer): void;
   /** Call when cells got new base colors. */
   configure(buffer: PixelCellBuffer): void;
+  applyToTravelers(travelers: PixelCellBuffer): void;
+  onLeave(index: number): void;
+  onLand(buffer: PixelCellBuffer, index: number): void;
   isIdle(hasActiveCells: boolean): boolean;
   dispose(): void;
 }
@@ -105,6 +108,18 @@ export function createPixelGridEffectsPipeline(
 
     configure(buffer: PixelCellBuffer): void {
       for (const effect of pipelineEffects) effect.configure?.(buffer);
+    },
+
+    applyToTravelers(travelers: PixelCellBuffer): void {
+      for (const effect of pipelineEffects) effect.applyToTravelers?.(travelers);
+    },
+
+    onLeave(index: number): void {
+      for (const effect of pipelineEffects) effect.onLeave?.(index);
+    },
+
+    onLand(buffer: PixelCellBuffer, index: number): void {
+      for (const effect of pipelineEffects) effect.onLand?.(buffer, index);
     },
 
     isIdle(hasActiveCells: boolean): boolean {

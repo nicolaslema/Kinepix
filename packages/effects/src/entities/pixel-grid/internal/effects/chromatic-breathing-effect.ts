@@ -27,6 +27,10 @@ export class ChromaticBreathingEffect implements PixelGridPostEffect {
     return this.palette.length < 2 || (this.options.scope === "activeOnly" && !hasActiveCells);
   }
 
+  applyToTravelers(travelers: PixelCellBuffer): void {
+    this.apply(travelers);
+  }
+
   apply(buffer: PixelCellBuffer): void {
     if (this.palette.length < 2) return;
 

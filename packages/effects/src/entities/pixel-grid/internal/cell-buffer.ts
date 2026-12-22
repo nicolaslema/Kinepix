@@ -4,6 +4,8 @@ export interface PixelCellBuffer {
   readonly count: number;
   readonly gap: number;
   readonly maxSize: number;
+  /** True when `x` and `y` change over time. In the grid they never do. */
+  readonly moves?: boolean;
 
   readonly x: Float32Array;
   readonly y: Float32Array;

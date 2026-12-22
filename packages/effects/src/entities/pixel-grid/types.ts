@@ -16,8 +16,8 @@ export type MagneticHoverMode = "attract" | "repel";
 export type InitialMask = "image" | "text";
 /** `performance.detail` tier — selects the viewportCulling/cullingPadding/minRenderableSize/maxRipplesCap/maxCellsCap defaults. Default `"medium"`. */
 export type PixelGridDetailLevel = "low" | "medium" | "high";
-/** Mask timeline step transition: `"morph"` interpolates the mask weight fields, `"fade"` cross-fades opacity, `"dissolve"` randomizes the swap order per cell. */
-export type MaskTimelineTransitionMode = "morph" | "fade" | "dissolve";
+/** Mask timeline step transition: `"travel"` moves the lit cells of one mask to the ones of the next; `"morph"` interpolates the mask weight fields, `"fade"` cross-fades opacity, `"dissolve"` randomizes the swap order per cell. */
+export type MaskTimelineTransitionMode = "morph" | "fade" | "dissolve" | "travel";
 export type PixelGridMaskType = InitialMask;
 /** Which cells a post-effect (`PixelGridEffectsOptions`) applies to. `"activeOnly"` (the common default) skips cells at/under `activationThreshold`; `"all"` applies to every cell regardless. */
 export type PostEffectScope = "all" | "activeOnly";

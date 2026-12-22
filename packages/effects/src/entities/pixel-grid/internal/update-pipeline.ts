@@ -15,6 +15,8 @@ interface UpdatePipelineParams {
   prepareMaskWeightRecompute: () => boolean;
   writeCellMaskWeights: (buffer: PixelCellBuffer, index: number) => void;
   applyHoverBreathingAndRipple: () => void;
+  /** Moves the pixels that travel between masks, once the grid is ready. */
+  placeTravelers?: () => void;
   advancePostEffects: () => void;
   applyPostEffects: () => void;
   frameGate?: FrameGate;
@@ -59,8 +61,10 @@ export function runPixelGridUpdatePipeline(
   }
 
   params.influenceManager.apply(buffer, params.getCellIndex);
+  params.maskState.travel?.applyTo(buffer);
   params.applyHoverBreathingAndRipple();
   params.applyPostEffects();
+  params.placeTravelers?.();
 
   const ease = resolveStepEase(params.expandEase, delta);
   const { size, targetSize } = buffer;

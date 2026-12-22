@@ -86,6 +86,9 @@ export class PixelGridEffect extends Entity {
       resolved.breathing.enabled = false;
       resolved.hoverEffects.magnetic.enabled = false;
       resolved.hoverEffects.jitter = 0;
+      for (const { transition } of resolved.maskTimeline.steps) {
+        if (transition.mode === "travel") transition.mode = "fade";
+      }
     }
     if (config.canvasBackground !== undefined && config.canvasBackground !== this.canvasBackground) {
       this.engine.setClearColor?.(config.canvasBackground);

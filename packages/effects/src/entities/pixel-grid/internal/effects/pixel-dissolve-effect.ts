@@ -20,6 +20,10 @@ export class PixelDissolveEffect implements PixelGridPostEffect {
     return this.options.amount <= 0 || (this.options.scope === "activeOnly" && !hasActiveCells);
   }
 
+  applyToTravelers(travelers: PixelCellBuffer): void {
+    this.apply(travelers);
+  }
+
   apply(buffer: PixelCellBuffer): void {
     const amount = this.options.amount;
     if (amount <= 0) return;

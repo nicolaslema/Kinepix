@@ -74,6 +74,10 @@ export class ShockwaveBurstEffect implements PixelGridPostEffect {
     return this.bursts.length === 0;
   }
 
+  applyToTravelers(travelers: PixelCellBuffer): void {
+    this.apply(travelers);
+  }
+
   apply(buffer: PixelCellBuffer): void {
     if (this.bursts.length === 0) return;
 

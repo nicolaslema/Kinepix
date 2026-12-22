@@ -148,6 +148,9 @@ export function resolvePixelGridOptions(options: UsePixelGridOptions, systemIsDa
   if (options.reducedMotion === "always") {
     influenceOptions.ripple = false;
     config.breathing = { ...config.breathing, enabled: false };
+    for (const step of config.maskTimeline?.steps ?? []) {
+      if (step.transition?.mode === "travel") step.transition.mode = "fade";
+    }
     config.hoverEffects = { ...resolvedHover, jitter: 0, magnetic: { ...resolvedHover.magnetic, enabled: false } };
   }
   return { config, influenceOptions };
