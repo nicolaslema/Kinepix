@@ -3,6 +3,7 @@ import { MaskInfluence } from "../../../influences/Masks/MaskInfluence";
 import { BlendMode, Influence } from "../../../influences/Influence";
 import { clamp } from "../../../utils/math";
 import { getBreathFactor, PixelCellBuffer } from "./cell-buffer";
+import { LIFT } from "./projection";
 import { DEFAULT_PIXEL_GRID_RUNTIME_TUNING } from "./runtime-tuning";
 
 /** A mask, with the blend mode of the step that uses it: the same mask can be in both steps. */
@@ -22,6 +23,8 @@ export interface TravelEvents {
   onLeave(index: number): void;
   onLand(index: number): void;
 }
+
+type Travelers = PixelCellBuffer & Required<Pick<PixelCellBuffer, "lift" | "previousLift">>;
 
 interface TravelOptions {
   from: TravelMask[];
@@ -46,7 +49,7 @@ const FLIGHT = 0.6;
  */
 export class TravelTransition extends MaskInfluence {
   /** Pixels in the air. Their size is 0 before they leave and after they land. */
-  travelers!: PixelCellBuffer;
+  travelers!: Travelers;
 
   private time = 0;
   private grid!: TravelGrid;
@@ -237,6 +240,7 @@ export class TravelTransition extends MaskInfluence {
     for (let k = 0; k < source.length; k++) {
       travelers.previousSize[k] = travelers.size[k];
       travelers.previousOpacity[k] = travelers.opacity[k];
+      travelers.previousLift[k] = travelers.lift[k];
       const elapsed = this.time - delay[k];
       if (done[k]) {
         // Its cell is lit since the previous step
@@ -264,6 +268,7 @@ export class TravelTransition extends MaskInfluence {
       const side = Math.sin(Math.PI * eased) * this.bend[k];
       this.baseX[k] = buffer.x[i] + dx * eased - dy * side;
       this.baseY[k] = buffer.y[i] + dy * eased + dx * side;
+      travelers.lift[k] = Math.sin(Math.PI * eased) * LIFT * (0.4 + 0.6 * hash(k, this.options.seed + 3));
       const size = this.departureSize[i] + (this.endSize[k] - this.departureSize[i]) * eased;
       travelers.targetSize[k] = size;
 
@@ -317,7 +322,7 @@ export class TravelTransition extends MaskInfluence {
 
 const INDEX_RANGE = 2 ** 24;
 
-function createLooseCells(count: number, { gap, maxSize, colors }: PixelCellBuffer): PixelCellBuffer {
+function createLooseCells(count: number, { gap, maxSize, colors }: PixelCellBuffer): Travelers {
   const floats = (): Float32Array => new Float32Array(count);
   return {
     count, gap, maxSize, colors,
@@ -326,6 +331,7 @@ function createLooseCells(count: number, { gap, maxSize, colors }: PixelCellBuff
     size: floats(), previousSize: floats(), targetSize: floats(),
     offsetX: floats(), previousOffsetX: floats(), offsetY: floats(), previousOffsetY: floats(),
     opacity: floats().fill(1), previousOpacity: floats().fill(1),
+    lift: floats(), previousLift: floats(),
     breathPhase: floats(), breathOffset: floats(),
     color: new Uint32Array(count), baseColor: new Uint32Array(count)
   };

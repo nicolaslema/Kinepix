@@ -36,6 +36,7 @@ import { RippleInfluence } from "../../../influences/RippleInfluence";
 import { isEqual } from "../../../utils/is-equal";
 import { PixelGridDrawer, PixelGridDrawFrame } from "../drawer";
 import { breatheTravelers, TravelTransition } from "./travel";
+import { GridTilt } from "./projection";
 import { createMaskSet } from "./mask-set";
 
 export interface PixelGridRuntimeController {
@@ -76,9 +77,24 @@ interface CreatePixelGridRuntimeControllerParams {
 export function createPixelGridRuntimeController(
   params: CreatePixelGridRuntimeControllerParams
 ): PixelGridRuntimeController {
-  let width = params.width;
-  let height = params.height;
+  let canvasWidth = params.width;
+  let canvasHeight = params.height;
   let { resolvedConfig, influenceOptions } = params;
+  const tilt = new GridTilt(resolvedConfig.depth, canvasWidth, canvasHeight);
+  let margin = tilt.setGap(resolvedConfig.gap);
+  // Of the grid, which is larger than the canvas when it can tilt. Everything below works in
+  // grid coordinates; the canvas only matters to place masks, read the pointer and draw.
+  let width = canvasWidth + 2 * margin[0];
+  let height = canvasHeight + 2 * margin[1];
+  // The pointer over the grid itself, which is not the one over the canvas when it is tilted.
+  // Everything that reacts to the pointer reads this object, updated on every step.
+  const pointer = { ...params.engine.mouse };
+  const readPointer = (): void => {
+    const { x, y, inside, down } = params.engine.mouse;
+    [pointer.x, pointer.y] = inside ? tilt.toGrid(x, y) : [x, y];
+    pointer.inside = inside;
+    pointer.down = down;
+  };
 
   let gridDimensions = resolveGuardedGridDimensions(
     width,
@@ -103,9 +119,10 @@ export function createPixelGridRuntimeController(
     DEFAULT_PIXEL_GRID_RUNTIME_TUNING
   );
 
+  const getPlace = () => ({ width: canvasWidth, height: canvasHeight, gap: effectiveGap, margin });
   const maskSet = createMaskSet({
     masks: resolvedConfig,
-    place: { width, height, gap: effectiveGap },
+    place: getPlace(),
     onMaskError: params.onMaskError,
     onTextRegenerate: () => maskState.refreshTransition()
   });
@@ -140,7 +157,7 @@ export function createPixelGridRuntimeController(
     });
   let maskWeightCache = createMaskWeightCache();
   let drawer: PixelGridDrawer | null = null;
-  const drawFrame: PixelGridDrawFrame = { alpha: 1, minSize: 0, version: 0 };
+  const drawFrame: PixelGridDrawFrame = { alpha: 1, minSize: 0, version: 0, projection: null };
   const renderViewport: PixelRenderViewport = {
     minX: 0,
     maxX: 0,
@@ -149,12 +166,12 @@ export function createPixelGridRuntimeController(
   };
   const effectsPipeline = createPixelGridEffectsPipeline({
     buffer,
-    pointer: params.engine.mouse,
+    pointer: pointer,
     effects: resolvedConfig.effects
   });
 
   const setupInfluences = (previous?: BaseInfluences): BaseInfluences => setupBaseInfluences({
-    engine: params.engine,
+    engine: { mouse: pointer },
     width,
     height,
     config: resolvedConfig,
@@ -201,7 +218,7 @@ export function createPixelGridRuntimeController(
 
   // Pipeline dependency closures + the params object are created once (not per frame):
   // every value they close over (buffer, runtime, resolvedConfig/influenceOptions,
-  // params.engine.mouse -- a live reference Engine mutates in place, never reassigns --
+  // pointer -- an object that readPointer() mutates in place --
   // inverseGap/columns/rows, maskWeightCache, effectsPipeline) only changes in resize() and setOptions(), which
   // reassigns the bindings read here and `pipelineParams.buffer`. Only `delta` genuinely varies
   // per frame, so it's written onto `pipelineParams`
@@ -222,7 +239,7 @@ export function createPixelGridRuntimeController(
         hoverEffects: resolvedConfig.hoverEffects,
         hoverEnabled: !!influenceOptions.hover,
         breathing: resolvedConfig.breathing,
-        mouse: params.engine.mouse
+        mouse: pointer
       });
       return;
     }
@@ -232,7 +249,7 @@ export function createPixelGridRuntimeController(
       runtime,
       hoverEffects: resolvedConfig.hoverEffects,
       hoverEnabled: !!influenceOptions.hover,
-      mouse: params.engine.mouse
+      mouse: pointer
     });
     applyReactiveRipplePass({
       buffer,
@@ -249,7 +266,7 @@ export function createPixelGridRuntimeController(
     applyBreathingSystem({
       buffer,
       breathing: resolvedConfig.breathing,
-      mouse: params.engine.mouse,
+      mouse: pointer,
       imageMaskWeightCache: runtime.imageMaskWeightCache,
       textMaskWeightCache: runtime.textMaskWeightCache,
       reactiveTime: runtime.reactiveTime
@@ -265,12 +282,12 @@ export function createPixelGridRuntimeController(
 
   const placeTravelers = (): void => maskState.travel?.place((travelers) => {
     const { hoverEffects, breathing } = resolvedConfig;
-    const applyReactive = !!influenceOptions.hover && params.engine.mouse.inside && hoverEffects.mode === "reactive";
-    const applyMagnetic = !!influenceOptions.hover && params.engine.mouse.inside && hoverEffects.magnetic.enabled;
+    const applyReactive = !!influenceOptions.hover && pointer.inside && hoverEffects.mode === "reactive";
+    const applyMagnetic = !!influenceOptions.hover && pointer.inside && hoverEffects.magnetic.enabled;
     if (applyReactive || applyMagnetic) {
       // They are part of the mask, so they are always in scope
       const context = {
-        runtime, hoverEffects: { ...hoverEffects, interactionScope: "all" as const }, mouse: params.engine.mouse, applyReactive, applyMagnetic
+        runtime, hoverEffects: { ...hoverEffects, interactionScope: "all" as const }, mouse: pointer, applyReactive, applyMagnetic
       };
       for (let k = 0; k < travelers.count; k++) applyHoverToCell(travelers, k, context);
     }
@@ -285,12 +302,12 @@ export function createPixelGridRuntimeController(
     const { hoverEffects, breathing } = resolvedConfig;
     if (breathing.enabled && hasActiveCells) return false;
     const jitters =
-      !!influenceOptions.hover && params.engine.mouse.inside && hoverEffects.mode === "reactive" &&
+      !!influenceOptions.hover && pointer.inside && hoverEffects.mode === "reactive" &&
       hoverEffects.displace > 0 && hoverEffects.jitter > 0;
     return !jitters && effectsPipeline.isIdle(hasActiveCells);
   };
   const frameGate = createFrameGate({
-    pointer: params.engine.mouse,
+    pointer: pointer,
     getInfluencesVersion: () => influenceManager.getVersion(),
     isStill
   });
@@ -315,7 +332,11 @@ export function createPixelGridRuntimeController(
   /** Recreates the cells for the current size and gap, keeping the state of those that survive. */
   const rebuildGrid = (): void => {
     const previousBuffer = buffer;
-    const previousSize = { columns, rows, gap: effectiveGap };
+    const previousSize = { columns, rows, gap: effectiveGap, margin };
+    tilt.setOptions(resolvedConfig.depth, canvasWidth, canvasHeight);
+    margin = tilt.setGap(resolvedConfig.gap);
+    width = canvasWidth + 2 * margin[0];
+    height = canvasHeight + 2 * margin[1];
     gridDimensions = resolveGuardedGridDimensions(
       width,
       height,
@@ -325,7 +346,7 @@ export function createPixelGridRuntimeController(
     ({ gap: effectiveGap, columns, rows } = gridDimensions);
     inverseGap = 1 / effectiveGap;
 
-    const map = createResizeMap(previousSize, { columns, rows, gap: effectiveGap });
+    const map = createResizeMap(previousSize, { columns, rows, gap: effectiveGap, margin });
     buffer = createCellBuffer(columns, rows, effectiveGap, resolvedConfig.colors, previousBuffer.colors);
     copySurvivingCells(previousBuffer, buffer, map);
     pipelineParams.buffer = buffer;
@@ -341,6 +362,8 @@ export function createPixelGridRuntimeController(
 
   return {
     update(delta: number): void {
+      tilt.update(delta, params.engine.mouse);
+      readPointer();
       pipelineParams.delta = delta;
       runPixelGridUpdatePipeline(pipelineParams);
     },
@@ -349,7 +372,9 @@ export function createPixelGridRuntimeController(
       const { viewportCulling, cullingPadding, minRenderableSize } = resolvedConfig.performance;
       const { travel } = maskState;
       const layers = travel && travel.travelers.count > 0 ? [buffer, travel.travelers] : [buffer];
+      const projection = tilt.getProjection(alpha);
       if (drawer) {
+        drawFrame.projection = projection;
         drawFrame.alpha = alpha;
         drawFrame.minSize = minRenderableSize;
         drawFrame.version = runtime.version;
@@ -364,7 +389,7 @@ export function createPixelGridRuntimeController(
         renderViewport.maxY = size.height + cullingPadding;
       }
       for (const layer of layers) {
-        renderPixelCells(renderer, layer, minRenderableSize, size ? renderViewport : undefined, alpha);
+        renderPixelCells(renderer, layer, minRenderableSize, size ? renderViewport : undefined, alpha, projection);
       }
     },
 
@@ -374,8 +399,9 @@ export function createPixelGridRuntimeController(
       drawer = next;
     },
 
-    triggerRipple(x: number, y: number): void {
+    triggerRipple(canvasX: number, canvasY: number): void {
       if (!influenceOptions.ripple) return;
+      const [x, y] = tilt.toGrid(canvasX, canvasY);
 
       const maxRadius =
         resolvedConfig.rippleEffects.maxRadius ??
@@ -410,13 +436,13 @@ export function createPixelGridRuntimeController(
     },
 
     resize(nextWidth: number, nextHeight: number): void {
-      width = nextWidth;
-      height = nextHeight;
+      canvasWidth = nextWidth;
+      canvasHeight = nextHeight;
       rebuildGrid();
       const x = width * 0.5;
       const y = height * 0.5;
       for (const noise of baseInfluences.noises) noise?.setCenter(x, y);
-      maskSet.setPlace({ width, height, gap: effectiveGap });
+      maskSet.setPlace(getPlace());
       maskState.refreshTransition();
       runtime.version++;
       frameGate.invalidate();
@@ -431,13 +457,14 @@ export function createPixelGridRuntimeController(
         recolorCells(buffer, previous.colors, resolvedConfig.colors);
       }
       const capChanged = previous.performance.maxCellsCap !== resolvedConfig.performance.maxCellsCap;
-      if (previous.gap !== resolvedConfig.gap || capChanged) rebuildGrid();
+      const depthChanged = !isEqual(previous.depth, resolvedConfig.depth);
+      if (previous.gap !== resolvedConfig.gap || capChanged || depthChanged) rebuildGrid();
       pipelineParams.expandEase = resolvedConfig.expandEase;
       effectsPipeline.setOptions(resolvedConfig.effects, buffer);
       baseInfluences = setupInfluences(baseInfluences);
 
       const { maskTimeline } = resolvedConfig;
-      const masksReplaced = maskSet.setMasks(resolvedConfig, { width, height, gap: effectiveGap });
+      const masksReplaced = maskSet.setMasks(resolvedConfig, getPlace());
       if (
         masksReplaced || previous.initialMask !== resolvedConfig.initialMask ||
         !isEqual(previous.maskTimeline, maskTimeline)

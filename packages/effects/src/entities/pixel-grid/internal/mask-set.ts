@@ -13,9 +13,12 @@ interface MaskConfigs {
 }
 
 interface GridPlace {
+  /** Size of the canvas. */
   width: number;
   height: number;
   gap: number;
+  /** Extra space of the grid around the canvas. */
+  margin: readonly [number, number];
 }
 
 interface MaskSetParams {
@@ -71,8 +74,8 @@ export function createMaskSet(params: MaskSetParams): MaskSet {
   let textMasks: TextEntry[] = [];
 
   const centerOf = (mask: { centerX?: number; centerY?: number }): [number, number] => [
-    mask.centerX ?? place.width * 0.5,
-    mask.centerY ?? place.height * 0.5
+    (mask.centerX ?? place.width * 0.5) + place.margin[0],
+    (mask.centerY ?? place.height * 0.5) + place.margin[1]
   ];
 
   const createImage = (mask: ResolvedPixelGridImageMaskConfig): ImageEntry => ({

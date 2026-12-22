@@ -138,6 +138,23 @@ export interface BreathingOptions {
 }
 
 /** Legacy auto-cycling between the first image and first text mask. Prefer the declarative `maskTimeline` for anything beyond a simple two-asset loop -- when both are set, `maskTimeline` takes precedence (this only supplies the fallback source steps used when neither `maskTimeline.steps` nor mask-derived `items` steps are present). */
+/** Seen from the front, with some volume: the grid tilts and its big cells stand out. Off by default. */
+export interface DepthOptions {
+  enabled?: boolean;
+  /** Degrees it tilts towards the pointer at the edges, from 0 to 45. Default `12`. */
+  tilt?: number;
+  /** Pixels that a full-size cell rises over an empty one. Default `30`. */
+  relief?: number;
+  /** Distance to the viewer, in canvas sizes. Smaller is more dramatic. At least 0.6. Default `1.2`. */
+  perspective?: number;
+  /** Degrees of the slow movement without a pointer. Default `3`. */
+  sway?: number;
+  /** How much the farthest cells fade, from 0 to 1. Default `0.4`. */
+  shade?: number;
+}
+
+export type ResolvedDepthOptions = Required<DepthOptions>;
+
 export interface AutoMorphOptions {
   /** Default `false`. */
   enabled?: boolean;
@@ -743,6 +760,8 @@ export interface PixelGridConfig {
   hoverEffects?: HoverEffectsOptions;
   rippleEffects?: RippleEffectsOptions;
   breathing?: BreathingOptions;
+  /** Perspective, tilt and relief. See `DepthOptions`. */
+  depth?: DepthOptions;
   autoMorph?: AutoMorphOptions;
   maskTimeline?: MaskTimelineOptions;
   performance?: PerformanceOptions;
@@ -795,6 +814,7 @@ export interface ResolvedPixelGridConfig {
   hoverEffects: ResolvedHoverEffectsOptions;
   rippleEffects: Required<Omit<RippleEffectsOptions, "maxRadius">> & { maxRadius?: number };
   breathing: Required<BreathingOptions>;
+  depth: ResolvedDepthOptions;
   autoMorph: Required<AutoMorphOptions>;
   organicNoise: Required<OrganicNoiseOptions>;
   organicNoiseLayers: Required<OrganicNoiseOptions>[];

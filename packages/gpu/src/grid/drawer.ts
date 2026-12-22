@@ -19,7 +19,26 @@ export interface GridCells {
   readonly opacity: Float32Array;
   readonly previousOpacity: Float32Array;
   readonly color: Uint32Array;
+  /** Extra height, in times the relief. Only used with a projection. */
+  readonly lift?: Float32Array;
+  readonly previousLift?: Float32Array;
   readonly colors: { readonly css: readonly string[] };
+}
+
+/** Perspective of the grid. Matches `PixelGridProjection` of `@kinepix/effects`. */
+export interface GridProjection {
+  centerX: number;
+  centerY: number;
+  screenX: number;
+  screenY: number;
+  sinX: number;
+  cosX: number;
+  sinY: number;
+  cosY: number;
+  distance: number;
+  relief: number;
+  shade: number;
+  range: number;
 }
 
 export interface GridFrame {
@@ -28,6 +47,8 @@ export interface GridFrame {
   minSize: number;
   /** Changes when the cells change, so that they are not sent again otherwise. */
   version: number;
+  /** Null or missing when the grid is flat. */
+  projection?: GridProjection | null;
 }
 
 export interface GridDrawer {
@@ -52,6 +73,9 @@ export interface GridDrawerOptions {
 const DYNAMIC_FIELDS = [
   "size", "previousSize", "offsetX", "previousOffsetX", "offsetY", "previousOffsetY", "opacity", "previousOpacity", "color"
 ] as const;
+const LIFT_FIELDS = ["lift", "previousLift"] as const;
+/** Largest `lift` that a cell may have. */
+const MAX_LIFT = 4;
 const PALETTE_WIDTH = 256;
 
 /**
@@ -138,7 +162,9 @@ class WebGLGridDrawer implements GridDrawer {
     if (!surface?.program || surface.gl.isContextLost()) return false;
     // A cell can reach the whole gap, plus the pixels it only covers in part
     const gap = Math.max(...layers.map((layer) => layer.gap));
-    const margin = Math.ceil(gap * Math.max(matrix.a, matrix.d)) + 2;
+    const { projection } = frame;
+    const enlargement = projection ? getLargestScale(projection, layers) : 1;
+    const margin = Math.ceil(gap * enlargement * Math.max(matrix.a, matrix.d)) + 2;
     if (margin > surface.maxPointSize || !surface.fit(width, height)) return false;
 
     const { gl, program: { handle, uniforms } } = surface;
@@ -165,6 +191,13 @@ class WebGLGridDrawer implements GridDrawer {
     gl.uniform1f(uniforms.top, surface.canvas.height);
     gl.uniform3f(uniforms.view, width, height, margin);
     gl.uniform4f(uniforms.transform, matrix.a, matrix.d, matrix.e, matrix.f);
+    gl.uniform1f(uniforms.relief, projection ? projection.relief : -1);
+    if (projection) {
+      const { centerX, centerY, screenX, screenY, sinX, cosX, sinY, cosY, distance, shade, range } = projection;
+      gl.uniform4f(uniforms.origin, centerX, centerY, screenX, screenY);
+      gl.uniform4f(uniforms.turn, sinX, cosX, sinY, cosY);
+      gl.uniform3f(uniforms.lens, distance, shade, range);
+    }
     for (const [i, cells] of layers.entries()) {
       const layer = (resources.layers[i] ??= createLayer(gl));
       gl.bindVertexArray(layer.vertexArray);
@@ -232,6 +265,7 @@ function sendCells(gl: WebGL2RenderingContext, layer: LayerResources, cells: Gri
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, cells.x);
     gl.bufferSubData(gl.ARRAY_BUFFER, bytes, cells.y);
   }
+  const bytesOfState = bytes * DYNAMIC_FIELDS.length;
   if (isNew) {
     for (const location of [0, 1]) {
       gl.enableVertexAttribArray(location);
@@ -243,12 +277,23 @@ function sendCells(gl: WebGL2RenderingContext, layer: LayerResources, cells: Gri
       if (field === "color") gl.vertexAttribIPointer(i + 2, 1, gl.UNSIGNED_INT, 0, i * bytes);
       else gl.vertexAttribPointer(i + 2, 1, gl.FLOAT, false, 0, i * bytes);
     });
+    LIFT_FIELDS.forEach((field, i) => {
+      const location = i + 2 + DYNAMIC_FIELDS.length;
+      if (cells[field]) {
+        gl.enableVertexAttribArray(location);
+        gl.vertexAttribPointer(location, 1, gl.FLOAT, false, 0, bytesOfState + i * bytes);
+      } else gl.disableVertexAttribArray(location); // reads as 0
+    });
   }
   if (!changed) return;
   gl.bindBuffer(gl.ARRAY_BUFFER, layer.state);
   // New storage every time: the GPU may still be drawing with the previous one
-  gl.bufferData(gl.ARRAY_BUFFER, bytes * DYNAMIC_FIELDS.length, gl.STREAM_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, bytesOfState + (cells.lift ? bytes * LIFT_FIELDS.length : 0), gl.STREAM_DRAW);
   DYNAMIC_FIELDS.forEach((field, i) => gl.bufferSubData(gl.ARRAY_BUFFER, i * bytes, cells[field]));
+  LIFT_FIELDS.forEach((field, i) => {
+    const values = cells[field];
+    if (values) gl.bufferSubData(gl.ARRAY_BUFFER, bytesOfState + i * bytes, values);
+  });
   layer.x = cells.x;
   layer.version = version;
 }
@@ -259,4 +304,11 @@ function countDrawn(layers: readonly GridCells[], minSize: number): number {
     for (let i = 0; i < count; i++) if (size[i] > minSize) drawn++;
   }
   return drawn;
+}
+
+/** How much a cell can grow with the perspective: the closest point of the grid, at its highest. */
+function getLargestScale(view: GridProjection, layers: readonly GridCells[]): number {
+  const highest = view.relief * (layers.some(({ lift }) => lift) ? MAX_LIFT + 1 : 1);
+  const height = view.centerY * Math.abs(view.sinX) + view.centerX * Math.abs(view.sinY) + highest;
+  return view.distance / Math.max(view.distance * 0.1, view.distance - height);
 }

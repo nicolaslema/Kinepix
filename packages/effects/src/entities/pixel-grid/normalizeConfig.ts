@@ -285,6 +285,14 @@ export function resolvePixelGridConfig(
     hoverEffects: resolvedHover,
     rippleEffects: resolvedRipple,
     breathing,
+    depth: {
+      enabled: config.depth?.enabled ?? false,
+      tilt: clamp(config.depth?.tilt, 0, 45, 12),
+      relief: clampMin(config.depth?.relief, 0, 30),
+      perspective: clampMin(config.depth?.perspective, 0.6, 1.2),
+      sway: clamp(config.depth?.sway, 0, 45, 3),
+      shade: clamp(config.depth?.shade, 0, 1, 0.4)
+    },
     autoMorph,
     organicNoise,
     organicNoiseLayers,

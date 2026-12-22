@@ -2,6 +2,7 @@ import type { QualityLevel } from "@kinepix/core";
 import type {
   BlendMode,
   BreathingOptions,
+  DepthOptions,
   HoverEffectsOptions,
   HoverMagneticOptions,
   MaskTimelineTransitionMode,
@@ -145,6 +146,8 @@ export interface UsePixelGridOptions extends EffectProps {
   ripple?: Toggle<RippleOptions>;
   /** Lit cells change their opacity, each at its own pace. */
   breathing?: Toggle<Omit<BreathingOptions, "enabled">>;
+  /** Perspective: the grid tilts towards the pointer and its big cells stand out. */
+  depth?: Toggle<Omit<DepthOptions, "enabled">>;
   /** Moving texture. A list adds several layers. */
   noise?: Toggle<Omit<OrganicNoiseOptions, "enabled">> | Array<Omit<OrganicNoiseOptions, "enabled">>;
 
@@ -156,7 +159,7 @@ export interface UsePixelGridOptions extends EffectProps {
   /** Follow the pointer, even with content over the canvas. Default `true`. */
   pointer?: boolean;
   /**
-   * `"auto"` follows the system setting and turns off breathing, ripples, magnetic and jitter;
+   * `"auto"` follows the system setting and turns off breathing, ripples, magnetic, jitter and tilt;
    * `"always"` turns them off for everyone, and `"never"` for nobody. Default `"auto"`.
    */
   reducedMotion?: "auto" | "always" | "never";

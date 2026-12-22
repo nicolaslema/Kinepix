@@ -18,10 +18,10 @@ describe("resolvePixelGridOptions", () => {
     expect(Object.values(resolved.effects).some(({ enabled }) => enabled)).toBe(false);
   });
 
-  it.each(["breathing", "magnetic", "waveWobble", "dissolve", "noise"] as const)("%s takes true, false or an object", (name) => {
+  it.each(["breathing", "depth", "magnetic", "waveWobble", "dissolve", "noise"] as const)("%s takes true, false or an object", (name) => {
     const read = (value: unknown) => {
       const { config } = resolve({ [name]: value });
-      return { breathing: config.breathing, magnetic: config.hoverEffects?.magnetic, noise: config.organicNoise, ...config.effects }[name];
+      return { breathing: config.breathing, depth: config.depth, magnetic: config.hoverEffects?.magnetic, noise: config.organicNoise, ...config.effects }[name];
     };
     expect(read(true)).toMatchObject({ enabled: true });
     expect(read(false)).toEqual({ enabled: false });
@@ -92,6 +92,7 @@ describe("resolvePixelGridOptions", () => {
     const { config, influenceOptions } = resolve({ preset: "card-soft", magnetic: true, reducedMotion: "always" });
     expect(influenceOptions.ripple).toBe(false);
     expect([config.breathing?.enabled, config.hoverEffects?.magnetic?.enabled, config.hoverEffects?.jitter]).toEqual([false, false, 0]);
+    expect(resolve({ depth: { tilt: 20, relief: 50 }, reducedMotion: "always" }).config.depth).toEqual({ enabled: true, tilt: 0, sway: 0, relief: 50 });
     expect(resolve({ reducedMotion: "never" }).config.respectReducedMotion).toBe(false);
   });
 
