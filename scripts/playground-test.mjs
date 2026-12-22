@@ -99,6 +99,19 @@ async function views(browser) {
   await page.waitForTimeout(500);
   if (colors(await page.locator(".stage").screenshot()) < 4) fail("without React", "the canvas looks empty");
 
+  at("live options without React");
+  const stage = page.locator(".stage").first();
+  await stage.locator("canvas").evaluate((canvas) => { canvas.dataset.same = "yes"; });
+  const before = await stage.screenshot();
+  const gap = page.locator('[data-path="grid.gap"] input[type=number]');
+  const initialGap = await gap.inputValue();
+  await gap.fill("24");
+  await page.waitForTimeout(500);
+  const after = await stage.screenshot();
+  if (colors(after) < 4 || before.equals(after)) fail("live options", "the new gap is not drawn");
+  if ((await stage.locator("canvas").getAttribute("data-same")) !== "yes") fail("live options", "the canvas was created again");
+  await gap.fill(initialGap);
+
   at("compare");
   await page.getByRole("button", { name: "Comparar", exact: true }).click();
   await page.locator('[data-path="grid.gap"] input[type=number]').fill("30");

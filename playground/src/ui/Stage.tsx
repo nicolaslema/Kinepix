@@ -35,17 +35,17 @@ export function Stage({ engine, values, probe, compact }: StageProps) {
 
 /** A configuration that fails must not take the controls with it. */
 class StageBoundary extends Component<{ children: ReactNode; setup: Values }, { error: string }> {
-  state = { error: "" };
+  override state = { error: "" };
   static getDerivedStateFromError(error: unknown) {
     return { error: String(error) };
   }
-  componentDidCatch(error: unknown) {
+  override componentDidCatch(error: unknown) {
     log("error", String(error));
   }
-  componentDidUpdate(previous: { setup: Values }) {
+  override componentDidUpdate(previous: { setup: Values }) {
     if (this.state.error && previous.setup !== this.props.setup) this.setState({ error: "" });
   }
-  render() {
+  override render() {
     return this.state.error ? <p className="stage-message">Esta configuración falló: {this.state.error}</p> : this.props.children;
   }
 }
@@ -158,15 +158,23 @@ function GridStage({ values, probe, compact }: Omit<StageProps, "engine">) {
   return <div ref={ref} className="stage" style={{ background }}>{content}</div>;
 }
 
+const DEFAULT_INFLUENCE: PixelGridInfluenceOptions = { hover: true, ripple: true, organic: false };
+
 function VanillaGrid({ props, createEffect }: { props: GridProps; createEffect: CreateEffect }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
+  const effectRef = useRef<PixelGridEffect | null>(null);
+  const { quality, devicePixelRatio, influenceOptions = DEFAULT_INFLUENCE } = props;
+  const config = useMemo(() => mergePixelOptions(createPixelPreset(props.preset ?? "minimal"), props.gridConfig), [props]);
+  const latest = useRef({ config, influenceOptions });
+  latest.current = { config, influenceOptions };
+
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas) return;
+    if (!canvas) return undefined;
     const { clientWidth: width, clientHeight: height } = canvas;
-    const engine = new CoreEngine({ canvas, width, height, quality: props.quality, devicePixelRatio: props.devicePixelRatio });
-    const config = mergePixelOptions(createPixelPreset(props.preset ?? "minimal"), props.gridConfig);
-    const effect = createEffect(engine, width, height, config, props.influenceOptions);
+    const engine = new CoreEngine({ canvas, width, height, quality, devicePixelRatio });
+    const effect = createEffect(engine, width, height, latest.current.config, latest.current.influenceOptions);
+    effectRef.current = effect;
     engine.addEntity(effect);
     engine.start();
     const ripple = (event: MouseEvent) => effect.triggerRipple(event.offsetX, event.offsetY);
@@ -180,8 +188,13 @@ function VanillaGrid({ props, createEffect }: { props: GridProps; createEffect: 
       observer.disconnect();
       canvas.removeEventListener("click", ripple);
       engine.destroy();
+      effectRef.current = null;
     };
-  }, [props, createEffect]);
+  }, [quality, devicePixelRatio, createEffect]);
+
+  // Everything else changes live, without restarting the grid
+  useEffect(() => effectRef.current?.setOptions(config, influenceOptions), [config, influenceOptions]);
+
   return <canvas ref={ref} style={{ display: "block", width: "100%", height: "100%" }} />;
 }
 
