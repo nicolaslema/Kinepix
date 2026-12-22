@@ -48,7 +48,7 @@
   "scripts": {
     "dev": "vite --config playground/vite.config.ts --open",
     "build": "tsup",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p examples/tsconfig.json && tsc --noEmit -p playground/tsconfig.json && tsc -p tsconfig.react18.json && node scripts/check-doc-examples.mjs",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p examples/tsconfig.json && tsc --noEmit -p playground/tsconfig.json && tsc -p tsconfig.react18.json && node scripts/check-doc-examples.mjs && node scripts/options-reference.mjs --check",
     "lint": "eslint \"src/**/*.ts\" \"packages/*/src/**/*.{ts,tsx}\" \"playground/**/*.{ts,tsx}\" \"examples/**/*.{ts,tsx}\" \"scripts/**/*.{mjs,cjs}\"",
     "format": "prettier --write \"src/**/*.ts\" \"packages/*/src/**/*.{ts,tsx}\" \"playground/**/*.{ts,tsx}\" \"scripts/**/*.{mjs,cjs}\"",
     "build:packages": "npm run build -w @kinepix/core && npm run build -w @kinepix/effects && npm run build -w @kinepix/gpu && npm run build -w @kinepix/react",
@@ -73,7 +73,7 @@
     "bench:transition:morph": "npm run build:all && node scripts/bench/pixelgrid-transition-bench.cjs --mode=morph --scenario=all --runs=5",
     "bench:transition:fade": "npm run build:all && node scripts/bench/pixelgrid-transition-bench.cjs --mode=fade --scenario=all --runs=5",
     "bench:transition:dissolve": "npm run build:all && node scripts/bench/pixelgrid-transition-bench.cjs --mode=dissolve --scenario=all --runs=5",
-    "verify": "npm run lint && npm run test && npm run build:all && npm run typecheck",
+    "verify": "npm run lint && npm run test:ci && npm run build:all && npm run typecheck",
     "check:use-client": "node scripts/check-use-client-directive.mjs",
     "check:size": "node scripts/check-package-size.mjs",
     "release:docs:prepare": "node scripts/release/prepare-release-docs.mjs",

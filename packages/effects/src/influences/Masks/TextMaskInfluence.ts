@@ -4,9 +4,13 @@ import { MaskArea, MaskInfluence } from "./MaskInfluence";
 export type TextRevealMode = "instant" | "typewriter";
 
 export interface TextMaskRevealOptions {
+  /** `"typewriter"` writes the text letter by letter. Default `"instant"`. */
   mode?: TextRevealMode;
+  /** Default `12`. */
   charsPerSecond?: number;
+  /** Starts again after a pause. Default `false`. */
   loop?: boolean;
+  /** Default `0`. */
   startDelayMs?: number;
 }
 

@@ -249,12 +249,8 @@ export interface MaskTimelineStepOptions {
   /** Alias for `mask`, used only as a fallback hint when no `assetId`/`maskId` is given. */
   maskType?: InitialMask;
   /**
-   * Activates up to one image + one text mask simultaneously for this step (e.g. text
-   * superimposed over an image), blended via the existing "max" (union) blend mode --
-   * no InfluenceManager changes needed. Transitions (morph/fade/dissolve) into or out of
-   * a step using `masks` always hard-cut; only single-mask-to-single-mask steps support
-   * animated transitions. At most one entry per type (image/text) is honored -- extras
-   * are dropped with a warning.
+   * Shows one image and one text at the same time, each with its `assetId` and an optional
+   * `blendMode`. Only the `"travel"` transition animates to or from these steps; the others cut.
    */
   masks?: MaskTimelineStepMaskRefOptions[];
   /** How long this step stays fully shown before transitioning to the next. Default `maskTimeline.defaultHoldMs` (2500). */
@@ -689,7 +685,9 @@ export interface PixelGridTextMaskConfig {
   id?: string;
   /** The text to rasterize into a mask weight field. Required for the mask to register (masks with empty/missing text are dropped with a warning). */
   text?: string;
+  /** Center in px. Default: the middle of the canvas. */
   centerX?: number;
+  /** Center in px. Default: the middle of the canvas. */
   centerY?: number;
   /** Full CSS font shorthand (e.g. `"bold 160px Arial"`). Takes precedence over `fontSize`/`fontFamily`/`fontWeight` if set; otherwise those 3 are composed into one. Default composed font uses `fontSize: 160`, `fontWeight: "bold"`, `fontFamily: "Arial"`. */
   font?: string;
@@ -699,7 +697,9 @@ export interface PixelGridTextMaskConfig {
   fontFamily?: string;
   /** Only used when `font` is unset. Default `"bold"`. */
   fontWeight?: string | number;
+  /** How big the cells of the text get. Default `0.9`. */
   strength?: number;
+  /** Softens the edges, in px. Default `2`. */
   blurRadius?: number;
   /** Share of the grid the text may take, from 0 to 1, whatever its size. Replaces `fontSize`; a `font` must be in px. */
   fit?: number;
@@ -712,7 +712,9 @@ export interface PixelGridImageMaskConfig extends ImageMaskOptions {
   id?: string;
   /** Bundler-resolved image URL. Required for the mask to register (masks with empty/missing `src` are dropped with a warning). */
   src?: string;
+  /** Center in px. Default: the middle of the canvas. */
   centerX?: number;
+  /** Center in px. Default: the middle of the canvas. */
   centerY?: number;
 }
 
@@ -743,6 +745,7 @@ export interface PixelGridConfig {
   expandEase: number;
   /** Required, must be `> 0`. Base speed for the breathing sine wave (see `breathing.speed`, which scales this). Invalid values warn and fall back to `1`. */
   breathSpeed: number;
+  /** Color behind the grid, or `null` for a transparent canvas. Without it, the engine keeps its `clearColor`. */
   canvasBackground?: string | null;
   /**
    * Whether breathing/ripple/magnetic-hover/jitter motion should be disabled when the
@@ -763,6 +766,7 @@ export interface PixelGridConfig {
   /** Perspective, tilt and relief. See `DepthOptions`. */
   depth?: DepthOptions;
   autoMorph?: AutoMorphOptions;
+  /** Sequence of masks that turn into each other. See its own table. */
   maskTimeline?: MaskTimelineOptions;
   performance?: PerformanceOptions;
   /** Post-processing effects layered on top of the base grid (`paletteCycle`, `dissolve`, `shockwaveBurst`, etc.). See `PixelGridEffectsOptions`. */

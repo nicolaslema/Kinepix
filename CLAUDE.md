@@ -49,8 +49,6 @@ npm run parity                 # builds gpu + example and compares it with refer
 npm run release:check          # full pre-publish gate: verify + docs check + pack dry-run + tarball verify + consumer smoke test
 ```
 
-`npm install` has not been run in this checkout (`node_modules` absent) — install before running any of the above.
-
 ESLint's `react-hooks` rules are intentionally scoped to just `rules-of-hooks` (error) + `exhaustive-deps` (warn) for `packages/react/src` — see the comment in `eslint.config.mjs`. The plugin's v7 "recommended" preset also bundles newer React Compiler-readiness rules (`refs`, `set-state-in-effect`, `purity`, ...) that flag several existing, working, tested patterns in this package; adopting those is a deliberate future decision, not something silently enforced by the lint baseline. Prettier is configured but the existing codebase has **not** been reformatted with it yet (`npm run format` would touch ~119 files) — treat that as a separate, deliberate, isolated change if/when it happens, not something to mix into unrelated diffs.
 
 ### Updating the visual baseline snapshot
@@ -132,7 +130,7 @@ Nearly everything follows the same shape: a `*Options` (all-optional, user-facin
 ## Docs map (read before duplicating info into answers)
 
 - `README.md` — install/usage/quick start, package split summary.
-- `API.md` — full prop/option tables for React + core config.
+- `API.md` — `core`/`effects` without React, and the table of every grid option. The table is generated from the comments in `types.ts`: after changing an option run `node scripts/options-reference.mjs` (`typecheck` fails if it is out of date).
 - `MIGRATION.md` — versioned history of breaking/behavioral changes, newest first; check this before assuming an option still works as originally shipped.
 - `Docs/REACT.md` — guide of `PixelGrid`, in Spanish; `packages/react/README.md` is the short one, in English.
 - `packages/gpu/README.md` — `@kinepix/gpu` guide, including when to use it instead of `PixelGridEffect`.

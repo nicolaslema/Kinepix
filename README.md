@@ -6,35 +6,27 @@
 
 Interactive pixels for the web: a 2D grid engine for cards and backgrounds, and a WebGL2 field where the same pixels travel between shapes.
 
-Kinepix gives you a runtime (`@kinepix/core`), an effect layer (`@kinepix/effects`) and a React integration (`@kinepix/react`) for pixel grids, plus an independent GPU engine with its own React entry (`@kinepix/gpu`).
+Two ways to use it, both for React and for plain JavaScript:
+
+- **`PixelGrid`**: a grid of pixels that reacts to the pointer, draws texts and images, and turns one into another.
+- **`PixelField`**: hundreds of thousands of pixels that travel in 3D between shapes.
 
 ## Why Kinepix
 
-- Fast interactive pixel rendering with fixed-step runtime semantics.
-- Flexible masks (text/image/hybrid) with timeline sequencing.
-- Rich interactions: hover, ripple, magnetic hover, breathing, dissolve, shockwave, palette cycle.
-- React-first DX with declarative components and hooks.
-- Package split ready for scalable library use.
+- **Simple in React:** one component that fills its container, one prop per feature, and live updates.
+- **Fast:** a 1920 x 1080 canvas with 57,600 cells takes about 6 ms per frame, of which WebGL2 drawing is less than 1 (Chrome, RTX 5080). Canvas 2D takes over where WebGL2 is not available.
+- **Expressive:** noise, ripples, magnetic pointer, breathing, depth and 11 effects that combine with each other.
+- **Considerate:** respects reduced motion, stops off screen, and does almost nothing at rest.
 
 ## Install
 
-Recommended split packages:
-
 ```bash
-npm install @kinepix/core @kinepix/effects @kinepix/react
+npm install @kinepix/react   # PixelGrid, for React
+npm install @kinepix/gpu     # PixelField, for React or not
+npm install @kinepix/effects @kinepix/core   # the grid without React
 ```
 
-GPU engine, which does not need the other packages:
-
-```bash
-npm install @kinepix/gpu
-```
-
-Compatibility aggregate package:
-
-```bash
-npm install kinepix
-```
+`kinepix` is a single package with `core` and `effects` together.
 
 **Not yet published to npm.** These packages aren't on the public npm registry yet — the commands above describe the intended install once they are. Until then, see "Local Usage (Before Publishing)" below for how to consume this repo from another project today.
 
@@ -114,7 +106,7 @@ engine.addEntity(grid);
 engine.start();
 ```
 
-For React, see the **[`@kinepix/react` guide](packages/react/README.md)**.
+Every option is in [`API.md`](API.md#options-of-the-grid).
 
 ## Which One Should I Use?
 
@@ -134,7 +126,7 @@ See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
 
 - `@kinepix/react` guide: `packages/react/README.md`. Longer, in Spanish, from simple to advanced: `Docs/REACT.md`
 - `@kinepix/gpu` guide (shapes, scroll, React, performance, accessibility): `packages/gpu/README.md`
-- Vanilla `core`/`effects` API and examples: `API.md`
+- Without React, and every option of the grid: `API.md`
 - Migration notes: `MIGRATION.md`
 - Release notes: `CHANGELOG.md`
 - Benchmarks: `BENCHMARKS.md`
@@ -158,12 +150,13 @@ See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
 - `npm run test:coverage`: run Vitest with coverage (`@vitest/coverage-v8`, report in `coverage/`).
 - `npm run lint`: ESLint checks.
 - `npm run format`: apply Prettier formatting.
-- `npm run typecheck`: TypeScript checks (`tsc --noEmit`).
+- `npm run typecheck`: TypeScript, also with the types of React 18, plus the examples and the options of these guides.
 - `npm run build`: build aggregate package.
-- `npm run build:packages`: build `@kinepix/core`, `@kinepix/effects`, `@kinepix/react`.
+- `npm run build:packages`: build the four packages.
 - `npm run build:all`: build packages + aggregate.
 - `npm run verify`: lint + tests + build + typecheck.
-- `npm run bench:pixelgrid`: PixelGrid benchmark suite.
+- `npm run test:drawers`: compare the grid drawn with Canvas 2D and WebGL2, in Chrome.
+- `npm run bench:chrome`: measure the grid in Chrome. See `BENCHMARKS.md`.
 - `npm run release:check`: full pre-release verification.
 
 ## Runtime Notes
@@ -171,14 +164,10 @@ See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
 - Fixed timestep loop with tunable runtime profile.
 - `PixelGridEffect.setDrawer(createGridDrawer())` draws with WebGL2 (`@kinepix/gpu`), and falls back to Canvas 2D by itself.
 - `PixelGridEffect` supports `resize(width, height)` and `setOptions(config)`, both without restarting.
-- React wrappers recreate effect instances automatically when resolved `gridConfig` or `influenceOptions` changes.
-- Use `effectKey` only when you need an explicit remount/reset boundary.
 
 ## Project Status
 
-- Stable API baseline for core runtime + `PixelGridEffect`.
-- v1.1 Phase 1 to Phase 10 completed.
-- Current focus: v1.2 planning backlog and next feature set.
+Ready to try, not published yet. Tested in Chrome, and partly in Firefox. Safari and real phones are still to be tried.
 
 ## License
 

@@ -31,8 +31,8 @@ Use this checklist for every public release.
   - [ ] pack dry-run
   - [ ] generated tarballs verification (`release:pack:verify`)
   - [ ] consumer smoke install/import (`smoke:consumer`)
-- [ ] Run the GPU checks in Chrome: `npm run parity -- --interaccion`, `npm run test:gpu` and `npm run smoke:next`.
-- [ ] `@kinepix/gpu` tried on real devices: integrated GPU, Android, iPhone, Firefox and Safari.
+- [ ] Run the checks in Chrome: `npm run parity -- --interaccion`, `npm run test:gpu`, `npm run test:drawers`, `npm run test:playground` and `npm run smoke:next`.
+- [ ] `PixelGrid` and `PixelField` tried on real devices: integrated GPU, Android, iPhone, Firefox and Safari.
 
 ## 4. Publish Order
 
