@@ -36,6 +36,16 @@ export interface Shape {
    * use `ShapeBuilder.pack` so that neighbors travel together.
    */
   build(context: ShapeContext): ShapePoints;
+  /**
+   * Same result as `build`, pausing at each `yield`. When present, the field uses it to
+   * spread the work over several frames while the previous shapes stay in motion.
+   */
+  buildSteps?(context: ShapeContext): Generator<void, ShapePoints>;
+  /**
+   * Prepares what `build` needs, such as a font or an image. Returns `undefined` when it is
+   * already available. If it rejects, the field reports it and keeps the previous shape.
+   */
+  load?(): Promise<void> | undefined;
   motion?: ShapeMotion;
 }
 
@@ -53,9 +63,13 @@ export interface PixelFieldOptions {
   random?: () => number;
   /** Default `"auto"`, which follows `prefers-reduced-motion`. */
   reducedMotion?: "auto" | "always" | "never";
-  /** Lowers the pixel count when the frame rate stays low. Default `true`; `setCount` turns it off. */
+  /**
+   * Lowers the pixel count in steps when the frame rate stays low. It never raises it again,
+   * except once if lowering it did not help. Default `true`; `setCount` turns it off.
+   */
   adaptive?: boolean;
   onQualityChange?: (count: number) => void;
+  /** A shape failed to load or build, or the graphics context could not be recovered. */
   onError?: (error: Error) => void;
 }
 
@@ -77,6 +91,7 @@ export interface PixelField {
   setCount(count: number): void;
   /** Canvas size in CSS pixels. */
   resize(width: number, height: number): void;
+  /** The loop also pauses by itself while the page is hidden or the canvas is out of view. */
   start(): void;
   stop(): void;
   destroy(): void;

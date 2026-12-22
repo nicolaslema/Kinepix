@@ -22,37 +22,48 @@ export function voxelFit(aspect: number): number {
 /** Solid defined by a function. Only the voxels on its surface are generated. */
 export function voxelShape(options: VoxelShapeOptions): Shape {
   const { sample, scale = 0.78, offsetY = 0, rest } = options;
-  return shapeFromFunction((builder, context) => {
+  return shapeFromFunction(function* (builder, context) {
     const resolution = Math.max(26, Math.min(84, Math.round(Math.sqrt((context.count * 0.62) / 6.2))));
     const step = 2.1 / resolution / 1.25;
     const fit = voxelFit(context.aspect);
     const half = Math.ceil(0.95 / step);
 
+    // One sample per cell, with an empty border so that neighbors can always be read
+    const side = 2 * half + 3;
+    const cells = new Array<Rgb | null>(side ** 3).fill(null);
+    const indexOf = (i: number, j: number, k: number): number =>
+      ((i + half + 1) * side + j + half + 1) * side + k + half + 1;
+    for (let i = -half; i <= half; i++) {
+      for (let j = -half; j <= half; j++) {
+        for (let k = -half; k <= half; k++) cells[indexOf(i, j, k)] = sample(i * step, j * step, k * step);
+      }
+      if (i % 8 === 0) yield;
+    }
+
     for (let i = -half; i <= half; i++) {
       for (let j = -half; j <= half; j++) {
         for (let k = -half; k <= half; k++) {
-          const x = i * step;
-          const y = j * step;
-          const z = k * step;
-          const color = sample(x, y, z);
+          const index = indexOf(i, j, k);
+          const color = cells[index];
           if (!color) continue;
-          const top = !sample(x, y + step, z);
-          const bottom = !sample(x, y - step, z);
+          const top = !cells[index + side];
+          const bottom = !cells[index - side];
           const visible =
             top || bottom ||
-            !sample(x + step, y, z) || !sample(x - step, y, z) ||
-            !sample(x, y, z + step) || !sample(x, y, z - step);
+            !cells[index + side * side] || !cells[index - side * side] ||
+            !cells[index + 1] || !cells[index - 1];
           if (!visible) continue;
           const light = top ? 1.08 : bottom ? 0.55 : 0.86;
           builder.add(
-            x * fit * scale,
-            y * fit * scale + offsetY,
-            z * fit * scale,
+            i * step * fit * scale,
+            j * step * fit * scale + offsetY,
+            k * step * fit * scale,
             step * fit * scale,
             [Math.min(255, color[0] * light), Math.min(255, color[1] * light), Math.min(255, color[2] * light)]
           );
         }
       }
+      if (i % 16 === 0) yield;
     }
     builder.cut();
     rest?.(builder, context);

@@ -1,6 +1,6 @@
 import type { ShapePoints } from "../types";
 
-const STATE_FLOATS = 6; // position and velocity
+export const STATE_FLOATS = 6; // position and velocity
 const STATE_BYTES = STATE_FLOATS * 4;
 
 /**
@@ -37,6 +37,16 @@ export class Simulation {
       Array.from({ length: pairs }, (_, a) => this.createVertexArray(state, a, Math.min(a + 1, shapes.length - 1)))
     );
     gl.bindVertexArray(null);
+  }
+
+  /** Copies the state from the GPU. It waits for the GPU, so it is only for rare events. */
+  readState(): Float32Array {
+    const { gl } = this;
+    const state = new Float32Array(this.count * STATE_FLOATS);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.state[this.current]);
+    gl.getBufferSubData(gl.ARRAY_BUFFER, 0, state);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    return state;
   }
 
   /** Runs the active program over every pixel and swaps the buffers. */
