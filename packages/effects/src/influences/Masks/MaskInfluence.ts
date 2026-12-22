@@ -1,5 +1,11 @@
 import { Influence, BlendMode, nextInfluenceVersion } from "../Influence";
 
+/** Size of the grid a mask can fit into. */
+export interface MaskArea {
+  width: number;
+  height: number;
+}
+
 export abstract class MaskInfluence implements Influence {
   priority = 8;
   blendMode: BlendMode = "max";

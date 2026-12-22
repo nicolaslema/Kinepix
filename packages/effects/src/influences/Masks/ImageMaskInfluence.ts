@@ -1,4 +1,4 @@
-import { MaskInfluence } from "./MaskInfluence";
+import { MaskArea, MaskInfluence } from "./MaskInfluence";
 
 export type SampleMode =
   | "alpha"
@@ -7,6 +7,8 @@ export type SampleMode =
   | "invert";
 
 export interface ImageMaskOptions {
+  /** Share of the grid the image may take, from 0 to 1, keeping its proportions. Replaces `scale`. */
+  fit?: number;
   scale?: number;
   strength?: number;
   sampleMode?: SampleMode;
@@ -54,13 +56,15 @@ export class ImageMaskInfluence extends MaskInfluence {
   private blurRadius: number;
   private dithering: boolean;
   private gap?: number;
+  private fit?: number;
+  private area?: MaskArea;
   private onError?: (reason: string) => void;
 
   constructor(
     imageSrc: string,
     centerX: number,
     centerY: number,
-    options: ImageMaskOptions = {}
+    options: ImageMaskOptions & { area?: MaskArea } = {}
   ) {
     super(centerX, centerY, options.strength ?? 1);
 
@@ -70,6 +74,8 @@ export class ImageMaskInfluence extends MaskInfluence {
     this.blurRadius = options.blurRadius ?? 0;
     this.dithering = options.dithering ?? false;
     this.gap = options.gap;
+    this.fit = options.fit;
+    this.area = options.area;
     this.onError = options.onError;
 
     this.canvas = document.createElement("canvas");
@@ -99,6 +105,7 @@ export class ImageMaskInfluence extends MaskInfluence {
     this.blurRadius = options.blurRadius ?? 0;
     this.dithering = options.dithering ?? false;
     this.gap = options.gap;
+    this.fit = options.fit;
     if (this.loaded) this.generateMask();
     this.touch();
   }
@@ -136,8 +143,11 @@ export class ImageMaskInfluence extends MaskInfluence {
     this.touch();
     if (!this.image.width || !this.image.height) return;
 
-    this.width = Math.max(1, Math.floor(this.image.width * this.scale));
-    this.height = Math.max(1, Math.floor(this.image.height * this.scale));
+    const scale = this.fit && this.area
+      ? this.fit * Math.min(this.area.width / this.image.width, this.area.height / this.image.height)
+      : this.scale;
+    this.width = Math.max(1, Math.floor(this.image.width * scale));
+    this.height = Math.max(1, Math.floor(this.image.height * scale));
 
     if (this.width <= 0 || this.height <= 0) return;
 
@@ -223,6 +233,13 @@ export class ImageMaskInfluence extends MaskInfluence {
     if (this.blurRadius > 0) {
       this.applyBlur();
     }
+  }
+
+  /** Size of the grid, for `fit`. */
+  setArea(area: MaskArea): void {
+    if (this.area?.width === area.width && this.area.height === area.height) return;
+    this.area = area;
+    if (this.fit && this.loaded) this.generateMask();
   }
 
   /** Follows a grid spacing change without reloading or resampling the image. */

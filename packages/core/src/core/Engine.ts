@@ -177,11 +177,18 @@ export class Engine {
     return this.loop.isRunning();
   }
 
-  resize(width: number, height: number): void {
+  /** `devicePixelRatio` keeps its value when omitted. Resizing clears the canvas: see `redraw`. */
+  resize(width: number, height: number, devicePixelRatio?: number): void {
     checkSize(width, height);
+    this.dpr = Math.max(1, resolvePositiveNumber(devicePixelRatio, this.dpr));
     this.width = width;
     this.height = height;
     this.renderer.resize(width, height, this.dpr);
+  }
+
+  /** Draws the current state right away, for example after `resize`, to avoid a blank frame. */
+  redraw(): void {
+    this.render(1, 0);
   }
 
   getSize(): { width: number; height: number } {

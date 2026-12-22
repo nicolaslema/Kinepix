@@ -1,5 +1,5 @@
 import { boxBlur } from "../../utils/box-blur";
-import { MaskInfluence } from "./MaskInfluence";
+import { MaskArea, MaskInfluence } from "./MaskInfluence";
 
 export type TextRevealMode = "instant" | "typewriter";
 
@@ -15,6 +15,9 @@ export interface TextMaskOptions {
   strength?: number;
   blurRadius?: number;
   reveal?: TextMaskRevealOptions;
+  /** Share of `area` the text may take, from 0 to 1. Replaces the size of the font, which must be in px. */
+  fit?: number;
+  area?: MaskArea;
   /** Fired when the mask is drawn again because its web font finished loading. */
   onRegenerate?: () => void;
 }
@@ -33,6 +36,8 @@ export class TextMaskInfluence extends MaskInfluence {
   private revealedChars: number;
   private disposed = false;
   private onRegenerate?: () => void;
+  private fit?: number;
+  private area?: MaskArea;
 
   constructor(
     text: string,
@@ -45,6 +50,8 @@ export class TextMaskInfluence extends MaskInfluence {
     this.text = text;
     this.font = options.font;
     this.blurRadius = options.blurRadius ?? 0;
+    this.fit = options.fit;
+    this.area = options.area;
     this.setReveal(options.reveal);
     this.revealedChars = this.revealMode === "typewriter" ? 0 : text.length;
 
@@ -67,12 +74,31 @@ export class TextMaskInfluence extends MaskInfluence {
     this.text = text;
     this.font = options.font;
     this.blurRadius = options.blurRadius ?? 0;
+    this.fit = options.fit;
+    this.area = options.area ?? this.area;
     this.setReveal(options.reveal);
     this.revealedChars = this.revealMode === "typewriter"
       ? Math.min(this.revealedChars, text.length)
       : text.length;
     this.generateMask();
     this.regenerateWhenFontLoads();
+  }
+
+  /** Size of the grid, for `fit`. */
+  setArea(area: MaskArea): void {
+    if (this.area?.width === area.width && this.area.height === area.height) return;
+    this.area = area;
+    if (this.fit) this.generateMask();
+  }
+
+  private resolveFont(): string {
+    if (!this.fit || !this.area || !this.text.trim()) return this.font;
+    this.ctx.font = this.font;
+    const { width, actualBoundingBoxAscent, actualBoundingBoxDescent } = this.ctx.measureText(this.text);
+    const height = actualBoundingBoxAscent + actualBoundingBoxDescent;
+    if (!(width > 0) || !(height > 0)) return this.font;
+    const scale = this.fit * Math.min(this.area.width / width, this.area.height / height);
+    return this.font.replace(/(\d*\.?\d+)px/, (_, size: string) => `${Math.max(1, Number(size) * scale).toFixed(1)}px`);
   }
 
   private setReveal(reveal: TextMaskRevealOptions = {}): void {
@@ -141,7 +167,8 @@ export class TextMaskInfluence extends MaskInfluence {
 
   generateMask(): void {
     this.touch();
-    this.ctx.font = this.font;
+    const font = this.resolveFont();
+    this.ctx.font = font;
 
     const metrics = this.ctx.measureText(this.text);
 
@@ -165,7 +192,7 @@ export class TextMaskInfluence extends MaskInfluence {
     const visibleText =
       this.revealMode === "typewriter" ? this.text.slice(0, this.revealedChars) : this.text;
 
-    this.ctx.font = this.font;
+    this.ctx.font = font;
     this.ctx.fillStyle = "white";
     if (visibleText.length > 0) {
       this.ctx.fillText(

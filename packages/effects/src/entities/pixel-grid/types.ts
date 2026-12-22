@@ -684,6 +684,8 @@ export interface PixelGridTextMaskConfig {
   fontWeight?: string | number;
   strength?: number;
   blurRadius?: number;
+  /** Share of the grid the text may take, from 0 to 1, whatever its size. Replaces `fontSize`; a `font` must be in px. */
+  fit?: number;
   /** Reveals the text progressively (character by character) instead of all at once. See `TextMaskRevealOptions`. */
   reveal?: TextMaskRevealOptions;
 }

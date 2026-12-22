@@ -48,6 +48,7 @@ export interface MaskSet {
 
 const imageOptions = (mask: ResolvedPixelGridImageMaskConfig, gap: number) => ({
   scale: mask.scale ?? 3,
+  fit: mask.fit,
   sampleMode: mask.sampleMode ?? "invert",
   strength: mask.strength ?? 1.5,
   threshold: mask.threshold,
@@ -60,7 +61,8 @@ const textOptions = (mask: ResolvedPixelGridTextMaskConfig) => ({
   font: mask.font ?? "bold 160px Arial",
   strength: mask.strength ?? 0.9,
   blurRadius: mask.blurRadius ?? 2,
-  reveal: mask.reveal
+  reveal: mask.reveal,
+  fit: mask.fit
 });
 
 export function createMaskSet(params: MaskSetParams): MaskSet {
@@ -79,6 +81,7 @@ export function createMaskSet(params: MaskSetParams): MaskSet {
     config: mask,
     influence: new ImageMaskInfluence(mask.src, ...centerOf(mask), {
       ...imageOptions(mask, place.gap),
+      area: place,
       onError: (reason) => params.onMaskError?.({ maskId: mask.id, src: mask.src, reason })
     })
   });
@@ -89,6 +92,7 @@ export function createMaskSet(params: MaskSetParams): MaskSet {
     config: mask,
     influence: new TextMaskInfluence(mask.text, ...centerOf(mask), {
       ...textOptions(mask),
+      area: place,
       onRegenerate: params.onTextRegenerate
     })
   });
@@ -96,10 +100,14 @@ export function createMaskSet(params: MaskSetParams): MaskSet {
   const setPlace = (next: GridPlace): void => {
     place = next;
     for (const { config, influence } of imageMasks) {
+      influence.setArea(place);
       influence.setCenter(...centerOf(config));
       influence.setGap(config.gap ?? place.gap);
     }
-    for (const { config, influence } of textMasks) influence.setCenter(...centerOf(config));
+    for (const { config, influence } of textMasks) {
+      influence.setArea(place);
+      influence.setCenter(...centerOf(config));
+    }
   };
 
   const setMasks = (masks: MaskConfigs, nextPlace: GridPlace): boolean => {
