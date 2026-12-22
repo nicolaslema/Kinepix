@@ -40,6 +40,7 @@ npm run bench:pixelgrid        # perf benchmark suite (builds packages first, pa
 npm run bench:transition       # mask-transition perf benchmark suite
 npm run bench:chrome           # update + real Canvas 2D drawing in Chrome, densities 1 and 2
 npm run dev:gpu                # Vite page for @kinepix/gpu (examples/prototype), against the built package
+npm run test:gpu               # @kinepix/gpu checks that need a real browser (lifecycle, context loss, images, reduced motion)
 npm run parity                 # builds gpu + example and compares it with reference/prototype (Chrome or CHROME_PATH; --interaccion adds pointer/pulse captures when calling scripts/parity.mjs directly)
 npm run release:check          # full pre-publish gate: verify + docs check + pack dry-run + tarball verify + consumer smoke test
 ```
@@ -86,7 +87,9 @@ Everything under `entities/pixel-grid/internal/` is explicitly private runtime d
 ### GPU engine (`packages/gpu/src`)
 
 - `PixelField.ts` owns the canvas, WebGL2 context, loop, pointer, pulses and stats. JavaScript only sends uniforms: the simulation runs on the GPU through transform feedback (`gl/simulation.ts`, two alternating state buffers) and one `drawArrays(POINTS)` draws everything.
-- `Shape.build` returns exactly `count` points on the CPU, only when shapes, count or aspect change. `ShapeBuilder.pack` sorts them by x plus a random offset; that order is what makes the motion look like a flock.
+- `Shape.build` returns exactly `count` points on the CPU, only when shapes, count or aspect change. After creation, `buildSteps` (a generator) is run in turns of a few ms by `scheduleBuild`, and `show` swaps everything at once; the old shapes keep moving meanwhile. There is no Web Worker because shapes are user functions, which cannot be sent to one. `ShapeBuilder.pack` sorts them by x plus a random offset; that order is what makes the motion look like a flock.
+- `Shape.load` covers fonts and images. A shape that is not available leaves its place to the previous one (`availableShapes`).
+- `gl/context.ts` tracks who owns each canvas and frees contexts on `destroy`; a canvas can be reused right away (React StrictMode) or after its context was released. `quality.ts` only lowers the count, so it cannot oscillate.
 - `motion` flags on each shape (tilt, spin, pitch, waves, breathe) become uniforms, so shaders know nothing about specific shapes. Demo content (landscape, machine, waves) lives in `examples/prototype`.
 - `reference/prototype` is the visual source of truth and must not change. The order and number of `random()` calls is part of the result: run `npm run parity` after any change here.
 

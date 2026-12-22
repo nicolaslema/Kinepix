@@ -36,7 +36,7 @@ All notable changes to this project are documented in this file.
 - Text masks are drawn again once their web font has loaded.
 
 ### Added
-- `@kinepix/gpu`: WebGL2 pixel field (`createPixelField`) with text, voxel and function-based shapes. Ported from the approved prototype, without improvements yet.
+- `@kinepix/gpu`: WebGL2 pixel field (`createPixelField`) with text, voxel and function-based shapes. Includes image and surface shapes, web font loading, shape building in short turns, adaptive pixel count, context loss recovery, reduced motion, and automatic pause while hidden or out of view.
 - `pauseOffscreen` (default `true`) in `usePixelEngine` and every component built on it: stops the loop while the canvas is outside the viewport.
 - `npm run bench:chrome`: benchmark that includes real Canvas 2D drawing.
 - `PixelCanvas`/`PixelGridCanvas` (and therefore `PixelSurface`/`PixelCard`) now warn in dev (`console.warn`, gated on `NODE_ENV !== "production"`) when `style.width`/`style.height` looks responsive (a percentage or viewport unit, e.g. `"100%"`/`"50vh"`) but `fitMode` isn't `"client"`. With the default `fitMode="none"`, `Canvas2DRenderer.resize()` sets `canvas.style.width`/`height` to a fixed `px` value imperatively on every resize (including at mount), so that responsive style is silently clobbered and never actually takes effect — this was previously an undocumented footgun with no signal that anything was wrong. New pure `getResponsiveCanvasStyleWarning()` (`packages/react/src/canvas-responsive-warning.ts`) for the detection logic. README/API.md document the correct pattern (`fitMode="client"` + `resizeMode`). Non-breaking — dev-only diagnostic, no runtime behavior change.
