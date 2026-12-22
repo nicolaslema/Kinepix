@@ -17,6 +17,7 @@ uniform vec3 pulses[4];     // position and age; negative when inactive
 uniform vec4 motionA;       // tilt x, tilt y, spin, pitch
 uniform vec4 motionB;
 uniform vec2 wavesOn;       // for shapes A and B
+uniform float instant;      // reduced motion: go straight to the target
 
 out vec3 nextPosition;
 out vec3 nextVelocity;
@@ -42,6 +43,12 @@ vec3 place(vec3 p, vec4 motion, float waves) {
 void main() {
   float t = transition(seed, progress);
   vec3 target = mix(place(pointA.xyz, motionA, wavesOn.x), place(pointB.xyz, motionB, wavesOn.y), t);
+
+  if (instant > 0.5) {
+    nextPosition = target;
+    nextVelocity = vec3(0.0);
+    return;
+  }
 
   // Each pixel travels along its own arc, widest halfway
   float arc = sin(t * 3.14159);
