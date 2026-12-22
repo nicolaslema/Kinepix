@@ -218,6 +218,7 @@ export function usePixelGridEffect(options: UsePixelGridEffectOptions): UsePixel
       if (autoAttach) {
         engine.removeEntity(effect);
       }
+      effect.onDestroy?.();
       if (gridRef.current === effect) {
         gridRef.current = null;
       }
