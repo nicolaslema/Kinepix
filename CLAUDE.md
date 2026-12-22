@@ -9,6 +9,7 @@ Kinepix: a 2D canvas pixel-grid simulation/effects engine, split into three publ
 - `@kinepix/core` (`packages/core`): engine lifecycle, fixed-step loop, scheduler, scene graph, renderer abstraction, input.
 - `@kinepix/effects` (`packages/effects`): `PixelGridEffect` — the actual product: an interactive grid of pixels driven by hover/ripple/mask/breathing/post-effect systems.
 - `@kinepix/react` (`packages/react`): hooks and components (`PixelGridCanvas`, `PixelCard`, `PixelSurface`, `useEngine`, `usePixelGridEffect`) for declarative React usage.
+- `@kinepix/gpu` (`packages/gpu`): `createPixelField` — a WebGL2 field where the same pixels travel between shapes. Independent from `core` (own canvas, context and loop).
 - `kinepix` (root package, built from root `src/index.ts`): aggregate compatibility package. It has no implementation of its own — it's a pure re-export (`export * from "@kinepix/core"; export * from "@kinepix/effects";`), bundled by tsup with those packages left as external (unbundled) imports, resolved by consumers via the aggregate's own npm `dependencies`. Because of this, building the aggregate does **not** require `packages/*` to be built first — but `npm run build:all` builds packages first anyway to match publish order.
 
 There is also `playground/` (Vite apps used as the manual dev/QA harness, not published): `playground/main.ts` (vanilla, entry `index.html`) exercises `@kinepix/core`/`@kinepix/effects` directly; `playground/react/` (entry `react.html`, `npm run dev:react`) exercises `@kinepix/react` with two tabs — a **Configurator** (`Configurator.tsx`, full control panel of sliders/selects/color/file inputs around a central `PixelGridCanvas`, covering colors/gap/hover mode+magnetic/ripple/breathing/mask text-or-image) and a **Card in a website** demo (`CardDemo.tsx`, a mock landing page using `PixelCard` as a decorative background behind real overlay content, including `overlayPointerEvents="hybrid"`) — both resolve `@kinepix/*` against package source via the same Vite alias as tests, not a packed build, so they're for interactive/visual QA, not a packaging-correctness check (that's `npm run smoke:consumer`, which installs the actual `npm pack` tarballs but only checks imports resolve, not visual/interactive behavior). Root `tsconfig.json` sets `"jsx": "react-jsx"` specifically so Vite/esbuild picks the automatic JSX runtime for `playground/react/**` (the only `.tsx` outside `packages/react`, which sets its own `jsx` option) — without it, JSX under `playground/` fails at runtime with `React is not defined` and renders a blank page, since nothing there imports `React` explicitly.
@@ -38,7 +39,8 @@ npm run verify                 # lint + test + build:all + typecheck — run thi
 npm run bench:pixelgrid        # perf benchmark suite (builds packages first, packs tarballs, runs synthetic scenarios)
 npm run bench:transition       # mask-transition perf benchmark suite
 npm run bench:chrome           # update + real Canvas 2D drawing in Chrome, densities 1 and 2
-node scripts/parity.mjs <ref> <candidate>  # visual comparison against reference/prototype (needs Chrome or CHROME_PATH)
+npm run dev:gpu                # Vite page for @kinepix/gpu (examples/prototype), against the built package
+npm run parity                 # builds gpu + example and compares it with reference/prototype (Chrome or CHROME_PATH; --interaccion adds pointer/pulse captures when calling scripts/parity.mjs directly)
 npm run release:check          # full pre-publish gate: verify + docs check + pack dry-run + tarball verify + consumer smoke test
 ```
 
@@ -80,6 +82,13 @@ npx vitest run packages/effects/src/entities/pixel-grid/visual-baseline.test.ts 
 - `render-pass.ts` — the actual draw loop: iterates the `PixelCellBuffer` arrays in parallel by index, applies render-alpha interpolation inline, does viewport culling and a naive same-color/opacity dedup before `fillRect`. This is the render hot path (see Performance notes).
 
 Everything under `entities/pixel-grid/internal/` is explicitly private runtime detail, not public API (per README's Architecture section) — don't add new public exports there without updating `PixelGridEffect`'s facade surface instead.
+
+### GPU engine (`packages/gpu/src`)
+
+- `PixelField.ts` owns the canvas, WebGL2 context, loop, pointer, pulses and stats. JavaScript only sends uniforms: the simulation runs on the GPU through transform feedback (`gl/simulation.ts`, two alternating state buffers) and one `drawArrays(POINTS)` draws everything.
+- `Shape.build` returns exactly `count` points on the CPU, only when shapes, count or aspect change. `ShapeBuilder.pack` sorts them by x plus a random offset; that order is what makes the motion look like a flock.
+- `motion` flags on each shape (tilt, spin, pitch, waves, breathe) become uniforms, so shaders know nothing about specific shapes. Demo content (landscape, machine, waves) lives in `examples/prototype`.
+- `reference/prototype` is the visual source of truth and must not change. The order and number of `random()` calls is part of the result: run `npm run parity` after any change here.
 
 ### React layer (`packages/react/src`)
 

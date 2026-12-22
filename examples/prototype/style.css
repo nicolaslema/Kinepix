@@ -1,0 +1,23 @@
+@font-face{font-family:"Pixelify Sans";src:url("@fontsource/pixelify-sans/files/pixelify-sans-latin-700-normal.woff2") format("woff2");font-weight:700}
+:root{color-scheme:dark;--bg:#15183f;--ink:#fff6e6;--cy:#5fe0e0;--or:#ff9452}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+canvas{position:fixed;inset:0;width:100%;display:block}
+[hidden]{display:none!important}
+main{position:relative;z-index:1}
+section{height:100vh;height:100svh;padding:clamp(20px,5vh,56px) max(5vw,18px)}
+h1,h2{font:700 clamp(32px,5vw,52px)/1.05 "Pixelify Sans",Outfit,sans-serif;margin:0 0 10px;max-width:15em;text-wrap:balance}
+section p{margin:0;max-width:36em;text-shadow:0 1px 10px var(--bg)}
+#hud{position:fixed;z-index:2;left:0;right:0;bottom:0;background:var(--bg);padding:10px max(5vw,18px);display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;font-size:15px}
+fieldset{border:0;margin:0;padding:0;display:flex}
+fieldset label{cursor:pointer}
+fieldset input{position:absolute;opacity:0}
+fieldset span{display:flex;align-items:center;min-height:44px;padding:0 14px;background:#262b66}
+fieldset input:checked+span{background:var(--cy);color:#10123a;font-weight:500}
+fieldset input:focus-visible+span{outline:3px solid var(--or);outline-offset:2px}
+output{font-variant-numeric:tabular-nums}
+output b{color:var(--cy);font-weight:500}
+#msg{position:absolute;bottom:100%;left:0;right:0;margin:0;padding:8px max(5vw,18px);background:#15183fe6;font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:600px){fieldset span{padding:0 10px}#hud{font-size:14px;gap:6px 14px}}
