@@ -23,7 +23,7 @@
 - Modo automático: usa WebGL2 y, si no está disponible o se pierde, sigue con Canvas 2D.
 - Comparación visual automática entre ambos dibujantes, escena por escena, y un botón en el playground para alternarlos.
 - Meta: dibujar 57.600 celdas en menos de 2 ms con placa de video.
-- Pasar también la simulación a la GPU queda para después, solo si las mediciones lo justifican.
+- La simulación sigue en el procesador. Pasarla a la GPU es parte de la etapa 5.
 
 ## Etapa 3: React nuevo
 - Un componente principal, `PixelGrid`, que ocupa su contenedor: `<PixelGrid preset="card-soft" text="HOLA" hover ripple breathing />`.
@@ -35,6 +35,13 @@
 ## Etapa 4: cierre
 - Actualizar playground, README y migración. Correr todas las pruebas, la paridad y Next.js desde una instalación limpia.
 
+## Etapa 5: posibilidades de la GPU en la grilla
+Para que los efectos originales tengan la fluidez y las posibilidades del campo GPU.
+- Pasar el cálculo a la placa: ruido, puntero, ondas, máscaras y los 11 efectos, para usar muchas más celdas. La versión actual sigue para los equipos sin WebGL2.
+- Transición nueva en las secuencias: las celdas viajan de una máscara a la siguiente, en vez de crecer y achicarse.
+- Profundidad e inclinación opcionales, con las celdas girando según el puntero.
+- Mismo método que en la etapa 2: comparación visual automática contra la versión actual, y mediciones antes y después.
+
 ## Decisiones tomadas
 - **Componentes viejos** (`PixelGridCanvas`, `PixelCard`, `PixelSurface`): se reemplazan. Nunca se publicaron, así que no quedan versiones obsoletas.
 - **Dibujo por defecto en React:** automático. Usa WebGL2 cuando puede y pasa a Canvas 2D si no está disponible o si hay demasiados lienzos en la página.
@@ -43,6 +50,7 @@
 ## Avance
 - [x] Etapa 0: preparación
 - [x] Etapa 1: rendimiento y robustez
-- [ ] Etapa 2: los efectos originales con el paquete GPU
+- [x] Etapa 2: los efectos originales con el paquete GPU
 - [ ] Etapa 3: React nuevo
 - [ ] Etapa 4: cierre
+- [ ] Etapa 5: posibilidades de la GPU en la grilla

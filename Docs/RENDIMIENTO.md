@@ -102,3 +102,22 @@ Solo cambia el cálculo. El dibujo no se tocó: sus diferencias son variación e
 
 ### Peso
 `@kinepix/effects` pasó de 29,0 a 35,7 KB (gzip, sin minificar) por las opciones en vivo, las validaciones y el ruido por columnas.
+
+## Etapa 2 (2026-12-22)
+
+Dibujo de la escena completa en una RTX 5080, promedio por cuadro. A diferencia de las tablas anteriores, los dos dibujos usan la placa de video (`npm run bench:chrome -- --gpu`).
+
+| Separación | Densidad | Celdas | Cálculo | Canvas 2D | WebGL2 | Meta |
+|---|---|---|---|---|---|---|
+| 12 | 1 | 14.400 | 1,4 | 8,9 | 0,2 |  |
+| 6 | 1 | 57.600 | 5,7 | 30,1 | 0,4 | menos de 2 |
+| 4 | 1 | 129.600 | 12,4 | 62,3 | 0,8 |  |
+| 12 | 2 | 14.400 | 1,4 | 7,9 | 0,2 |  |
+| 6 | 2 | 57.600 | 5,2 | 28,5 | 0,4 |  |
+| 4 | 2 | 129.600 | 11,7 | 62,7 | 0,6 |  |
+
+- **Mismo aspecto:** en las 13 escenas del playground, con densidades 1 y 1,5, ningún píxel difiere más de 8 niveles de 255 respecto de Canvas 2D dibujado por CPU (`npm run test:drawers`). Chrome con placa dibuja las esquinas de cada celda un poco más fuertes, así que ahí hay una diferencia leve, sobre todo en celdas de 1 o 2 píxeles.
+- **Firefox 161** (sin ventana): copiar el resultado cuesta unos 15 ms a pantalla completa. Con 57.600 celdas igual conviene (16 contra 22 ms); con pocas celdas a la vista se usa Canvas 2D.
+- **Sin placa de video:** se usa Canvas 2D, porque WebGL2 por software tarda lo mismo o más.
+- **Sin probar:** Safari y celulares.
+- **Peso:** `@kinepix/gpu` pasó de 12,6 a unos 16 KB (gzip, sin minificar).

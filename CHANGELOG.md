@@ -27,6 +27,8 @@ All notable changes to this project are documented in this file.
 - Fixed `scripts/smoke-consumer.mjs`'s CI export checks for `PixelGridCanvas`/`PixelCanvas`/`PixelCard`: since item 5.15 wrapped all 4 components in `forwardRef`, they are objects (`$$typeof: Symbol(react.forward_ref)`) at runtime, not functions — `typeof X !== 'function'` was therefore always true and failed CI on every push after 5.15 landed. Now checks for a non-null export instead of a specific `typeof`. `usePixelGridEffect`'s check is unaffected (hooks are plain functions).
 
 ### Fixed
+- `useEngine` left the grid attached to the destroyed engine when `width`, `height` or another prop replaced it, and the canvas went blank. An inline `loop` object no longer replaces the engine on every render.
+- The classic hover ignored `mouse.inside`, so custom pointer sources kept it on with the pointer outside.
 - Documentation of two defaults that did not match the code: `hoverEffects.magnetic.strength` is `2.5` and `effects.dissolve.speed` is `0.85`.
 - Grids drew at half size in the top-left corner on screens with `devicePixelRatio` 2: `Camera2D.apply` replaced the renderer's scale instead of composing with it.
 - `GameLoop` drops the pending backlog once `maxUpdatesPerFrame` is reached, and every quality profile now caps it at 3. A slow update no longer piles up catch-up work.
@@ -44,6 +46,8 @@ All notable changes to this project are documented in this file.
 - `Engine` and `PixelGridEffect` explain a missing canvas, engine or config, and a size that is not a number, instead of failing later.
 
 ### Added
+- `createGridDrawer` (`@kinepix/gpu`) and `PixelGridEffect.setDrawer`: draw the grid with WebGL2. Same picture, about 70 times faster with a graphics card, and Canvas 2D takes over whenever WebGL2 is not available or does not pay off.
+- `npm run test:drawers` compares both drawings on every grid scene of the playground, and `npm run bench:chrome -- --gpu` measures them.
 - `PixelGridEffect.setOptions(config, influenceOptions?)`: changes any option live, keeping cells, ripples, noise, effects and the mask sequence.
 - Optional `Influence.getColumn` and `Influence.getVersion`, for custom influences that cover many cells or that can rest.
 - `npm run check:size` covers every package.

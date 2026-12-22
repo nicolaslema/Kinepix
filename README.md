@@ -173,6 +173,7 @@ See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
 ## Runtime Notes
 
 - Fixed timestep loop with tunable runtime profile.
+- `PixelGridEffect.setDrawer(createGridDrawer())` draws with WebGL2 (`@kinepix/gpu`), and falls back to Canvas 2D by itself.
 - `PixelGridEffect` supports `resize(width, height)` and `setOptions(config)`, both without restarting.
 - React wrappers recreate effect instances automatically when resolved `gridConfig` or `influenceOptions` changes.
 - Use `effectKey` only when you need an explicit remount/reset boundary.

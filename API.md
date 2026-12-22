@@ -47,6 +47,15 @@ grid.setOptions({ colors: ["#0ea5e9", "#f97316", "#64748b"], gap: 8, expandEase:
 - A new palette of the same length replaces each color with the one in the same place. With another length, colors are dealt again.
 - An image loads again only if its `src` changes.
 
+Draw with WebGL2, with the same result:
+
+```ts
+import { createGridDrawer } from "@kinepix/gpu";
+grid.setDrawer(createGridDrawer()); // null goes back to Canvas 2D
+```
+
+A drawer is any object with `draw(context, cells, frame)`, which returns `false` when Canvas 2D must draw that frame, and an optional `dispose()`. See `PixelGridDrawer`.
+
 Invalid options never stop the grid: they fall back to their default with a `console.warn` that names the option. `Engine` and `PixelGridEffect` throw when they cannot work at all: no canvas, no config, or a size that is not a number.
 
 Runtime diagnostics snapshot:
