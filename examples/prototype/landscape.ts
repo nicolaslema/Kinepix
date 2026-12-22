@@ -57,7 +57,7 @@ function colorAt(x: number, y: number, column: number, row: number): Rgb {
   return SKY[Math.max(0, Math.min(7, Math.floor(height + dither - 0.5)))];
 }
 
-export const landscape = shapeFromFunction((builder, { count, aspect }) => {
+export const landscape = shapeFromFunction(function* (builder, { count, aspect }) {
   const columns = Math.floor(Math.sqrt(count * aspect));
   const rows = Math.floor(count / columns);
   const width = (2 * aspect) / columns;
@@ -68,6 +68,7 @@ export const landscape = shapeFromFunction((builder, { count, aspect }) => {
       const y = -1 + (r + 0.5) * height;
       builder.add(x, y, 0, Math.max(width, height) * 1.04, colorAt(x, y, c, r));
     }
+    if (c % 32 === 31) yield;
   }
   while (builder.length < count) builder.add(0, -1.2, 0, 0, INDIGO);
 }, { breathe: true });

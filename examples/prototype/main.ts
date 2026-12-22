@@ -111,11 +111,9 @@ async function boot(): Promise<void> {
       canvas,
       shapes,
       background: "#15183f",
-      onQualityChange: () => {
-        $<HTMLInputElement>("n-30").checked = true;
-        say("Bajé a 30 mil píxeles para mantener la fluidez en este equipo.");
-      },
-      onError: () => say("Se perdió el contexto gráfico. Recargá la página.")
+      onQualityChange: (count) =>
+        say(`Ajusté la cantidad a ${count.toLocaleString("es-AR")} píxeles para mantener la fluidez en este equipo.`),
+      onError: (error) => say(error.message)
     });
     syncScroll(field);
     listen(field);
