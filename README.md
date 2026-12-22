@@ -1,14 +1,14 @@
 <p align="center">
-  <img src="./PixelEngine-Thumbnail2.png" alt="Pixel Engine Thumbnail" width="980" />
+  <img src="./kinepix-thumbnail.png" alt="Kinepix Thumbnail" width="980" />
 </p>
 
-# Pixel Engine
+# Kinepix
 
-High-performance 2D pixel simulation engine for browser apps and modern UI frameworks.
+Interactive pixels for the web: a 2D grid engine for cards and backgrounds, and a WebGL2 field where the same pixels travel between shapes.
 
-Pixel Engine gives you a production-ready runtime (`@pixel-engine/core`), a powerful effect layer (`@pixel-engine/effects`), and a React integration package (`@pixel-engine/react`) to build interactive pixel surfaces fast.
+Kinepix gives you a runtime (`@kinepix/core`), an effect layer (`@kinepix/effects`) and a React integration (`@kinepix/react`) for pixel grids, plus an independent GPU engine with its own React entry (`@kinepix/gpu`).
 
-## Why Pixel Engine
+## Why Kinepix
 
 - Fast interactive pixel rendering with fixed-step runtime semantics.
 - Flexible masks (text/image/hybrid) with timeline sequencing.
@@ -21,13 +21,19 @@ Pixel Engine gives you a production-ready runtime (`@pixel-engine/core`), a powe
 Recommended split packages:
 
 ```bash
-npm install @pixel-engine/core @pixel-engine/effects @pixel-engine/react
+npm install @kinepix/core @kinepix/effects @kinepix/react
+```
+
+GPU engine, which does not need the other packages:
+
+```bash
+npm install @kinepix/gpu
 ```
 
 Compatibility aggregate package:
 
 ```bash
-npm install pixel-engine
+npm install kinepix
 ```
 
 **Not yet published to npm.** These packages aren't on the public npm registry yet — the commands above describe the intended install once they are. Until then, see "Local Usage (Before Publishing)" below for how to consume this repo from another project today.
@@ -42,27 +48,28 @@ From this repo's root:
 
 ```bash
 npm run build:packages
-npm pack --pack-destination ./dist-packs -w @pixel-engine/core
-npm pack --pack-destination ./dist-packs -w @pixel-engine/effects
-npm pack --pack-destination ./dist-packs -w @pixel-engine/react
+npm pack --pack-destination ./dist-packs -w @kinepix/core
+npm pack --pack-destination ./dist-packs -w @kinepix/effects
+npm pack --pack-destination ./dist-packs -w @kinepix/react
+npm pack --pack-destination ./dist-packs -w @kinepix/gpu
 ```
 
-This produces `./dist-packs/pixel-engine-core-1.0.0.tgz`, `pixel-engine-effects-1.0.0.tgz`, and `pixel-engine-react-1.0.0.tgz` (version number matches whatever `package.json` currently has).
+This produces `./dist-packs/kinepix-core-1.0.0.tgz`, `kinepix-effects-1.0.0.tgz`, `kinepix-react-1.0.0.tgz` and `kinepix-gpu-1.0.0.tgz` (version number matches whatever `package.json` currently has).
 
-### 2. Install all three tarballs together, in one command
+### 2. Install the tarballs together, in one command
 
-In the consumer project:
+In the consumer project (for the GPU engine, `kinepix-gpu-1.0.0.tgz` alone is enough):
 
 ```bash
 npm install react react-dom \
-  /path/to/pixel-engine-core-1.0.0.tgz \
-  /path/to/pixel-engine-effects-1.0.0.tgz \
-  /path/to/pixel-engine-react-1.0.0.tgz
+  /path/to/kinepix-core-1.0.0.tgz \
+  /path/to/kinepix-effects-1.0.0.tgz \
+  /path/to/kinepix-react-1.0.0.tgz
 ```
 
-**Install all three in a single `npm install` command, not one at a time.** `@pixel-engine/react`'s `package.json` declares `@pixel-engine/core`/`@pixel-engine/effects` as regular `dependencies` — if you install only the React tarball by itself, npm falls back to resolving those two from the public npm registry instead of using your local build. That fallback isn't just a dead end either: `@pixel-engine/core` (and the unscoped `pixel-engine` name) are already registered on npm by unrelated third parties, so npm would silently install the wrong package instead of erroring. Listing all the tarballs explicitly in one `npm install` call avoids this — npm resolves the internal `@pixel-engine/*` dependency links from what you gave it, not the registry.
+**Install all three in a single `npm install` command, not one at a time.** `@kinepix/react`'s `package.json` declares `@kinepix/core`/`@kinepix/effects` as regular `dependencies` — if you install only the React tarball by itself, npm falls back to resolving those two from the public npm registry instead of using your local build. They have not been published there yet, so it would fail or, worse, pick up an unrelated package that uses the same name. Listing all the tarballs explicitly in one `npm install` call avoids this — npm resolves the internal `@kinepix/*` dependency links from what you gave it, not the registry.
 
-Only using the vanilla `@pixel-engine/core`/`@pixel-engine/effects` API (no React)? Drop the `react react-dom` and the React tarball from the command above.
+Only using the vanilla `@kinepix/core`/`@kinepix/effects` API (no React)? Drop the `react react-dom` and the React tarball from the command above.
 
 ### 3. Re-sync after making changes
 
@@ -71,7 +78,7 @@ This is a snapshot, not a live link — after changing source in this repo, repe
 ## Quick Start (React)
 
 ```tsx
-import { PixelGridCanvas } from "@pixel-engine/react";
+import { PixelGridCanvas } from "@kinepix/react";
 
 export default function App() {
   return (
@@ -85,21 +92,21 @@ export default function App() {
 }
 ```
 
-`@pixel-engine/react` ships a `"use client"` directive on its bundle — every component/hook in it is client-only (canvas, refs, effects), so it's safe to import directly in a Next.js App Router Server Component tree without wrapping it yourself.
+`@kinepix/react` ships a `"use client"` directive on its bundle — every component/hook in it is client-only (canvas, refs, effects), so it's safe to import directly in a Next.js App Router Server Component tree without wrapping it yourself.
 
-For framework setup (Next.js/Vite/CRA), the responsive-canvas footgun, the full prop/hook reference, a cookbook of common use cases, and troubleshooting, see the dedicated **[`@pixel-engine/react` guide](packages/react/README.md)**.
+For framework setup (Next.js/Vite/CRA), the responsive-canvas footgun, the full prop/hook reference, a cookbook of common use cases, and troubleshooting, see the dedicated **[`@kinepix/react` guide](packages/react/README.md)**.
 
 ## Quick Start (Vanilla)
 
 ```ts
-import { PixelEngine } from "@pixel-engine/core";
-import { PixelGridEffect } from "@pixel-engine/effects";
+import { Engine } from "@kinepix/core";
+import { PixelGridEffect } from "@kinepix/effects";
 
 const canvas = document.getElementById("app") as HTMLCanvasElement;
 const width = 1000;
 const height = 700;
 
-const engine = new PixelEngine({ canvas, width, height });
+const engine = new Engine({ canvas, width, height });
 const grid = new PixelGridEffect(engine, width, height, {
   colors: ["#334155", "#475569", "#64748b"],
   gap: 6,
@@ -111,17 +118,26 @@ engine.addEntity(grid);
 engine.start();
 ```
 
-For the full React usage ladder (easy/medium/advanced), the complete component/hook reference, and overlay behavior notes, see the **[`@pixel-engine/react` guide](packages/react/README.md)**.
+For the full React usage ladder (easy/medium/advanced), the complete component/hook reference, and overlay behavior notes, see the **[`@kinepix/react` guide](packages/react/README.md)**.
+
+## Which One Should I Use?
+
+- **`PixelGridEffect` / `PixelGridCanvas` / `PixelCard`**: pixels stay in a grid and react to the pointer. Canvas 2D, light, several per page. For cards and backgrounds.
+- **`PixelField`** (`@kinepix/gpu`): pixels travel in 3D between text, images and solids. WebGL2, one main scene per page, needs a fallback. For heroes and scroll stories.
+
+See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
 
 ## Package Split
 
-- `@pixel-engine/core`: engine lifecycle, loop, scene, renderers, input.
-- `@pixel-engine/effects`: `PixelGridEffect`, masks, influences, timeline runtime.
-- `@pixel-engine/react`: hooks/components/helpers for declarative integration.
+- `@kinepix/core`: engine lifecycle, loop, scene, renderers, input.
+- `@kinepix/effects`: `PixelGridEffect`, masks, influences, timeline runtime.
+- `@kinepix/react`: hooks/components/helpers for declarative integration.
+- `@kinepix/gpu`: WebGL2 pixel field, with React in `@kinepix/gpu/react`. Independent from the others.
 
 ## Documentation Map
 
-- Full `@pixel-engine/react` guide (setup, concepts, reference, cookbook, troubleshooting): `packages/react/README.md`
+- Full `@kinepix/react` guide (setup, concepts, reference, cookbook, troubleshooting): `packages/react/README.md`
+- `@kinepix/gpu` guide (shapes, scroll, React, performance, accessibility): `packages/gpu/README.md`
 - Vanilla `core`/`effects` API and examples: `API.md`
 - Migration notes: `MIGRATION.md`
 - Release notes: `CHANGELOG.md`
@@ -140,15 +156,15 @@ For the full React usage ladder (easy/medium/advanced), the complete component/h
 
 ## Development Scripts
 
-- `npm run dev`: run the vanilla playground (`@pixel-engine/core`/`effects`) with Vite.
-- `npm run dev:react`: run the React playground (`@pixel-engine/react` components/hooks) with Vite — manual QA surface for `PixelGridCanvas`/`PixelCard`/presets/hover/ripple/breathing.
+- `npm run dev`: run the vanilla playground (`@kinepix/core`/`effects`) with Vite.
+- `npm run dev:react`: run the React playground (`@kinepix/react` components/hooks) with Vite — manual QA surface for `PixelGridCanvas`/`PixelCard`/presets/hover/ripple/breathing.
 - `npm run test`: run Vitest.
 - `npm run test:coverage`: run Vitest with coverage (`@vitest/coverage-v8`, report in `coverage/`).
 - `npm run lint`: ESLint checks.
 - `npm run format`: apply Prettier formatting.
 - `npm run typecheck`: TypeScript checks (`tsc --noEmit`).
 - `npm run build`: build aggregate package.
-- `npm run build:packages`: build `@pixel-engine/core`, `@pixel-engine/effects`, `@pixel-engine/react`.
+- `npm run build:packages`: build `@kinepix/core`, `@kinepix/effects`, `@kinepix/react`.
 - `npm run build:all`: build packages + aggregate.
 - `npm run verify`: lint + tests + build + typecheck.
 - `npm run bench:pixelgrid`: PixelGrid benchmark suite.

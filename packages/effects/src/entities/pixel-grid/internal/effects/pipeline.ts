@@ -16,6 +16,7 @@ import { PixelGridPostEffect } from "./types";
 export interface PixelGridEffectsPipeline {
   update(delta: number): void;
   apply(buffer: PixelCellBuffer): void;
+  resize(buffer: PixelCellBuffer, map: Int32Array): void;
   dispose(): void;
 }
 
@@ -108,6 +109,12 @@ export function createPixelGridEffectsPipeline(
     apply(buffer: PixelCellBuffer): void {
       for (let i = 0; i < pipelineEffects.length; i++) {
         pipelineEffects[i].apply(buffer);
+      }
+    },
+
+    resize(buffer: PixelCellBuffer, map: Int32Array): void {
+      for (let i = 0; i < pipelineEffects.length; i++) {
+        pipelineEffects[i].resize?.(buffer, map);
       }
     },
 

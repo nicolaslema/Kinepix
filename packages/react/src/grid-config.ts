@@ -2,7 +2,7 @@ import {
   PixelGridConfig,
   PixelGridImageMaskConfig,
   PixelGridTextMaskConfig
-} from "@pixel-engine/effects";
+} from "@kinepix/effects";
 import {
   HybridMaskInput,
   ImageMaskInput,
@@ -19,7 +19,7 @@ let currentWarningCollector: string[] | null = null;
 function warnDev(message: string): void {
   currentWarningCollector?.push(message);
   if (typeof process !== "undefined" && process.env?.NODE_ENV === "production") return;
-  console.warn(`[pixel-engine/react] ${message}`);
+  console.warn(`[@kinepix/react] ${message}`);
 }
 
 function cloneTimelineStep(
@@ -239,7 +239,7 @@ function toMaskConfig(mask?: PixelGridMaskInput): Partial<PixelGridConfig> {
     // (maskTimeline.steps) rather than redeclaring it (maskTimeline.items). textMasks/
     // imageMasks above are the single declaration of each mask; redeclaring the same
     // mask+id into maskTimeline.items would register it a second time under the same id
-    // once normalizeMaskCollections (in @pixel-engine/effects) processes both collections,
+    // once normalizeMaskCollections (in @kinepix/effects) processes both collections,
     // and the second registration is dropped as a duplicate -- silently disabling the
     // whole auto-derived timeline whenever more than one mask of a type is provided.
     const derivedSteps: NonNullable<PixelGridConfig["maskTimeline"]>["steps"] = [];
@@ -350,7 +350,7 @@ export function resolveGridConfigInput(params: {
 
   // hoverEffects/rippleEffects/breathing per-field defaults & clamps (radius, strength,
   // min/max opacity swap, legacy field detection, etc.) are intentionally NOT re-derived
-  // here: @pixel-engine/effects' resolvePixelGridConfig (the PixelGridEffect constructor
+  // here: @kinepix/effects' resolvePixelGridConfig (the PixelGridEffect constructor
   // always calls it) is the single authority for that. Re-deriving it here was pure
   // duplication of the exact same defaults, with no protection for consumers who
   // construct PixelGridEffect directly instead of through this resolver.

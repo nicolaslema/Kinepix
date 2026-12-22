@@ -1,5 +1,5 @@
 import { GameLoop } from "./GameLoop";
-import { PixelEngineLoopOptions, PixelEngineOptions, QualityLevel } from "./types";
+import { EngineLoopOptions, EngineOptions, QualityLevel } from "./types";
 import { Renderer } from "../renderers/Renderer";
 import { Scene } from "../scene/Scene";
 import { Entity } from "../scene/Entity";
@@ -9,7 +9,7 @@ import { Scheduler } from "./Scheduler";
 import { Camera2D } from "../renderers/Camera2D";
 import { IRenderer } from "../renderers/IRenderer";
 
-export class PixelEngine {
+export class Engine {
   private renderer: IRenderer;
   private loop: GameLoop;
   private scene: Scene;
@@ -19,7 +19,7 @@ export class PixelEngine {
   private camera: Camera2D;
   private clearColor: string | null;
   private readonly quality: QualityLevel;
-  private readonly loopTuning: Required<PixelEngineLoopOptions>;
+  private readonly loopTuning: Required<EngineLoopOptions>;
   private dpr: number;
   private width: number;
   private height: number;
@@ -35,7 +35,7 @@ export class PixelEngine {
     down: false
   };
 
-  constructor(private options: PixelEngineOptions) {
+  constructor(private options: EngineOptions) {
     const { canvas, width, height, rendererFactory, loop } = options;
 
     this.width = width;
@@ -197,15 +197,15 @@ export class PixelEngine {
     return this.quality;
   }
 
-  getLoopTuning(): Readonly<Required<PixelEngineLoopOptions>> {
+  getLoopTuning(): Readonly<Required<EngineLoopOptions>> {
     return this.loopTuning;
   }
 }
 
 function resolveLoopTuning(
   quality: QualityLevel,
-  loop?: PixelEngineLoopOptions
-): Required<PixelEngineLoopOptions> {
+  loop?: EngineLoopOptions
+): Required<EngineLoopOptions> {
   const defaults = getQualityLoopDefaults(quality);
   return {
     fixedTimeStep: resolvePositiveNumber(loop?.fixedTimeStep, defaults.fixedTimeStep),
@@ -217,25 +217,25 @@ function resolveLoopTuning(
   };
 }
 
-function getQualityLoopDefaults(quality: QualityLevel): Required<PixelEngineLoopOptions> {
+function getQualityLoopDefaults(quality: QualityLevel): Required<EngineLoopOptions> {
   if (quality === "low") {
     return {
       fixedTimeStep: 1000 / 45,
       maxDelta: 200,
-      maxUpdatesPerFrame: 120
+      maxUpdatesPerFrame: 3
     };
   }
   if (quality === "high") {
     return {
       fixedTimeStep: 1000 / 75,
       maxDelta: 250,
-      maxUpdatesPerFrame: 360
+      maxUpdatesPerFrame: 3
     };
   }
   return {
     fixedTimeStep: 1000 / 60,
     maxDelta: 250,
-    maxUpdatesPerFrame: 240
+    maxUpdatesPerFrame: 3
   };
 }
 

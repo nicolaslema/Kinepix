@@ -1,4 +1,4 @@
-import { Entity, IRenderer, type EnginePointerSource } from "@pixel-engine/core";
+import { Entity, IRenderer, type EnginePointerSource } from "@kinepix/core";
 import { PixelCellBuffer } from "./pixel-grid/internal/cell-buffer";
 import {
   PixelGridConfig,
@@ -33,7 +33,7 @@ export class PixelGridEffect extends Entity {
    * `config` with the required scalars (colors/gap/expandEase/breathSpeed) replaced by
    * their validated `resolvedConfig` values, so the runtime controller never has to
    * re-validate them and can't be constructed from an invalid gap/colors even when
-   * this effect is built directly (bypassing @pixel-engine/react's own validation).
+   * this effect is built directly (bypassing @kinepix/react's own validation).
    */
   private readonly sanitizedConfig: PixelGridConfig;
   private readonly reducedMotionActive: boolean;
@@ -119,23 +119,18 @@ export class PixelGridEffect extends Entity {
     return this.reducedMotionActive;
   }
 
+  /**
+   * Resizes the grid in place. Cells present in both grids keep their size, color and
+   * breathing phase; masks, ripples and the mask timeline carry on where they were.
+   */
   resize(width: number, height: number): void {
     const nextWidth = Math.max(1, Math.round(width));
     const nextHeight = Math.max(1, Math.round(height));
     if (nextWidth === this.width && nextHeight === this.height) return;
 
-    this.runtime?.destroy();
     this.width = nextWidth;
     this.height = nextHeight;
-    this.runtime = createPixelGridRuntimeController({
-      engine: this.engine,
-      width: this.width,
-      height: this.height,
-      config: this.sanitizedConfig,
-      influenceOptions: this.influenceOptions,
-      resolvedConfig: this.resolvedConfig,
-      onMaskError: this.events.onMaskError
-    });
+    this.runtime.resize(this.width, this.height);
     this.emitConfigWarnings(this.runtime.getWarnings());
     this.cellBuffer = this.runtime.getCellBufferForDebug();
   }

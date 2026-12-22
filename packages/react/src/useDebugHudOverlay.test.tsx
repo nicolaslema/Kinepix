@@ -2,8 +2,8 @@ import React, { MutableRefObject, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRoot, Root } from "react-dom/client";
 import { act } from "react";
-import { PixelEngine } from "@pixel-engine/core";
-import { PixelGridEffect } from "@pixel-engine/effects";
+import { Engine } from "@kinepix/core";
+import { PixelGridEffect } from "@kinepix/effects";
 import { useDebugHudOverlay } from "./useDebugHudOverlay";
 import { DebugHudOptions } from "./types";
 
@@ -19,7 +19,7 @@ function cleanupHost(container: HTMLDivElement, root: Root): void {
   container.remove();
 }
 
-function TestComponent(props: { engine: PixelEngine | null; options?: DebugHudOptions }) {
+function TestComponent(props: { engine: Engine | null; options?: DebugHudOptions }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const gridRef = useRef<PixelGridEffect | null>(null) as MutableRefObject<PixelGridEffect | null>;
   const hud = useDebugHudOverlay({
@@ -52,19 +52,19 @@ describe("useDebugHudOverlay", () => {
       root.render(<TestComponent engine={null} />);
     });
 
-    expect(document.querySelector("[data-pixel-engine-debug-hud]")).toBeNull();
+    expect(document.querySelector("[data-kinepix-debug-hud]")).toBeNull();
 
     cleanupHost(container, root);
   });
 
   it("portals a status-role HUD node into document.body when enabled", () => {
-    const engine = { getFPS: () => 60, getQuality: () => "high" } as unknown as PixelEngine;
+    const engine = { getFPS: () => 60, getQuality: () => "high" } as unknown as Engine;
     const { container, root } = createHost();
     act(() => {
       root.render(<TestComponent engine={engine} options={{ enabled: true }} />);
     });
 
-    const hud = document.querySelector("[data-pixel-engine-debug-hud]") as HTMLElement | null;
+    const hud = document.querySelector("[data-kinepix-debug-hud]") as HTMLElement | null;
     expect(hud).not.toBeNull();
     // Rendered via createPortal to document.body, not as a child of the local container.
     expect(container.contains(hud)).toBe(false);
@@ -73,12 +73,12 @@ describe("useDebugHudOverlay", () => {
     expect(hud?.getAttribute("aria-live")).toBe("polite");
 
     cleanupHost(container, root);
-    expect(document.querySelector("[data-pixel-engine-debug-hud]")).toBeNull();
+    expect(document.querySelector("[data-kinepix-debug-hud]")).toBeNull();
   });
 
   it("updates HUD content on the configured interval", () => {
     const getFPS = vi.fn(() => 42.5);
-    const engine = { getFPS, getQuality: () => "low" } as unknown as PixelEngine;
+    const engine = { getFPS, getQuality: () => "low" } as unknown as Engine;
     const { container, root } = createHost();
     act(() => {
       root.render(
@@ -86,7 +86,7 @@ describe("useDebugHudOverlay", () => {
       );
     });
 
-    const hud = document.querySelector("[data-pixel-engine-debug-hud]") as HTMLElement | null;
+    const hud = document.querySelector("[data-kinepix-debug-hud]") as HTMLElement | null;
     expect(hud?.textContent).toContain("fps: 42.5");
 
     getFPS.mockReturnValue(10);

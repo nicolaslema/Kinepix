@@ -5,7 +5,9 @@ const root = resolve(process.cwd());
 const EXPECTED = '"use client";';
 const files = [
   resolve(root, "packages/react/dist/index.js"),
-  resolve(root, "packages/react/dist/index.mjs")
+  resolve(root, "packages/react/dist/index.mjs"),
+  resolve(root, "packages/gpu/dist/react.js"),
+  resolve(root, "packages/gpu/dist/react.mjs")
 ];
 
 for (const file of files) {
@@ -14,11 +16,11 @@ for (const file of files) {
   if (firstLine !== EXPECTED) {
     throw new Error(
       `${file}: expected first line to be ${EXPECTED}, got ${JSON.stringify(firstLine)}. ` +
-        `@pixel-engine/react is client-only (hooks/refs/canvas throughout) -- without this ` +
+        `This entry is client-only (hooks/refs/canvas throughout) -- without this ` +
         `directive as the literal first line of the bundle, Next.js App Router consumers get ` +
-        `a build error importing any component. Check packages/react/tsup.config.ts's "banner" option.`
+        `a build error importing any component. Check the "banner" option in the package's tsup.config.ts.`
     );
   }
 }
 
-console.log("check-use-client-directive: OK (dist/index.js, dist/index.mjs)");
+console.log("check-use-client-directive: OK (@kinepix/react, @kinepix/gpu/react)");

@@ -10,6 +10,7 @@ export default tseslint.config(
       "**/dist/**",
       "**/node_modules/**",
       "**/coverage/**",
+      "reference/**",
       "**/*.snap"
     ]
   },
@@ -38,7 +39,7 @@ export default tseslint.config(
     // (refs, set-state-in-effect, purity, ...), which flag several existing, working,
     // tested patterns in this package as hard errors. Adopting those is a deliberate
     // design decision for a later phase, not a side effect of adding lint tooling.
-    files: ["packages/react/src/**/*.{ts,tsx}"],
+    files: ["packages/react/src/**/*.{ts,tsx}", "packages/gpu/src/react/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },
     rules: {
       "react-hooks/rules-of-hooks": "error",

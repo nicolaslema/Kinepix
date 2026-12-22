@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Pixel Engine en GPU</title>
+<meta name="claude:search" content="Prototipo interactivo de un motor de píxeles en WebGL2. Al hacer scroll, los mismos píxeles forman un paisaje, un título en vóxeles, una máquina 3D que gira y un mar. Permite cambiar la cantidad de píxeles y comparar con el motor original en Canvas 2D.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500&display=swap">
+<style>
+@font-face{font-family:"Pixelify Sans";src:url(pixelify.woff2) format("woff2");font-weight:700}
+:root{color-scheme:dark;--bg:#15183f;--ink:#fff6e6;--cy:#5fe0e0;--or:#ff9452}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+canvas{position:fixed;inset:0;width:100%;display:block}
+[hidden]{display:none!important}
+main{position:relative;z-index:1}
+section{height:100vh;height:100svh;padding:clamp(20px,5vh,56px) max(5vw,18px)}
+h1,h2{font:700 clamp(32px,5vw,52px)/1.05 "Pixelify Sans",Outfit,sans-serif;margin:0 0 10px;max-width:15em;text-wrap:balance}
+section p{margin:0;max-width:36em;text-shadow:0 1px 10px var(--bg)}
+#hud{position:fixed;z-index:2;left:0;right:0;bottom:0;background:var(--bg);padding:10px max(5vw,18px);display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;font-size:15px}
+fieldset{border:0;margin:0;padding:0;display:flex}
+fieldset label{cursor:pointer}
+fieldset input{position:absolute;opacity:0}
+fieldset span{display:flex;align-items:center;min-height:44px;padding:0 14px;background:#262b66}
+fieldset input:checked+span{background:var(--cy);color:#10123a;font-weight:500}
+fieldset input:focus-visible+span{outline:3px solid var(--or);outline-offset:2px}
+output{font-variant-numeric:tabular-nums}
+output b{color:var(--cy);font-weight:500}
+#msg{position:absolute;bottom:100%;left:0;right:0;margin:0;padding:8px max(5vw,18px);background:#15183fe6;font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:600px){fieldset span{padding:0 10px}#hud{font-size:14px;gap:6px 14px}}
+</style></head><body>
+<canvas id="gl" aria-hidden="true"></canvas><canvas id="old" aria-hidden="true" hidden></canvas>
+<main>
+<section><h1>Los mismos píxeles, de punta a punta</h1><p>Mové el cursor, hacé clic y bajá. Ningún píxel aparece ni desaparece: viaja.</p></section>
+<section><h2>Se ordenan en volumen</h2><p>El título es una pila de vóxeles con profundidad, no una máscara plana.</p></section>
+<section><h2>Arman la máquina</h2><p>La ilustración de tu README, reconstruida en 3D con la misma simulación.</p></section>
+<section><h2>Y vuelven a ser campo</h2><p>El scroll controla cada transformación, en los dos sentidos.</p></section>
+</main>
+<div id="hud">
+<fieldset id="mode"><legend class="sr">Motor</legend><label><input type="radio" name="m" id="m-gpu" value="gpu" checked><span>Prototipo GPU</span></label><label><input type="radio" name="m" id="m-old" value="old"><span>Motor actual</span></label></fieldset>
+<fieldset id="count"><legend class="sr">Cantidad de píxeles</legend><label><input type="radio" name="n" id="n-30" value="30000"><span>30 mil</span></label><label><input type="radio" name="n" id="n-80" value="80000" checked><span>80 mil</span></label><label><input type="radio" name="n" id="n-200" value="200000"><span>200 mil</span></label></fieldset>
+<output id="stat" aria-live="off"><b>80.000</b> píxeles, midiendo la velocidad</output><p id="msg" hidden></p></div>
+<script src="pixel-engine-actual.js"></script>
+<script>{
+const $=i=>document.getElementById(i),cv=$('gl'),old=$('old'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const say=t=>{$('msg').textContent=t;$('msg').hidden=!t};
+const gl=cv.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
+const F=2.6;                       // distancia de cámara
+const T=`float tt(float s,float m){float a=s*.45;return smoothstep(a,a+.55,m);}`;
+// Simulación: corre completa en la GPU con transform feedback
+const SIM=`#version 300 es
+precision highp float;
+layout(location=0)in vec3 p;layout(location=1)in vec3 v;layout(location=2)in vec4 hA;layout(location=3)in vec4 hB;layout(location=6)in float sd;
+uniform float mixv,dt,time,kA,kB,F;uniform vec2 tilt;uniform vec4 ptr;uniform float ptrOn;uniform vec3 waves[4];
+out vec3 op;out vec3 ov;${T}
+vec3 rot(vec3 q,float y,float x){float c=cos(y),s=sin(y);q=vec3(c*q.x+s*q.z,q.y,c*q.z-s*q.x);c=cos(x);s=sin(x);return vec3(q.x,c*q.y-s*q.z,s*q.y+c*q.z);}
+vec3 place(vec3 h,float k){
+ if(k<.5)return h;
+ if(k<1.5)return rot(h,tilt.x*.5,-tilt.y*.35);
+ if(k<2.5)return rot(h,time*.45+tilt.x*.6,.28-tilt.y*.25);
+ h.y+=.2*sin(h.x*1.7+time*1.1)+.15*sin(h.z*1.9-time*1.4)+.05*sin((h.x+h.z)*5.+time*2.);return h;}
+void main(){
+ float t=tt(sd,mixv);vec3 g=mix(place(hA.xyz,kA),place(hB.xyz,kB),t);
+ float arc=sin(t*3.14159);float a=sd*40.+time;
+ g+=arc*vec3(cos(a)*.22,sin(a*1.3)*.22+.12,.7*sin(sd*91.)*.6);
+ vec3 f=(g-p)*70.;
+ float s=F/(F-p.z);vec2 d=p.xy*s-ptr.xy;float l=length(d)+1e-4;float w=exp(-l*l*22.)*ptrOn;
+ f.xy+=d/l*w*26.+ptr.zw*w*20.;f.z+=w*22.;
+ for(int i=0;i<4;i++){float age=waves[i].z;if(age<0.||age>1.6)continue;vec2 q=p.xy*s-waves[i].xy;float r=length(q)+1e-4;float ring=exp(-pow((r-age*1.7)*9.,2.))*(1.-age/1.6);f.xy+=q/r*ring*55.;f.z+=ring*60.;}
+ vec3 nv=(v+f*dt)*exp(-9.5*dt);
+ op=p+nv*dt;ov=nv;}`;
+const NOP=`#version 300 es
+precision lowp float;out vec4 o;void main(){o=vec4(0);}`;
+const VS=`#version 300 es
+precision highp float;
+layout(location=0)in vec3 p;layout(location=1)in vec3 v;layout(location=2)in vec4 hA;layout(location=3)in vec4 hB;layout(location=4)in vec3 cA;layout(location=5)in vec3 cB;layout(location=6)in float sd;
+uniform float mixv,F,H,asp,time,kA,kB;out vec3 c;${T}
+void main(){float t=tt(sd,mixv);float s=F/max(.25,F-p.z);
+ gl_Position=vec4(p.x*s/asp,p.y*s,clamp(-p.z*.12,-.98,.98),1.);
+ float flat_=(kA<.5?1.-t:0.)+(kB<.5?t:0.);
+ float breath=1.-flat_*.2*pow(.5+.5*sin(p.x*3.+p.y*2.-time*.9+sin(p.y*5.+time*.4)),6.);
+ gl_PointSize=max(1.,mix(hA.w,hB.w,t)*H*.5*s*breath);
+ c=mix(cA,cB,t);float sp=min(1.,length(v)*.22);c=mix(c,vec3(1.,.93,.72),sp*.55);
+ float fog=smoothstep(-1.2,-7.,p.z);c=mix(c*(1.+clamp(p.z,-.6,.6)*.35),vec3(.082,.094,.247),fog);}`;
+const FS=`#version 300 es
+precision mediump float;in vec3 c;out vec4 o;void main(){o=vec4(c,1.);}`;
+const prog=(a,b,tf)=>{const P=gl.createProgram();for(const[k,s]of[[gl.VERTEX_SHADER,a],[gl.FRAGMENT_SHADER,b]]){const x=gl.createShader(k);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));gl.attachShader(P,x)}
+ if(tf)gl.transformFeedbackVaryings(P,tf,gl.INTERLEAVED_ATTRIBS);gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(P));const u={};for(let i=0,n=gl.getProgramParameter(P,gl.ACTIVE_UNIFORMS);i<n;i++){const q=gl.getActiveUniform(P,i).name;u[q.replace('[0]','')]=gl.getUniformLocation(P,q)}return{P,u}};
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const SKY=['#1b1e52','#23296b','#28408c','#2b66a8','#2f97b5','#4cc7ac','#a5e39a','#ffe39a'].map(hex),
+ R1=['#ffb067','#ff8a55','#e96a52'].map(hex),R2=['#3fae7c','#26837a','#1c5c72'].map(hex),C={cy:hex('#5fe0e0'),cy2:hex('#2f97b5'),or:hex('#ff9452'),or2:hex('#d9623f'),cr:hex('#ffe0a3'),pu:hex('#5a3f8a'),in:hex('#23296b'),wh:hex('#fff6e6'),sun:hex('#fff3c4')};
+const B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+const ridge=(x,s,o)=>{let y=0,a=1;for(let i=0;i<4;i++){const q=x*s+o+i*7.3,f=Math.abs((q%2+2)%2-1);y+=(f)*a;a*=.42;s*=2.13}return y/1.65};
+function land(x,y,c,r){const d=B4[(c&3)*4+(r&3)];
+ const m1=-.36+.62*ridge(x,.95,.35)*(.45+.55*Math.min(1,Math.abs(x)*1.1)),m2=-.62+.42*ridge(x,1.5,1.9)*(.3+.7*Math.min(1,Math.abs(x)));
+ if(y<-.52&&y<m2-.02||y<-.6){const z=.22/(-y-.38),gx=x*z*4.2,gz=z*7,ln=Math.abs(gx-Math.round(gx))<.09*z+.03||Math.abs(gz-Math.round(gz))<.1;const h=Math.sin(Math.floor(gx)*127.1+Math.floor(gz)*311.7)*43758.5;const q=h-Math.floor(h);return ln?(q>.8?C.or:C.cy2):q>.93?C.or:q>.86?C.cy:C.in}
+ if(y<m2)return R2[Math.min(2,Math.floor((m2-y)*5+d))];
+ if(y<m1)return R1[Math.min(2,Math.floor((m1-y)*4.2+d*(x*7%1>0?1:.7)))];
+ const sr=Math.hypot(x,y+.12);if(sr<.34)return (y<-.02&&Math.floor((y+1)*30)%3==0)?SKY[7]:C.sun;
+ const cl=(cx,cy,w)=>{const u=(x-cx)/w,k=(y-cy)/w;return k>-.12&&k<.34*Math.exp(-u*u*3)*(1+.45*Math.sin(u*11))&&Math.abs(u)<1?(k>.13?C.cr:C.cy):0};
+ const k=cl(-1.05,.2,.42)||cl(1.2,.32,.5)||cl(.5,.46,.2);if(k)return k;
+ const g=(1-(y+.3)/1.15)*7.4;const i=Math.max(0,Math.min(7,Math.floor(g+d-.5)));
+ const st=Math.sin(c*12.9898+r*78.233)*43758.5;if(y>.25&&st-Math.floor(st)>.9965)return C.wh;return SKY[i]}
+const rnd=Math.random;
+function stars(L,n,a){while(L.length<n){const z=-1-rnd()*3.5,s=(F-z)/F;L.push([(rnd()*2-1)*a*s*1.05,(rnd()*2-1)*s,z,.004+rnd()*.005,rnd()>.8?C.or:rnd()>.5?C.cy2:C.pu])}}
+function pack(L,n){for(const q of L)q[5]=q[0]+(rnd()-.5)*.5;L.sort((a,b)=>a[5]-b[5]);const h=new Float32Array(n*4),c=new Uint8Array(n*4);for(let i=0;i<n;i++){const q=L[i];h.set(q.slice(0,4),i*4);c.set(q[4],i*4)}return{h,c}}
+function shuffleCut(L,n){if(L.length>n){for(let i=L.length-1;i>0;i--){const j=rnd()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}L.length=n}return L}
+function shapes(n,a){const out=[];
+ {const cols=Math.floor(Math.sqrt(n*a)),rows=Math.floor(n/cols),px=2*a/cols,py=2/rows,L=[];for(let c=0;c<cols;c++)for(let r=0;r<rows;r++){const x=-a+(c+.5)*px,y=-1+(r+.5)*py;L.push([x,y,0,Math.max(px,py)*1.04,land(x,y,c,r)])}while(L.length<n)L.push([0,-1.2,0,0,C.in]);out.push(pack(L,n))}
+ {const lines=['PIXEL','ENGINE'],W=Math.min(a*1.62,2.05),k=document.createElement('canvas'),x=k.getContext('2d',{willReadFrequently:true});let res=Math.round(Math.sqrt(n)*.62),L=[];
+  k.width=res;k.height=Math.ceil(res*.62);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';lines.forEach((t,i)=>{const h=k.height*.47;x.font=`700 ${h*1.2}px "Pixelify Sans",sans-serif`;const m=x.measureText(t).width,q=Math.min(1,res*.98/m);x.save();x.translate(res/2,k.height*(.26+i*.48));x.scale(q,1);x.fillText(t,0,0);x.restore()});
+  const D=x.getImageData(0,0,k.width,k.height).data,on=(i,j)=>i>=0&&j>=0&&i<k.width&&j<k.height&&D[(j*k.width+i)*4+3]>128,p=W/res,dep=Math.max(5,Math.round(res*.07));
+  for(let j=0;j<k.height;j++)for(let i=0;i<res;i++)if(on(i,j)){const edge=!(on(i-1,j)&&on(i+1,j)&&on(i,j-1)&&on(i,j+1)),f=(j/k.height*2)%1;for(let z=0;z<dep;z++){if(z&&!edge&&z<dep-1)continue;const col=z==0?(edge?C.wh:f<.5?C.cy:C.cy2):z<dep*.5?C.or:C.or2;L.push([(i-res/2)*p,-(j-k.height/2)*p-.2,(dep/2-z)*p,p*(z?1.02:.9),col])}}
+  shuffleCut(L,n);stars(L,n,a);out.push(pack(L,n))}
+ {const R=Math.max(26,Math.min(84,Math.round(Math.sqrt(n*.62/6.2)))),S=Math.min(1,a*1.05),L=[],p=2.1/R/1.25;
+  const solid=(x,y,z)=>{const ax=Math.abs(x),ay=Math.abs(y),az=Math.abs(z),ch=(s=.12)=>(Math.floor(x/s+99)+Math.floor(y/s+99)+Math.floor(z/s+99))&1;
+   if(ax<.42&&ay<.42&&az<.42){const m=Math.max(ax,ay,az);if((ax>.37)+(ay>.37)+(az>.37)>1)return C.pu;return m==ay?C.or2:ch()?C.or:C.cr}
+   const rx=Math.hypot(y,z),rz=Math.hypot(x,y),ry=Math.hypot(x,z);
+   if(ax>=.42&&ax<.74){if(ax<.6&&rx<.22)return ax%.08<.04?C.cy:C.cy2;if(ax>=.6&&rx<.33)return rx<.09?C.in:rx<.15?C.or:rx<.24?C.pu:C.cy}
+   if(az>=.42&&az<.54&&rz<.31)return rz<.12?C.in:rz<.16?C.or:rz<.2?C.in:C.cy;
+   if(y>=.42&&y<.88){if(y<.56&&ry<.25)return C.cy;if(y>=.56&&y<.62&&ry<.42)return C.cy;if(y>=.62&&y<.78&&ry<.46)return Math.floor(Math.atan2(z,x)*4+99)&1?C.or:C.cr;if(y>=.78&&y<.82&&ry<.4)return C.pu}
+   if(y<=-.42&&y>-.8){if(y>-.62&&ry<.32)return ay%.1<.05?C.or:C.or2;if(y<=-.62&&ry<.2)return C.cy2}return 0};
+  const N=Math.ceil(.95/p);for(let i=-N;i<=N;i++)for(let j=-N;j<=N;j++)for(let k=-N;k<=N;k++){const x=i*p,y=j*p,z=k*p,c=solid(x,y,z);if(!c)continue;const up=!solid(x,y+p,z),dn=!solid(x,y-p,z);if(!(up||dn||!solid(x+p,y,z)||!solid(x-p,y,z)||!solid(x,y,z+p)||!solid(x,y,z-p)))continue;const sh=up?1.08:dn?.55:.86;L.push([x*S*.78,y*S*.78-.08,z*S*.78,p*S*.78*1.0,c.map(v=>Math.min(255,v*sh))])}
+  shuffleCut(L,n);while(L.length<n*.9){const t=rnd()*6.283,r=1.05+rnd()*rnd()*.5;L.push([Math.cos(t)*r*S,(rnd()-.5)*.06-.08,Math.sin(t)*r*S,.005+rnd()*.007,rnd()>.6?C.or:C.cy])}stars(L,n,a);out.push(pack(L,n))}
+ {const L=[],rows=Math.round(Math.sqrt(n/2.2)),cols=Math.floor(n/rows);for(let r=0;r<rows;r++){const z=1.1-8*Math.pow(r/rows,1.5),w=a*(F-z)/F*1.12;for(let c=0;c<cols;c++){const x=((c+.5)/cols*2-1)*w,u=r/rows,q=.5+.5*Math.sin(x*1.7+z*1.3);const col=q>.8?C.cr:q>.55?C.or:q>.35?C.or2:u<.3?C.pu:C.cy2;L.push([x,-.5,z,Math.min(.034,w*2/cols*.8),col])}}while(L.length<n)L.push([0,-2,-3,0,C.in]);out.push(pack(L,n))}
+ return out}
+let S,Dw,st=[],vaoS=[],vaoD=[],buf=[],N=0,cur=0,W=0,H=0,asp=1,dpr=1,seedB,hB=[],cB=[];
+const attr=(l,b,n,ty,norm,stride,off)=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,ty,norm,stride,off)};
+const mk=(d,u)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,u||gl.STATIC_DRAW);return b};
+function build(n,keep){st=shapes(n,asp);[...hB,...cB].forEach(b=>gl.deleteBuffer(b));hB=st.map(s=>mk(s.h));cB=st.map(s=>mk(s.c));
+ if(!keep||n!==N){buf.forEach(b=>gl.deleteBuffer(b));seedB&&gl.deleteBuffer(seedB);const i0=Math.round(prog01()*3),d=new Float32Array(n*6),sd=new Float32Array(n),h=st[i0].h;for(let i=0;i<n;i++){d[i*6]=h[i*4]*.9;d[i*6+1]=h[i*4+1]*.7-.1;d[i*6+2]=h[i*4+2]+(still?0:(rnd()-.5)*.8);sd[i]=.55*i/n+.45*rnd()}buf=[mk(d,gl.DYNAMIC_COPY),mk(d,gl.DYNAMIC_COPY)];seedB=mk(sd)}
+ N=n;st=st.map(()=>0);vaoS.flat().forEach(v=>gl.deleteVertexArray(v));
+ vaoS=[0,1].map(b=>[0,1,2].map(s=>{const v=gl.createVertexArray();gl.bindVertexArray(v);attr(0,buf[b],3,gl.FLOAT,false,24,0);attr(1,buf[b],3,gl.FLOAT,false,24,12);attr(2,hB[s],4,gl.FLOAT,false,0,0);attr(3,hB[s+1],4,gl.FLOAT,false,0,0);attr(4,cB[s],3,gl.UNSIGNED_BYTE,true,4,0);attr(5,cB[s+1],3,gl.UNSIGNED_BYTE,true,4,0);attr(6,seedB,1,gl.FLOAT,false,0,0);return v}));gl.bindVertexArray(null)}
+const prog01=()=>Math.max(0,Math.min(1,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight)));
+const ptr={x:0,y:0,vx:0,vy:0,on:0,px:innerWidth/2,py:innerHeight/2},tilt=[0,0],waves=new Float32Array(12).fill(-1);let wi=0;
+addEventListener('pointermove',e=>{const nx=(e.clientX/innerWidth*2-1)*asp,ny=1-e.clientY/H*2;if(ptr.on){ptr.vx+=(nx-ptr.x)*6;ptr.vy+=(ny-ptr.y)*6}Object.assign(ptr,{x:nx,y:ny,on:1,px:e.clientX,py:e.clientY})},{passive:true});
+document.documentElement.addEventListener('pointerleave',()=>ptr.on=0);
+addEventListener('pointerdown',e=>{if(still||e.target.closest('#hud'))return;if(mode=='old'){eng&&eng.g.triggerRipple(e.clientX,e.clientY);return}waves.set([(e.clientX/innerWidth*2-1)*asp,1-e.clientY/H*2,0],wi*3);wi=(wi+1)%4},{passive:true});
+let mode='gpu',eng=null,ms=0,fr=0,t0=performance.now(),last=t0,time=0,slow=0,picked=false,raf=0;
+function size(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=Math.max(200,innerHeight-$('hud').offsetHeight);cv.style.height=H+'px';cv.width=W*dpr;cv.height=H*dpr;const a=W/Math.max(1,H);if(Math.abs(a-asp)>.01||!N){asp=a;return true}}
+const secs=[...document.querySelectorAll('section')];function fade(){const p=prog01()*3;secs.forEach((x,i)=>x.style.opacity=mode=='old'?0:Math.max(0,1-Math.abs(p-i)*3.2))}addEventListener('scroll',fade,{passive:true});
+function frame(now){raf=requestAnimationFrame(frame);const dt=Math.min(.033,(now-last)/1000);last=now;if(mode!='gpu')return count(now);const a=performance.now();step(dt);draw();ms+=performance.now()-a;count(now)}
+function uni(o,m,s,mv){gl.useProgram(o.P);const u=o.u;gl.uniform1f(u.mixv,mv);gl.uniform1f(u.F,F);gl.uniform1f(u.time,time);gl.uniform1f(u.kA,s);gl.uniform1f(u.kB,s+1);return u}
+function where(){const p=prog01()*3,s=Math.min(2,Math.floor(p)),f=p-s,m=Math.max(0,Math.min(1,(f-.12)/.76));return[s,m]}
+function step(dt){if(!still)time+=dt;const[s,m]=where(),u=uni(S,0,s,m);tilt[0]+=((ptr.px/W-.5)-tilt[0])*Math.min(1,dt*4);tilt[1]+=((.5-ptr.py/H)-tilt[1])*Math.min(1,dt*4);
+ gl.uniform1f(u.dt,dt);gl.uniform2f(u.tilt,tilt[0],tilt[1]);gl.uniform4f(u.ptr,ptr.x,ptr.y,ptr.vx,ptr.vy);gl.uniform1f(u.ptrOn,still?0:ptr.on);gl.uniform3fv(u.waves,waves);for(let i=0;i<4;i++)if(waves[i*3+2]>=0){waves[i*3+2]+=dt;if(waves[i*3+2]>1.6)waves[i*3+2]=-1}
+ const q=Math.exp(-dt*10);ptr.vx*=q;ptr.vy*=q;
+ gl.bindBuffer(gl.ARRAY_BUFFER,null);gl.bindVertexArray(vaoS[cur][s]);gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,buf[1-cur]);gl.enable(gl.RASTERIZER_DISCARD);gl.beginTransformFeedback(gl.POINTS);gl.drawArrays(gl.POINTS,0,N);gl.endTransformFeedback();gl.disable(gl.RASTERIZER_DISCARD);gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,null);cur=1-cur}
+function draw(){const[s,m]=where();gl.viewport(0,0,cv.width,cv.height);gl.clearColor(.082,.094,.247,1);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const u=uni(Dw,0,s,m);gl.uniform1f(u.H,cv.height);gl.uniform1f(u.asp,asp);gl.bindVertexArray(vaoS[cur][s]);gl.drawArrays(gl.POINTS,0,N)}
+const fmt=n=>Math.round(n).toLocaleString('es-AR');
+function count(now){fr++;if(now-t0<700)return;const f=fr*1000/(now-t0),j=ms/fr,n=mode=='gpu'?N:eng?eng.n:0;$('stat').innerHTML=`<b>${fmt(n)}</b> píxeles, <b>${Math.round(f)}</b> fps, <b>${j.toFixed(1).replace('.',',')} ms</b> de JavaScript por cuadro`;
+ if(mode=='gpu'&&!picked&&f<35&&++slow>2&&N>30000){$('n-30').checked=true;build(30000);say('Bajé a 30 mil píxeles para mantener la fluidez en este equipo.');slow=0}fr=0;ms=0;t0=now}
+function startOld(){stopOld();old.hidden=false;const w=innerWidth,h=H||innerHeight,want=Math.min(60000,+document.querySelector('[name=n]:checked').value),gap=Math.sqrt(w*h/want);
+ const e=new PE.PixelEngine({canvas:old,width:w,height:h,clearColor:'#15183f',devicePixelRatio:1}),fs=Math.min(w*.27,h*.5);
+ const g=new PE.PixelGridEffect(e,w,h,{colors:['#5fe0e0','#2f97b5','#ff9452','#5a3f8a'],gap,expandEase:.08,breathSpeed:1,organicNoise:{enabled:true,falloff:'none',pattern:'waves',strength:.35,speed:.001},hoverEffects:{mode:'reactive',radius:170,strength:1,displace:14,interactionScope:'all'},breathing:{enabled:true},
+  textMasks:['PIXEL','ENGINE'].map(t=>({id:t,text:t,font:`700 ${fs*(t=='ENGINE'?.82:1)}px "Pixelify Sans",sans-serif`,strength:1.5})),maskTimeline:{enabled:true,autoplay:true,loop:true,steps:['PIXEL','ENGINE'].map(maskId=>({maskId,holdMs:1800,transition:{mode:'morph',durationMs:1200}}))}},{hover:true,ripple:true});
+ e.addEntity(g);for(const k of['update','render']){const f=e[k].bind(e);e[k]=(...x)=>{const a=performance.now();if(k=='update'){const m=e.getInput().getMouse();m.x=ptr.px;m.y=ptr.py;m.inside=!!ptr.on}f(...x);ms+=performance.now()-a}}e.start();eng={e,g,n:g.getDebugSnapshot().totalCells}}
+function stopOld(){eng&&eng.e.destroy();eng=null;old.hidden=true}
+$('mode').addEventListener('change',e=>{mode=e.target.value;fade();fr=ms=0;t0=performance.now();cv.hidden=mode=='old';if(mode=='old'){startOld();say('El motor original, sin modificar, con densidad de pantalla 1 y hasta 60 mil celdas. Funde una máscara con otra; no mueve los píxeles ni sigue el scroll.')}else{stopOld();say('')}});
+$('count').addEventListener('change',e=>{picked=true;fr=ms=0;t0=performance.now();build(+e.target.value);if(mode=='old')startOld();else say('')});
+let rz;const ro=new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{if(size())build(N||80000,true);if(mode=='old')startOld()},120)});
+async function boot(){if(!gl){say('Este navegador no tiene WebGL2; se muestra el motor original.');$('m-old').checked=true;mode='old';cv.hidden=true;startOld();raf=requestAnimationFrame(frame);return}
+ S=prog(SIM,NOP,['op','ov']);Dw=prog(VS,FS);try{await Promise.race([document.fonts.load('700 80px "Pixelify Sans"','PIXELENGINE'),new Promise(r=>setTimeout(r,1500))])}catch{}
+ size();fade();build(80000);ro.observe(document.documentElement);ro.observe($('hud'));last=t0=performance.now();raf=requestAnimationFrame(frame)}
+document.addEventListener('visibilitychange',()=>{last=t0=performance.now();fr=ms=0});
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(raf);say('Se perdió el contexto gráfico. Recargá la página.')});
+window.__t={shot(p,secs=2.5){cancelAnimationFrame(raf);time=0;tilt[0]=tilt[1]=0;Object.assign(ptr,{x:0,y:0,vx:0,vy:0,on:0,px:W/2,py:H/2});waves.fill(-1);N=0;cur=0;build(+document.querySelector('[name=n]:checked').value);return this.seek(p,secs)},seek(p,secs){cancelAnimationFrame(raf);scrollTo(0,p*(document.documentElement.scrollHeight-innerHeight));fade();for(let i=0;i<secs*40;i++)step(.025);draw();gl.finish();return gl.getError()},cost(){const a=[];for(let i=0;i<60;i++){const t=performance.now();step(.016);draw();a.push(performance.now()-t);gl.finish()}return a.sort((x,y)=>x-y)[30]}};
+boot()
+}</script></body></html>

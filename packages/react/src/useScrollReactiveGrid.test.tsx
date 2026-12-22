@@ -2,7 +2,7 @@ import React, { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRoot, Root } from "react-dom/client";
 import { act } from "react";
-import type { PixelGridEffect } from "@pixel-engine/effects";
+import type { PixelGridEffect } from "@kinepix/effects";
 import { useScrollReactiveGrid } from "./useScrollReactiveGrid";
 
 function createHost(): { container: HTMLDivElement; root: Root } {

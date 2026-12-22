@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { PixelEngine } from "./PixelEngine";
+import { Engine } from "./Engine";
 import { IRenderer } from "../renderers/IRenderer";
 
 function makeMockRenderer(): IRenderer {
@@ -11,17 +11,18 @@ function makeMockRenderer(): IRenderer {
       ({
         save: () => {},
         restore: () => {},
-        setTransform: () => {}
+        setTransform: () => {},
+        transform: () => {}
       } as unknown as CanvasRenderingContext2D)
   };
 }
 
-describe("PixelEngine clearColor", () => {
+describe("Engine clearColor", () => {
   it("supports runtime clear color changes including transparent mode", () => {
     const canvas = document.createElement("canvas");
     const renderer = makeMockRenderer();
 
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 300,
       height: 200,

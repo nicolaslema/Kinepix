@@ -1,4 +1,4 @@
-import { IRenderer } from "@pixel-engine/core";
+import { IRenderer } from "@kinepix/core";
 import { PixelCellBuffer } from "./cell-buffer";
 
 export interface PixelRenderViewport {
@@ -60,12 +60,12 @@ export function renderPixelCells(
       currentOpacity = opacity;
       ctx.globalAlpha = currentOpacity;
     }
-    const drawSize = size | 0;
+    const drawSize = size;
     if (drawSize <= 0) continue;
 
     ctx.fillRect(
-      drawX | 0,
-      drawY | 0,
+      drawX,
+      drawY,
       drawSize,
       drawSize
     );

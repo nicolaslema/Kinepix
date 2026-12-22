@@ -2,6 +2,29 @@
 
 This guide covers migration to the formal v1 stable baseline and the new package split.
 
+## Update: Unreleased — renamed to Kinepix (2026-12-22)
+
+| Before | Now |
+|---|---|
+| `pixel-engine` | `kinepix` |
+| `@pixel-engine/core`, `/effects`, `/react` | `@kinepix/core`, `/effects`, `/react` |
+| `PixelEngine` | `Engine` |
+| `PixelEngineOptions`, `PixelEngineLoopOptions`, `PixelEngineRendererFactory` | `EngineOptions`, `EngineLoopOptions`, `EngineRendererFactory` |
+| `usePixelEngine` | `useEngine` |
+| `UsePixelEngineOptions`, `UsePixelEngineResult` | `UseEngineOptions`, `UseEngineResult` |
+| `data-pixel-engine-debug-hud` | `data-kinepix-debug-hud` |
+
+`PixelGridEffect`, `PixelGridCanvas`, `PixelCanvas`, `PixelCard`, `PixelSurface` and `usePixelGridEffect` keep their names. There are no aliases: the old packages were never published. Older entries in this guide keep the old names.
+
+## Update: Unreleased — `expandEase` no longer depends on `quality` (2026-12-22)
+
+- `expandEase` is now defined per 1/60 s. `quality="medium"` looks the same, `low` reaches its target faster and `high` slower, all in the same time. If you tuned `expandEase` for `low` or `high`, check it again.
+
+## Update: Unreleased — loop pauses offscreen, and catch-up updates are capped (2026-12-22)
+
+- React hooks and components stop the loop while the canvas is outside the viewport. Pass `pauseOffscreen={false}` if your simulation must keep running unseen.
+- The default `maxUpdatesPerFrame` is now 3 for every quality profile (was 120/240/360), and time that does not fit is dropped. On devices that cannot keep up, animations run slower instead of stalling. Set `loop.maxUpdatesPerFrame` to change the cap.
+
 ## Update: Unreleased — `useDebugHudOverlay` now returns a portal node instead of `void` (2026-07-30)
 
 - `useDebugHudOverlay(params)` (`@pixel-engine/react`) previously returned `void` and mounted the debug HUD `<div>` itself via `document.body.appendChild(...)`. It now returns `ReactNode | null` — a React portal (`createPortal(..., document.body)`) — and does **not** append anything to the DOM on its own. The caller is responsible for rendering the returned value somewhere in its own JSX tree.

@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { execSync } from "node:child_process";
 
 const repoRoot = resolve(process.cwd());
-const smokeRoot = mkdtempSync(join(tmpdir(), "pixel-engine-smoke-"));
+const smokeRoot = mkdtempSync(join(tmpdir(), "kinepix-smoke-"));
 const packsDir = join(smokeRoot, "packs");
 const appDir = join(smokeRoot, "consumer-app");
 
@@ -29,20 +29,22 @@ function findPack(prefix) {
 
 try {
   run(`npm pack --pack-destination "${packsDir}"`);
-  run(`npm pack --pack-destination "${packsDir}" -w @pixel-engine/core`);
-  run(`npm pack --pack-destination "${packsDir}" -w @pixel-engine/effects`);
-  run(`npm pack --pack-destination "${packsDir}" -w @pixel-engine/react`);
+  run(`npm pack --pack-destination "${packsDir}" -w @kinepix/core`);
+  run(`npm pack --pack-destination "${packsDir}" -w @kinepix/effects`);
+  run(`npm pack --pack-destination "${packsDir}" -w @kinepix/gpu`);
+  run(`npm pack --pack-destination "${packsDir}" -w @kinepix/react`);
 
-  const aggregateTgz = findPack("pixel-engine-");
-  const coreTgz = findPack("pixel-engine-core-");
-  const effectsTgz = findPack("pixel-engine-effects-");
-  const reactTgz = findPack("pixel-engine-react-");
+  const aggregateTgz = findPack("kinepix-");
+  const coreTgz = findPack("kinepix-core-");
+  const effectsTgz = findPack("kinepix-effects-");
+  const gpuTgz = findPack("kinepix-gpu-");
+  const reactTgz = findPack("kinepix-react-");
 
   writeFileSync(
     join(appDir, "package.json"),
     JSON.stringify(
       {
-        name: "pixel-engine-smoke-consumer",
+        name: "kinepix-smoke-consumer",
         private: true,
         type: "module"
       },
@@ -55,24 +57,30 @@ try {
     join(appDir, "smoke.mjs"),
     [
       'import { createRequire } from "node:module";',
-      'import { PixelEngine as CoreEngine } from "@pixel-engine/core";',
-      'import { PixelGridEffect as EffectsGrid } from "@pixel-engine/effects";',
-      'import { PixelGridCanvas, PixelCanvas, PixelCard, usePixelGridEffect } from "@pixel-engine/react";',
-      'import { PixelEngine as AggregateEngine, PixelGridEffect as AggregateGrid } from "pixel-engine";',
+      'import { Engine as CoreEngine } from "@kinepix/core";',
+      'import { PixelGridEffect as EffectsGrid } from "@kinepix/effects";',
+      'import { PixelGridCanvas, PixelCanvas, PixelCard, usePixelGridEffect } from "@kinepix/react";',
+      'import { createPixelField } from "@kinepix/gpu";',
+      'import { PixelField, useScrollProgress } from "@kinepix/gpu/react";',
+      'import { Engine as AggregateEngine, PixelGridEffect as AggregateGrid } from "kinepix";',
       "",
       "const require = createRequire(import.meta.url);",
-      'const cjsCore = require("@pixel-engine/core");',
-      'const cjsEffects = require("@pixel-engine/effects");',
-      'const cjsAggregate = require("pixel-engine");',
+      'const cjsCore = require("@kinepix/core");',
+      'const cjsEffects = require("@kinepix/effects");',
+      'const cjsAggregate = require("kinepix");',
       "",
+      "if (typeof createPixelField !== 'function') throw new Error('Missing createPixelField export');",
+      "if (PixelField == null || typeof useScrollProgress !== 'function') throw new Error('Missing @kinepix/gpu/react exports');",
+      "if (typeof require('@kinepix/gpu').createPixelField !== 'function') throw new Error('Missing CJS createPixelField export');",
+      "if (require('@kinepix/gpu/react').PixelField == null) throw new Error('Missing CJS @kinepix/gpu/react exports');",
       "if (typeof CoreEngine !== 'function') throw new Error('Missing CoreEngine export');",
       "if (typeof EffectsGrid !== 'function') throw new Error('Missing EffectsGrid export');",
       "if (typeof AggregateEngine !== 'function') throw new Error('Missing aggregate CoreEngine export');",
       "if (typeof AggregateGrid !== 'function') throw new Error('Missing aggregate EffectsGrid export');",
-      "if (AggregateEngine !== CoreEngine) throw new Error('ESM boundary mismatch: pixel-engine PixelEngine differs from @pixel-engine/core');",
-      "if (AggregateGrid !== EffectsGrid) throw new Error('ESM boundary mismatch: pixel-engine PixelGridEffect differs from @pixel-engine/effects');",
-      "if (cjsAggregate.PixelEngine !== cjsCore.PixelEngine) throw new Error('CJS boundary mismatch: pixel-engine PixelEngine differs from @pixel-engine/core');",
-      "if (cjsAggregate.PixelGridEffect !== cjsEffects.PixelGridEffect) throw new Error('CJS boundary mismatch: pixel-engine PixelGridEffect differs from @pixel-engine/effects');",
+      "if (AggregateEngine !== CoreEngine) throw new Error('ESM boundary mismatch: kinepix Engine differs from @kinepix/core');",
+      "if (AggregateGrid !== EffectsGrid) throw new Error('ESM boundary mismatch: kinepix PixelGridEffect differs from @kinepix/effects');",
+      "if (cjsAggregate.Engine !== cjsCore.Engine) throw new Error('CJS boundary mismatch: kinepix Engine differs from @kinepix/core');",
+      "if (cjsAggregate.PixelGridEffect !== cjsEffects.PixelGridEffect) throw new Error('CJS boundary mismatch: kinepix PixelGridEffect differs from @kinepix/effects');",
       // forwardRef-wrapped components (item 5.15) are objects (`$$typeof: Symbol(react.forward_ref)`),
       // not functions -- check for a rendered element type instead of `typeof === 'function'`.
       "if (PixelGridCanvas == null) throw new Error('Missing React PixelGridCanvas export');",
@@ -89,6 +97,7 @@ try {
       "react react-dom",
       `"${coreTgz}"`,
       `"${effectsTgz}"`,
+      `"${gpuTgz}"`,
       `"${reactTgz}"`,
       `"${aggregateTgz}"`
     ].join(" "),

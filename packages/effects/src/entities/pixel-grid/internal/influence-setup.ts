@@ -1,4 +1,4 @@
-import { type EnginePointerSource } from "@pixel-engine/core";
+import { type EnginePointerSource } from "@kinepix/core";
 import { HoverInfluence } from "../../../influences/HoverInfluence";
 import { InfluenceManager } from "../../../influences/InfluenceManager";
 import { OrganicNoiseInfluence } from "../../../influences/OrganicNoiseInfluence";
@@ -16,7 +16,9 @@ interface SetupBaseInfluencesParams {
   influenceManager: InfluenceManager;
 }
 
-export function setupBaseInfluences(params: SetupBaseInfluencesParams): void {
+/** Returns the noise influences so the caller can recenter them when the grid is resized. */
+export function setupBaseInfluences(params: SetupBaseInfluencesParams): OrganicNoiseInfluence[] {
+  const organicInfluences: OrganicNoiseInfluence[] = [];
   const hoverMode = params.hoverEffects.mode;
 
   if (params.options.hover && hoverMode === "classic") {
@@ -31,7 +33,7 @@ export function setupBaseInfluences(params: SetupBaseInfluencesParams): void {
   }
 
   if (params.options.organic || params.organicNoise.enabled) {
-    params.influenceManager.add(
+    organicInfluences.push(
       new OrganicNoiseInfluence(
         params.width * 0.5,
         params.height * 0.5,
@@ -50,7 +52,7 @@ export function setupBaseInfluences(params: SetupBaseInfluencesParams): void {
 
   for (const layer of params.organicNoiseLayers) {
     if (!layer.enabled) continue;
-    params.influenceManager.add(
+    organicInfluences.push(
       new OrganicNoiseInfluence(
         params.width * 0.5,
         params.height * 0.5,
@@ -66,4 +68,7 @@ export function setupBaseInfluences(params: SetupBaseInfluencesParams): void {
       )
     );
   }
+
+  for (const influence of organicInfluences) params.influenceManager.add(influence);
+  return organicInfluences;
 }

@@ -1,19 +1,19 @@
 {
-  "name": "@pixel-engine/react",
+  "name": "@kinepix/react",
   "version": "1.0.0",
-  "description": "React integration layer for Pixel Engine.",
+  "description": "React integration layer for Kinepix.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nicolaslema/pixel-engine.git",
+    "url": "git+https://github.com/nicolaslema/Kinepix.git",
     "directory": "packages/react"
   },
   "bugs": {
-    "url": "https://github.com/nicolaslema/pixel-engine/issues"
+    "url": "https://github.com/nicolaslema/Kinepix/issues"
   },
-  "homepage": "https://github.com/nicolaslema/pixel-engine/tree/main/packages/react",
+  "homepage": "https://github.com/nicolaslema/Kinepix/tree/main/packages/react",
   "keywords": [
-    "pixel-engine",
+    "kinepix",
     "react",
     "canvas",
     "effects",
@@ -37,8 +37,8 @@
     "dist"
   ],
   "dependencies": {
-    "@pixel-engine/core": "^1.0.0",
-    "@pixel-engine/effects": "^1.0.0"
+    "@kinepix/core": "^1.0.0",
+    "@kinepix/effects": "^1.0.0"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",

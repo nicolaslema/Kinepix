@@ -10,6 +10,7 @@ Use this checklist for every public release.
   - [ ] root `package.json`
   - [ ] `packages/core/package.json`
   - [ ] `packages/effects/package.json`
+  - [ ] `packages/gpu/package.json`
   - [ ] `packages/react/package.json`
 
 ## 2. Release Docs
@@ -30,19 +31,23 @@ Use this checklist for every public release.
   - [ ] pack dry-run
   - [ ] generated tarballs verification (`release:pack:verify`)
   - [ ] consumer smoke install/import (`smoke:consumer`)
+- [ ] Run the GPU checks in Chrome: `npm run parity -- --interaccion`, `npm run test:gpu` and `npm run smoke:next`.
+- [ ] `@kinepix/gpu` tried on real devices: integrated GPU, Android, iPhone, Firefox and Safari.
 
 ## 4. Publish Order
 
-- [ ] `npm publish -w @pixel-engine/core --access public`
-- [ ] `npm publish -w @pixel-engine/effects --access public`
-- [ ] `npm publish -w @pixel-engine/react --access public`
+- [ ] `npm publish -w @kinepix/core --access public`
+- [ ] `npm publish -w @kinepix/effects --access public`
+- [ ] `npm publish -w @kinepix/gpu --access public`
+- [ ] `npm publish -w @kinepix/react --access public`
 - [ ] `npm publish --access public`
 
 Pre-release channel (`next`):
 
-- [ ] `npm publish -w @pixel-engine/core --tag next --access public`
-- [ ] `npm publish -w @pixel-engine/effects --tag next --access public`
-- [ ] `npm publish -w @pixel-engine/react --tag next --access public`
+- [ ] `npm publish -w @kinepix/core --tag next --access public`
+- [ ] `npm publish -w @kinepix/effects --tag next --access public`
+- [ ] `npm publish -w @kinepix/gpu --tag next --access public`
+- [ ] `npm publish -w @kinepix/react --tag next --access public`
 - [ ] `npm publish --tag next --access public`
 
 ## 5. Post-release

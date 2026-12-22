@@ -20,7 +20,7 @@ npm run bench:pixelgrid:all
 
 What benchmark runner does:
 - builds aggregate + split packages
-- packs and installs local `@pixel-engine/core` + `@pixel-engine/effects` tarballs in a temporary benchmark app
+- packs and installs local `@kinepix/core` + `@kinepix/effects` tarballs in a temporary benchmark app
 - runs synthetic PixelGrid scenarios from installed packages
 - reports:
   - update/render time means
@@ -53,10 +53,37 @@ What benchmark runner does:
 - Use `p95 frame ms` to detect spikes/jitter.
 - Use `mean update ms` to track simulation cost and `mean render ms` for draw cost.
 
+Render numbers in the `pixelgrid` and `transition` suites:
+- Those suites run in Node against a fake canvas whose `fillRect() {}` is empty. Their `render ms` only covers the JavaScript loop, **not drawing**.
+- Do not use them to compare update against render. With a real canvas, drawing costs more than updating (see the Chrome suite below).
+
 Notes:
 - This is a comparative baseline, not an absolute cross-machine performance score.
 - CPU scheduling and garbage collection can move single-run results noticeably.
 - Prefer at least 5 runs for release-level comparisons.
+
+## Chrome suite (real drawing)
+
+```bash
+npm run bench:chrome
+```
+
+Runs a full hero scene (noise, hover, breathing and a blurred text mask) at 1920x1080 in the installed Chrome, with pixel densities 1 and 2. Set `CHROME_PATH` if Chrome is not found, and `CI=1` in CI. `--shots=<dir>` also saves a screenshot per scenario.
+
+The canvas is rasterized on the CPU so that drawing can be timed and compared between runs. These are not GPU frame times, and they must not be reported as fps.
+
+Snapshot (2026-12-22, one Windows 11 machine). Chrome 159.0.8154.113, 1920x1080, 40 frames per scenario, CPU raster (median ms):
+
+| gap | dpr | cells | update | draw | draw p95 | draw / update | resize |
+|---|---|---|---|---|---|---|---|
+| 8 | 1 | 32400 | 7.5 | 15.7 | 16.6 | 2.09 | 5.0 |
+| 6 | 1 | 57600 | 14.8 | 26.1 | 28.2 | 1.76 | 8.5 |
+| 4 | 1 | 129600 | 34.6 | 50.2 | 53.7 | 1.45 | 15.1 |
+| 8 | 2 | 32400 | 7.2 | 19.2 | 20.2 | 2.67 | 4.8 |
+| 6 | 2 | 57600 | 14.4 | 30.8 | 33.3 | 2.14 | 7.5 |
+| 4 | 2 | 129600 | 35.3 | 60.5 | 62.7 | 1.71 | 15.2 |
+
+In this scene drawing costs more than updating in all six scenarios. `resize` is a single sample.
 
 ## Latest snapshot (2026-02-24)
 
@@ -151,7 +178,7 @@ npm run bench:transition:dissolve
 
 What transition benchmark runner does:
 - builds aggregate + split packages
-- packs and installs local `@pixel-engine/core` + `@pixel-engine/effects` tarballs in a temporary benchmark app
+- packs and installs local `@kinepix/core` + `@kinepix/effects` tarballs in a temporary benchmark app
 - runs timeline transition scenarios with `maskTimeline` autoplay:
   - `text-image` (legacy 2-step)
   - `multi-mask` (native 4-step with id refs)

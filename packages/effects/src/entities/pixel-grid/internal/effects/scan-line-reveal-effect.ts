@@ -10,14 +10,19 @@ export class ScanLineRevealEffect implements PixelGridPostEffect {
   readonly order = 12;
 
   private position: number;
-  private readonly minCoord: number;
-  private readonly maxCoord: number;
+  private minCoord = 0;
+  private maxCoord = 0;
 
   constructor(
     private readonly options: ResolvedScanLineRevealEffectOptions,
     buffer: PixelCellBuffer
   ) {
-    const coords = options.direction === "horizontal" ? buffer.x : buffer.y;
+    this.resize(buffer);
+    this.position = this.minCoord - options.bandWidth;
+  }
+
+  resize(buffer: PixelCellBuffer): void {
+    const coords = this.options.direction === "horizontal" ? buffer.x : buffer.y;
     let min = Infinity;
     let max = -Infinity;
     for (let i = 0; i < buffer.count; i++) {
@@ -26,7 +31,6 @@ export class ScanLineRevealEffect implements PixelGridPostEffect {
     }
     this.minCoord = Number.isFinite(min) ? min : 0;
     this.maxCoord = Number.isFinite(max) ? max : 0;
-    this.position = this.minCoord - options.bandWidth;
   }
 
   update(delta: number): void {

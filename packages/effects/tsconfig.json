@@ -4,7 +4,7 @@
     "outDir": "dist",
     "baseUrl": ".",
     "paths": {
-      "@pixel-engine/core": ["../core/src/index.ts"]
+      "@kinepix/core": ["../core/src/index.ts"]
     }
   },
   "include": ["src"]

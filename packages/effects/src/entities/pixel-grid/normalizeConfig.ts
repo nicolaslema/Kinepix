@@ -41,7 +41,7 @@ export function resolvePixelGridConfig(
   const rippleEffects = config.rippleEffects;
 
   // Required scalars have no fallback at the type level; this is the safety net for
-  // consumers constructing PixelGridEffect directly (bypassing @pixel-engine/react's
+  // consumers constructing PixelGridEffect directly (bypassing @kinepix/react's
   // own preset-aware validation), so an invalid value never reaches createCellBuffer's math.
   const hasValidColors = Array.isArray(config.colors) && config.colors.length > 0;
   if (!hasValidColors) {

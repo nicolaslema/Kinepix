@@ -2,7 +2,7 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createRoot, Root } from "react-dom/client";
 import { act } from "react";
-import { usePixelEngine } from "./usePixelEngine";
+import { useEngine } from "./useEngine";
 
 function createHost(): { container: HTMLDivElement; root: Root } {
   const container = document.createElement("div");
@@ -16,7 +16,7 @@ function cleanupHost(container: HTMLDivElement, root: Root): void {
   container.remove();
 }
 
-describe("usePixelEngine", () => {
+describe("useEngine", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -35,7 +35,7 @@ describe("usePixelEngine", () => {
     })) as unknown as ReturnType<typeof vi.fn>;
 
     function TestComponent() {
-      const { canvasRef } = usePixelEngine({
+      const { canvasRef } = useEngine({
         width: 320,
         height: 180,
         createEngine: createEngine as never,
@@ -68,7 +68,7 @@ describe("usePixelEngine", () => {
     })) as unknown as ReturnType<typeof vi.fn>;
 
     function TestComponent() {
-      const { canvasRef } = usePixelEngine({
+      const { canvasRef } = useEngine({
         width: 640,
         height: 360,
         autoStart: false,
@@ -100,7 +100,7 @@ describe("usePixelEngine", () => {
     })) as unknown as ReturnType<typeof vi.fn>;
 
     function TestComponent() {
-      const { canvasRef } = usePixelEngine({
+      const { canvasRef } = useEngine({
         width: 300,
         height: 200,
         createEngine: createEngine as never,
@@ -161,7 +161,7 @@ describe("usePixelEngine", () => {
     });
 
     function TestComponent() {
-      const { isReady, canvasRef } = usePixelEngine({
+      const { isReady, canvasRef } = useEngine({
         width: 320,
         height: 180,
         createEngine: createEngine as never,
@@ -199,7 +199,7 @@ describe("usePixelEngine", () => {
     })) as unknown as ReturnType<typeof vi.fn>;
 
     function TestComponent() {
-      const { canvasRef } = usePixelEngine({
+      const { canvasRef } = useEngine({
         width: 300,
         height: 180,
         quality: "high",
@@ -243,7 +243,7 @@ describe("usePixelEngine", () => {
     const onDestroy = vi.fn();
 
     function TestComponent() {
-      const { canvasRef, isReady } = usePixelEngine({
+      const { canvasRef, isReady } = useEngine({
         width: 300,
         height: 180,
         createEngine: createEngine as never,
@@ -282,7 +282,7 @@ describe("usePixelEngine", () => {
     // ref/state from the previous mount blocking a new engine from being created.
     const createEngine2 = vi.fn(makeEngine) as unknown as ReturnType<typeof vi.fn>;
     function TestComponent2() {
-      const { canvasRef, isReady } = usePixelEngine({
+      const { canvasRef, isReady } = useEngine({
         width: 300,
         height: 180,
         createEngine: createEngine2 as never

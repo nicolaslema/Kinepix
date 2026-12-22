@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { PixelEngine } from "./PixelEngine";
+import { Engine } from "./Engine";
 import { IRenderer } from "../renderers/IRenderer";
 import { Entity } from "../scene/Entity";
 
@@ -12,7 +12,8 @@ function makeMockRenderer(): IRenderer {
       ({
         save: () => {},
         restore: () => {},
-        setTransform: () => {}
+        setTransform: () => {},
+        transform: () => {}
       } as unknown as CanvasRenderingContext2D)
   };
 }
@@ -23,11 +24,11 @@ class LifecycleEntity extends Entity {
   onDestroy = vi.fn();
 }
 
-describe("PixelEngine entity lifecycle", () => {
+describe("Engine entity lifecycle", () => {
   it("invokes entity lifecycle hooks on add/remove and engine destroy", () => {
     const canvas = document.createElement("canvas");
     const renderer = makeMockRenderer();
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 200,
       height: 120,

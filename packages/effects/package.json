@@ -1,19 +1,19 @@
 {
-  "name": "@pixel-engine/effects",
+  "name": "@kinepix/effects",
   "version": "1.0.0",
-  "description": "Effects package for Pixel Engine (PixelGrid and influences).",
+  "description": "Effects package for Kinepix (PixelGrid and influences).",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nicolaslema/pixel-engine.git",
+    "url": "git+https://github.com/nicolaslema/Kinepix.git",
     "directory": "packages/effects"
   },
   "bugs": {
-    "url": "https://github.com/nicolaslema/pixel-engine/issues"
+    "url": "https://github.com/nicolaslema/Kinepix/issues"
   },
-  "homepage": "https://github.com/nicolaslema/pixel-engine/tree/main/packages/effects",
+  "homepage": "https://github.com/nicolaslema/Kinepix/tree/main/packages/effects",
   "keywords": [
-    "pixel-engine",
+    "kinepix",
     "canvas",
     "effects",
     "pixel-grid",
@@ -37,7 +37,7 @@
     "dist"
   ],
   "dependencies": {
-    "@pixel-engine/core": "^1.0.0"
+    "@kinepix/core": "^1.0.0"
   },
   "publishConfig": {
     "access": "public"

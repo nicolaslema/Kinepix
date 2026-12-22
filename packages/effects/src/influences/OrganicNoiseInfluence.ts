@@ -1,4 +1,4 @@
-import { type EnginePointerSource } from "@pixel-engine/core";
+import { type EnginePointerSource } from "@kinepix/core";
 import { Influence, BlendMode } from "./Influence";
 import {
   cellularNoise2D,
@@ -39,6 +39,11 @@ export class OrganicNoiseInfluence implements Influence {
     private seed: number = DEFAULT_NOISE_SEED,
     private engine?: EnginePointerSource
   ) {}
+
+  setCenter(x: number, y: number): void {
+    this.centerX = x;
+    this.centerY = y;
+  }
 
   update(delta: number): void {
     this.time += delta * this.speed;

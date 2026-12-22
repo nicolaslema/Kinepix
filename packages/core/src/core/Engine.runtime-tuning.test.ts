@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { PixelEngine } from "./PixelEngine";
+import { Engine } from "./Engine";
 import { IRenderer } from "../renderers/IRenderer";
 
 function makeMockRenderer(): IRenderer {
@@ -11,16 +11,17 @@ function makeMockRenderer(): IRenderer {
       ({
         save: () => {},
         restore: () => {},
-        setTransform: () => {}
+        setTransform: () => {},
+        transform: () => {}
       } as unknown as CanvasRenderingContext2D)
   };
 }
 
-describe("PixelEngine runtime tuning", () => {
+describe("Engine runtime tuning", () => {
   it("applies loop defaults based on quality profile", () => {
     const canvas = document.createElement("canvas");
     const renderer = makeMockRenderer();
-    const low = new PixelEngine({
+    const low = new Engine({
       canvas,
       width: 300,
       height: 200,
@@ -32,7 +33,7 @@ describe("PixelEngine runtime tuning", () => {
     expect(low.getLoopTuning()).toEqual({
       fixedTimeStep: 1000 / 45,
       maxDelta: 200,
-      maxUpdatesPerFrame: 120
+      maxUpdatesPerFrame: 3
     });
 
     low.destroy();
@@ -41,7 +42,7 @@ describe("PixelEngine runtime tuning", () => {
   it("allows explicit loop tuning overrides", () => {
     const canvas = document.createElement("canvas");
     const renderer = makeMockRenderer();
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 320,
       height: 180,

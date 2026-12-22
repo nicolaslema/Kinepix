@@ -1,5 +1,5 @@
 {
-  "name": "pixel-engine",
+  "name": "kinepix",
   "version": "1.0.0",
   "description": "A high-performance typed-array based pixel simulation engine.",
   "author": "nicolaslema",
@@ -7,12 +7,12 @@
   "private": false,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nicolaslema/pixel-engine.git"
+    "url": "git+https://github.com/nicolaslema/Kinepix.git"
   },
   "bugs": {
-    "url": "https://github.com/nicolaslema/pixel-engine/issues"
+    "url": "https://github.com/nicolaslema/Kinepix/issues"
   },
-  "homepage": "https://github.com/nicolaslema/pixel-engine#readme",
+  "homepage": "https://github.com/nicolaslema/Kinepix#readme",
   "keywords": [
     "pixel",
     "canvas",
@@ -38,8 +38,8 @@
     }
   },
   "dependencies": {
-    "@pixel-engine/core": "^1.0.0",
-    "@pixel-engine/effects": "^1.0.0"
+    "@kinepix/core": "^1.0.0",
+    "@kinepix/effects": "^1.0.0"
   },
   "sideEffects": false,
   "files": [
@@ -49,16 +49,22 @@
     "dev": "vite",
     "dev:react": "vite --open /react.html",
     "build": "tsup",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint \"src/**/*.ts\" \"packages/*/src/**/*.{ts,tsx}\" \"playground/**/*.{ts,tsx}\" \"scripts/**/*.{mjs,cjs}\"",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p examples/tsconfig.json",
+    "lint": "eslint \"src/**/*.ts\" \"packages/*/src/**/*.{ts,tsx}\" \"playground/**/*.{ts,tsx}\" \"examples/**/*.{ts,tsx}\" \"scripts/**/*.{mjs,cjs}\"",
     "format": "prettier --write \"src/**/*.ts\" \"packages/*/src/**/*.{ts,tsx}\" \"playground/**/*.{ts,tsx}\" \"scripts/**/*.{mjs,cjs}\"",
-    "build:packages": "npm run build -w @pixel-engine/core && npm run build -w @pixel-engine/effects && npm run build -w @pixel-engine/react",
+    "build:packages": "npm run build -w @kinepix/core && npm run build -w @kinepix/effects && npm run build -w @kinepix/gpu && npm run build -w @kinepix/react",
     "build:all": "npm run build:packages && npm run build",
     "bench:pixelgrid": "npm run build:all && node scripts/bench/pixelgrid-bench.cjs --suite=all --runs=3",
     "bench:pixelgrid:classic": "npm run build:all && node scripts/bench/pixelgrid-bench.cjs --suite=classic --runs=5",
     "bench:pixelgrid:stress": "npm run build:all && node scripts/bench/pixelgrid-bench.cjs --suite=stress --runs=5",
     "bench:pixelgrid:all": "npm run build:all && node scripts/bench/pixelgrid-bench.cjs --suite=all --runs=5",
     "bench:pixelgrid:ripplestorm": "npm run build:all && node scripts/bench/pixelgrid-bench.cjs --suite=rippleStorm --runs=5",
+    "dev:gpu": "npm run build -w @kinepix/gpu && vite examples/prototype",
+    "dev:gpu:react": "npm run build -w @kinepix/gpu && vite examples/react",
+    "smoke:next": "npm run build -w @kinepix/gpu && node scripts/smoke-next.mjs",
+    "test:gpu": "npm run build -w @kinepix/gpu && node scripts/gpu-browser-test.mjs",
+    "parity": "npm run build -w @kinepix/gpu && vite build examples/prototype --base=./ --outDir=dist && node scripts/parity.mjs reference/prototype examples/prototype/dist",
+    "bench:chrome": "npm run build:packages && node scripts/bench/pixelgrid-chrome-bench.mjs",
     "bench:transition": "npm run build:all && node scripts/bench/pixelgrid-transition-bench.cjs --mode=all --scenario=all --runs=3",
     "bench:transition:all": "npm run build:all && node scripts/bench/pixelgrid-transition-bench.cjs --mode=all --scenario=all --runs=5",
     "bench:transition:legacy": "npm run build:all && node scripts/bench/pixelgrid-transition-bench.cjs --mode=all --scenario=text-image --runs=5",
@@ -68,12 +74,13 @@
     "bench:transition:dissolve": "npm run build:all && node scripts/bench/pixelgrid-transition-bench.cjs --mode=dissolve --scenario=all --runs=5",
     "verify": "npm run lint && npm run test && npm run build:all && npm run typecheck",
     "check:use-client": "node scripts/check-use-client-directive.mjs",
+    "check:size": "node scripts/check-gpu-size.mjs",
     "release:docs:prepare": "node scripts/release/prepare-release-docs.mjs",
     "release:docs:check": "node scripts/release/check-release-docs.mjs",
     "release:pack:verify": "node scripts/release/verify-packages.mjs",
-    "pack:dry": "npm pack --dry-run && npm pack --dry-run -w @pixel-engine/core && npm pack --dry-run -w @pixel-engine/effects && npm pack --dry-run -w @pixel-engine/react",
+    "pack:dry": "npm pack --dry-run && npm pack --dry-run -w @kinepix/core && npm pack --dry-run -w @kinepix/effects && npm pack --dry-run -w @kinepix/gpu && npm pack --dry-run -w @kinepix/react",
     "smoke:consumer": "node scripts/smoke-consumer.mjs",
-    "release:check": "npm run verify && npm run check:use-client && npm run release:docs:check && npm run pack:dry && npm run release:pack:verify && npm run smoke:consumer",
+    "release:check": "npm run verify && npm run check:use-client && npm run check:size && npm run release:docs:check && npm run pack:dry && npm run release:pack:verify && npm run smoke:consumer",
     "build:playground": "vite build",
     "preview": "vite preview",
     "test": "vitest",
@@ -84,6 +91,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@fontsource/pixelify-sans": "5.3.1",
     "@types/node": "^20.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
@@ -93,6 +101,8 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.8.0",
     "jsdom": "^28.1.0",
+    "playwright-core": "1.66.1",
+    "pngjs": "7.0.0",
     "prettier": "3.9.6",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

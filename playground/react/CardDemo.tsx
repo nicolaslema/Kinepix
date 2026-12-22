@@ -1,6 +1,6 @@
 import { CSSProperties, useRef, useState } from "react";
-import { PixelCard, PixelCardHandle } from "@pixel-engine/react";
-import type { PixelGridEffect, HoverMode } from "@pixel-engine/effects";
+import { PixelCard, PixelCardHandle } from "@kinepix/react";
+import type { PixelGridEffect, HoverMode } from "@kinepix/effects";
 import { Button, FileControl, Section, SelectControl, ToggleControl, panelStyle } from "./controls";
 
 const HOVER_MODES: HoverMode[] = ["classic", "reactive"];

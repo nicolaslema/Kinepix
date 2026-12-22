@@ -1,5 +1,5 @@
 import type * as React from "react";
-import type { PixelEngine, PixelEngineOptions, QualityLevel } from "@pixel-engine/core";
+import type { Engine, EngineOptions, QualityLevel } from "@kinepix/core";
 import type {
   PixelGridConfig,
   PixelGridEffect,
@@ -8,7 +8,7 @@ import type {
   PixelGridTextMaskConfig,
   PixelGridMaskErrorEvent,
   InitialMask
-} from "@pixel-engine/effects";
+} from "@kinepix/effects";
 
 /** Only relevant when `fitMode="client"`: how the canvas tracks its container's size. `"observer"` (default) uses a `ResizeObserver`; `"window"` listens to the window `resize` event; `"none"` measures once and never re-syncs. */
 export type ResizeMode = "observer" | "window" | "none";
@@ -187,15 +187,20 @@ export interface CmsPixelConfigValidationResult {
   value?: CmsPixelConfigDocumentV1;
 }
 
-export interface UsePixelEngineOptions {
+export interface UseEngineOptions {
   width: number;
   height: number;
   /** Whether the engine starts its render loop automatically on mount, vs. waiting for a manual `engine.start()`. Default `true`. */
   autoStart?: boolean;
+  /**
+   * Stops the loop while the canvas is outside the viewport and resumes it, without a time
+   * jump, when it comes back. Only resumes an engine it paused itself. Default `true`.
+   */
+  pauseOffscreen?: boolean;
   /** Runtime scheduling profile (`fixedTimeStep`/`maxDelta`/`maxUpdatesPerFrame` defaults). Default `"medium"`. */
   quality?: QualityLevel;
   /** Explicit fixed-step tuning, overriding `quality`'s defaults for any field set here. */
-  loop?: PixelEngineOptions["loop"];
+  loop?: EngineOptions["loop"];
   /** Canvas clear color per frame. `null` for a transparent canvas. */
   clearColor?: string | null;
   /** Overrides the detected `window.devicePixelRatio` for rendering resolution. */
@@ -205,27 +210,27 @@ export interface UsePixelEngineOptions {
   /** Default `"none"` (fixed pixel size). Set `"client"` for a responsive canvas -- see the `FitMode` type doc. */
   fitMode?: FitMode;
   /** Called once the engine has been constructed and (if `autoStart`) started. */
-  onReady?: (engine: PixelEngine) => void;
+  onReady?: (engine: Engine) => void;
   /** Called on unmount, right before the engine instance is torn down. */
-  onDestroy?: (engine: PixelEngine) => void;
+  onDestroy?: (engine: Engine) => void;
   onHoverStart?: (event: PixelPointerEventPayload) => void;
   onHoverEnd?: (event: PixelPointerEventPayload) => void;
   /**
-   * Called if `PixelEngine` construction throws (e.g. `canvas.getContext("2d")` returns
+   * Called if `Engine` construction throws (e.g. `canvas.getContext("2d")` returns
    * `null`). The error is caught internally so it never crashes past the component
    * (`isReady` stays `false`, `onReady`/`autoStart` are skipped) -- this is your only signal
    * construction failed. Does not cover errors thrown from your own `onReady`/`onDestroy`/
    * render code; use a React error boundary for those.
    */
   onEngineError?: (error: unknown) => void;
-  /** Custom engine factory, for tests or a non-default runtime. Defaults to `new PixelEngine(options)`. */
-  createEngine?: (options: PixelEngineOptions) => PixelEngine;
+  /** Custom engine factory, for tests or a non-default runtime. Defaults to `new Engine(options)`. */
+  createEngine?: (options: EngineOptions) => Engine;
 }
 
-export interface UsePixelEngineResult {
+export interface UseEngineResult {
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   /** `null` before mount / after unmount, or if construction failed (see `onEngineError`). */
-  engine: PixelEngine | null;
+  engine: Engine | null;
   /** `true` once the engine has been constructed (and started, if `autoStart`). */
   isReady: boolean;
 }
@@ -233,7 +238,7 @@ export interface UsePixelEngineResult {
 /** Imperative handle exposed via `ref` on `PixelCanvas` (and `PixelSurface`). */
 export interface PixelCanvasHandle {
   /** The active engine instance, or `null` before mount / after unmount. */
-  getEngine: () => PixelEngine | null;
+  getEngine: () => Engine | null;
 }
 
 /** Imperative handle exposed via `ref` on `PixelGridCanvas`. */
@@ -273,7 +278,7 @@ export interface CanvasAccessibilityProps {
   "aria-describedby"?: string;
 }
 
-export interface PixelCanvasProps extends UsePixelEngineOptions, CanvasAccessibilityProps {
+export interface PixelCanvasProps extends UseEngineOptions, CanvasAccessibilityProps {
   className?: string;
   style?: React.CSSProperties;
 }
@@ -311,7 +316,7 @@ export interface HybridMaskInput {
 
 export type PixelGridMaskInput = TextMaskInput | ImageMaskInput | HybridMaskInput;
 
-export interface UsePixelGridEffectOptions extends UsePixelEngineOptions {
+export interface UsePixelGridEffectOptions extends UseEngineOptions {
   /** Manual config overrides, merged on top of `preset` (if given). */
   gridConfig?: Partial<PixelGridConfig>;
   /** Declarative base config. Optional when `gridConfig` alone is sufficient. */
@@ -331,14 +336,14 @@ export interface UsePixelGridEffectOptions extends UsePixelEngineOptions {
   /** Built-in DOM event that triggers a ripple at the pointer position. Default `"click"`. */
   rippleTrigger?: RippleTriggerMode;
   /** Called once the `PixelGridEffect` instance has been created and attached. */
-  onGridReady?: (effect: PixelGridEffect, engine: PixelEngine) => void;
+  onGridReady?: (effect: PixelGridEffect, engine: Engine) => void;
   onRipple?: (event: PixelPointerEventPayload) => void;
   onMaskError?: (event: PixelGridMaskErrorEvent) => void;
   /** Fired once per resolved-config recomputation that produced one or more dev warnings (the same messages `console.warn` would print). Not called when the resolved config is warning-free. */
   onConfigWarning?: (warnings: string[]) => void;
   /** Custom effect factory, for tests or a non-default `PixelGridEffect` subclass. Defaults to `new PixelGridEffect(...)`. */
   createGridEffect?: (
-    engine: PixelEngine,
+    engine: Engine,
     width: number,
     height: number,
     config: PixelGridConfig,
@@ -346,7 +351,7 @@ export interface UsePixelGridEffectOptions extends UsePixelEngineOptions {
   ) => PixelGridEffect;
 }
 
-export interface UsePixelGridEffectResult extends UsePixelEngineResult {
+export interface UsePixelGridEffectResult extends UseEngineResult {
   /** `null` before mount / after unmount, or before the resolved config is ready. */
   grid: PixelGridEffect | null;
 }

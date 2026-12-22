@@ -1,13 +1,13 @@
-# @pixel-engine/react
+# @kinepix/react
 
-Declarative React integration for Pixel Engine — hooks and components (`PixelGridCanvas`, `PixelCard`, `PixelSurface`, `PixelCanvas`, `usePixelEngine`, `usePixelGridEffect`) on top of `@pixel-engine/core`/`@pixel-engine/effects`.
+Declarative React integration for Kinepix — hooks and components (`PixelGridCanvas`, `PixelCard`, `PixelSurface`, `PixelCanvas`, `useEngine`, `usePixelGridEffect`) on top of `@kinepix/core`/`@kinepix/effects`.
 
 This is the complete, React-only guide. For the multi-package overview (vanilla `core`/`effects` usage, install, package split, local pre-publish usage), see the [repository root README](../../README.md).
 
 ## Install
 
 ```bash
-npm install @pixel-engine/core @pixel-engine/effects @pixel-engine/react
+npm install @kinepix/core @kinepix/effects @kinepix/react
 ```
 
 Peer dependencies: `react`/`react-dom` `^18.0.0 || ^19.0.0` (not bundled, no risk of a duplicate React instance).
@@ -17,27 +17,27 @@ Peer dependencies: `react`/`react-dom` `^18.0.0 || ^19.0.0` (not bundled, no ris
 ## Quick Start
 
 ```tsx
-import { PixelGridCanvas } from "@pixel-engine/react";
+import { PixelGridCanvas } from "@kinepix/react";
 
 export function App() {
   return <PixelGridCanvas width={900} height={520} preset="minimal" />;
 }
 ```
 
-`@pixel-engine/react`'s published bundle carries a `"use client"` directive — every export uses hooks/refs/canvas, so it's inherently client-only. Import it directly into a Next.js App Router Server Component tree; no manual `"use client"` wrapper file needed on your end.
+`@kinepix/react`'s published bundle carries a `"use client"` directive — every export uses hooks/refs/canvas, so it's inherently client-only. Import it directly into a Next.js App Router Server Component tree; no manual `"use client"` wrapper file needed on your end.
 
 Same package, same props, in the 3 most common React setups:
 
 ### Next.js (App Router)
 
 ```bash
-npm install @pixel-engine/core @pixel-engine/effects @pixel-engine/react
+npm install @kinepix/core @kinepix/effects @kinepix/react
 ```
 
 ```tsx
 // app/page.tsx -- a Server Component. No "use client" wrapper needed: the
 // package's bundle already ships the directive (see the note above).
-import { PixelGridCanvas } from "@pixel-engine/react";
+import { PixelGridCanvas } from "@kinepix/react";
 
 export default function Page() {
   return <PixelGridCanvas width={900} height={520} preset="card-soft" />;
@@ -49,12 +49,12 @@ export default function Page() {
 ```bash
 npm create vite@latest my-app -- --template react-ts
 cd my-app
-npm install @pixel-engine/core @pixel-engine/effects @pixel-engine/react
+npm install @kinepix/core @kinepix/effects @kinepix/react
 ```
 
 ```tsx
 // src/App.tsx -- no extra Vite config needed, this is a standard ESM package.
-import { PixelGridCanvas } from "@pixel-engine/react";
+import { PixelGridCanvas } from "@kinepix/react";
 
 export default function App() {
   return <PixelGridCanvas width={900} height={520} preset="card-soft" />;
@@ -66,12 +66,12 @@ export default function App() {
 ```bash
 npx create-react-app my-app --template typescript
 cd my-app
-npm install @pixel-engine/core @pixel-engine/effects @pixel-engine/react
+npm install @kinepix/core @kinepix/effects @kinepix/react
 ```
 
 ```tsx
 // src/App.tsx
-import { PixelGridCanvas } from "@pixel-engine/react";
+import { PixelGridCanvas } from "@kinepix/react";
 
 export default function App() {
   return <PixelGridCanvas width={900} height={520} preset="card-soft" />;
@@ -169,7 +169,7 @@ import catPngUrl from "./assets/cat.png";
 
 ### Hooks
 
-- `usePixelEngine(options)`
+- `useEngine(options)`
 - `usePixelGridEffect(options)`
 - `useScrollReactiveGrid(params)`
 - `useSectionTransitionPreset(params)`
@@ -210,13 +210,14 @@ cardRef.current?.triggerRipple(100, 60);
 - `validatePixelConfigDocument(input)`
 - `loadPixelConfigFromJson(json, fallback?)`
 
-### `usePixelEngine` / `PixelCanvas` options
+### `useEngine` / `PixelCanvas` options
 
 | Option | Type | Description |
 |---|---|---|
 | `width` | `number` | Canvas width. |
 | `height` | `number` | Canvas height. |
 | `autoStart` | `boolean` | Start engine automatically on mount. |
+| `pauseOffscreen` | `boolean` | Stop the loop while the canvas is outside the viewport and resume it without a time jump. Default `true`. |
 | `quality` | `"low" \| "medium" \| "high"` | Runtime quality profile. |
 | `loop` | `{ fixedTimeStep?, maxDelta?, maxUpdatesPerFrame? }` | Explicit fixed-step tuning. |
 | `clearColor` | `string \| null` | Canvas clear color (`null` = transparent). |
@@ -227,8 +228,8 @@ cardRef.current?.triggerRipple(100, 60);
 | `onDestroy` | `(engine) => void` | Engine cleanup callback. |
 | `onHoverStart` | `(payload) => void` | Pointer enter callback. |
 | `onHoverEnd` | `(payload) => void` | Pointer leave callback. |
-| `onEngineError` | `(error: unknown) => void` | Called if `PixelEngine` construction throws (e.g. `canvas.getContext("2d")` returns `null` — old browser, privacy extension blocking canvas). The error is caught internally so it never crashes past the component (`isReady` stays `false`, `onReady`/`autoStart` are skipped); this callback is your only signal that construction failed. It does **not** cover errors thrown from your own `onReady`/`onDestroy`/render code — wrap the component tree in a React error boundary for those. |
-| `createEngine` | `(options) => PixelEngine` | Custom engine factory (tests/custom runtime). |
+| `onEngineError` | `(error: unknown) => void` | Called if `Engine` construction throws (e.g. `canvas.getContext("2d")` returns `null` — old browser, privacy extension blocking canvas). The error is caught internally so it never crashes past the component (`isReady` stays `false`, `onReady`/`autoStart` are skipped); this callback is your only signal that construction failed. It does **not** cover errors thrown from your own `onReady`/`onDestroy`/render code — wrap the component tree in a React error boundary for those. |
+| `createEngine` | `(options) => Engine` | Custom engine factory (tests/custom runtime). |
 | `className` (`PixelCanvas`) | `string` | Canvas class name. |
 | `style` (`PixelCanvas`) | `CSSProperties` | Canvas style override. |
 | `decorative` | `boolean` | Default `true` — renders `aria-hidden="true"` on the canvas (correct for the common case: a purely visual background/effect). Set `false` when the canvas itself is meaningful content, and pair it with `aria-label`/`aria-labelledby`. |
@@ -398,13 +399,13 @@ Post-effect notes:
   - `assetId` is the preferred field in `steps[]`
   - `maskId` remains accepted as legacy alias
   - React layer emits dev warnings for invalid timeline refs: unknown `assetId`/`maskId`, empty ids, conflicting `assetId` vs `maskId`, duplicate ids within same declaration group
-- Mask id resolution order: both the singular (`imageMask`/`textMask`) and plural (`imageMasks`/`textMasks`) props are supported at the same time — plural array entries are registered first, in array order, then the singular prop (if present) is appended last. Ids are generated (`image-1`, `text-1`, ...) for any mask that doesn't provide its own `id`. This resolution happens once, in `@pixel-engine/effects`; it's the same regardless of whether masks arrive via the `mask` prop or directly via `gridConfig`.
+- Mask id resolution order: both the singular (`imageMask`/`textMask`) and plural (`imageMasks`/`textMasks`) props are supported at the same time — plural array entries are registered first, in array order, then the singular prop (if present) is appended last. Ids are generated (`image-1`, `text-1`, ...) for any mask that doesn't provide its own `id`. This resolution happens once, in `@kinepix/effects`; it's the same regardless of whether masks arrive via the `mask` prop or directly via `gridConfig`.
 
 ### Text mask model notes
 
 - `textMask.reveal` (also `textMasks[]`/`maskTimeline.items[]` text entries): reveals the text progressively, character by character, instead of the whole string appearing at once.
   ```ts
-  textMask: { text: "PIXEL ENGINE", font: "bold 160px Arial", reveal: { mode: "typewriter", charsPerSecond: 12 } }
+  textMask: { text: "KINEPIX", font: "bold 160px Arial", reveal: { mode: "typewriter", charsPerSecond: 12 } }
   ```
   - `mode: "instant" | "typewriter"` (default `"instant"` — the original, unchanged behavior; the whole string draws immediately, `reveal` can be omitted entirely with zero behavior change).
   - `charsPerSecond` (default `12`): reveal speed.
@@ -423,7 +424,7 @@ Mask-oriented full-bleed hero section, driven by a declarative mask timeline:
 
 ```tsx
 import catPngUrl from "./assets/cat.png";
-import { PixelGridCanvas } from "@pixel-engine/react";
+import { PixelGridCanvas } from "@kinepix/react";
 
 export function Hero() {
   return (
@@ -486,7 +487,7 @@ Timeline authoring rules:
 `PixelCard` as an interactive background behind real overlay content:
 
 ```tsx
-import { PixelCard } from "@pixel-engine/react";
+import { PixelCard } from "@kinepix/react";
 
 export function Card() {
   return (
@@ -505,7 +506,7 @@ Progressive, typewriter-style text mask (see [Text mask model notes](#text-mask-
 
 ```ts
 textMask: {
-  text: "PIXEL ENGINE",
+  text: "KINEPIX",
   font: "bold 160px Arial",
   reveal: { mode: "typewriter", charsPerSecond: 12 }
 }
@@ -516,7 +517,7 @@ textMask: {
 Combine `scrollReactive` (continuous scroll-driven ripples) with `sectionTransition` (enter/exit animation as the section crosses the viewport):
 
 ```tsx
-import { PixelGridCanvas } from "@pixel-engine/react";
+import { PixelGridCanvas } from "@kinepix/react";
 
 export function ScrollSectionDemo() {
   return (
@@ -549,7 +550,7 @@ export function ScrollSectionDemo() {
 `themeSync` drives colors from a brand palette or the OS/browser color scheme, and `statePreset` layers a semantic interaction state (`"idle" | "hover" | "active" | "success" | "error" | "loading"`) on top:
 
 ```tsx
-import { PixelGridCanvas } from "@pixel-engine/react";
+import { PixelGridCanvas } from "@kinepix/react";
 
 export function ThemeStateDemo() {
   return (
@@ -574,7 +575,7 @@ export function ThemeStateDemo() {
 Validate and load a `PixelGridCanvas` config from an untrusted JSON source (e.g. a CMS document):
 
 ```tsx
-import { PixelGridCanvas, loadPixelConfigFromJson } from "@pixel-engine/react";
+import { PixelGridCanvas, loadPixelConfigFromJson } from "@kinepix/react";
 
 const parsed = loadPixelConfigFromJson(cmsJson, {
   schemaVersion: "1.0",
@@ -611,7 +612,7 @@ import {
   createPixelPreset,
   mergePixelOptions,
   createMaskConfig
-} from "@pixel-engine/react";
+} from "@kinepix/react";
 
 const base = createPixelPreset("card-ripple");
 const tuned = mergePixelOptions(base, {
@@ -636,7 +637,7 @@ Useful for a design system that wants a shared, reusable base config instead of 
 ### Debug HUD + SSR-safe placeholder
 
 ```tsx
-import { PixelGridCanvas } from "@pixel-engine/react";
+import { PixelGridCanvas } from "@kinepix/react";
 
 export function DebugSsrDemo() {
   return (
@@ -685,7 +686,7 @@ By default (`fitMode="none"`), the canvas has a fixed pixel size — `width`/`he
 
 ### Component mounts/creates the engine twice in development
 
-This is expected under `React.StrictMode`, not a bug. In dev, StrictMode intentionally double-invokes the mount effect: it creates a "phantom" engine, immediately destroys it, then creates the real engine that survives — `createEngine`/`onReady` fire twice, but only the phantom instance gets destroyed before the component settles. `usePixelGridEffect`'s grid-creation effect (gated on a stable, non-null engine) only creates the `PixelGridEffect` once per real mount, not once per StrictMode phantom pass. Both hooks have dedicated test coverage asserting this exact lifecycle (mount → phantom destroy → live mount → unmount → remount) — see `usePixelEngine.test.tsx`/`usePixelGridEffect.test.tsx` in the package source. This behavior does not occur in production builds (StrictMode's double-invoke is dev-only).
+This is expected under `React.StrictMode`, not a bug. In dev, StrictMode intentionally double-invokes the mount effect: it creates a "phantom" engine, immediately destroys it, then creates the real engine that survives — `createEngine`/`onReady` fire twice, but only the phantom instance gets destroyed before the component settles. `usePixelGridEffect`'s grid-creation effect (gated on a stable, non-null engine) only creates the `PixelGridEffect` once per real mount, not once per StrictMode phantom pass. Both hooks have dedicated test coverage asserting this exact lifecycle (mount → phantom destroy → live mount → unmount → remount) — see `useEngine.test.tsx`/`usePixelGridEffect.test.tsx` in the package source. This behavior does not occur in production builds (StrictMode's double-invoke is dev-only).
 
 ### Layout flash before the canvas is ready (SSR/hydration)
 
