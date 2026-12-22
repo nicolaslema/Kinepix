@@ -85,24 +85,32 @@ export function createCellBuffer(
 export interface GridSize {
   columns: number;
   rows: number;
+  gap: number;
 }
 
-/** Maps each index of the `next` grid to the same column/row of `previous`, or -1 if it is new. */
+/**
+ * Maps each index of the `next` grid to the cell of `previous` in the same position, or -1 if
+ * there was none.
+ */
 export function createResizeMap(previous: GridSize, next: GridSize): Int32Array {
   const map = new Int32Array(next.columns * next.rows).fill(-1);
-  const columns = Math.min(previous.columns, next.columns);
-  const rows = Math.min(previous.rows, next.rows);
-  for (let x = 0; x < columns; x++) {
-    for (let y = 0; y < rows; y++) {
-      map[x * next.rows + y] = x * previous.rows + y;
+  const scale = next.gap / previous.gap;
+  for (let x = 0; x < next.columns; x++) {
+    const fromX = Math.floor((x + 0.5) * scale);
+    if (fromX >= previous.columns) break;
+    for (let y = 0; y < next.rows; y++) {
+      const fromY = Math.floor((y + 0.5) * scale);
+      if (fromY >= previous.rows) break;
+      map[x * next.rows + y] = fromX * previous.rows + fromY;
     }
   }
   return map;
 }
 
 /**
- * Carries the state of surviving cells into a freshly created buffer. Sizes are scaled when
- * the cell-count guard gave the two grids a different gap.
+ * Carries the state of surviving cells into a freshly created buffer. With another gap sizes
+ * are scaled, and colors and breathing phases stay new: several cells may come from the same
+ * one, and repeating them would draw blocks.
  */
 export function copySurvivingCells(
   previous: PixelCellBuffer,
@@ -122,11 +130,36 @@ export function copySurvivingCells(
     next.previousOffsetY[i] = previous.previousOffsetY[from];
     next.opacity[i] = previous.opacity[from];
     next.previousOpacity[i] = previous.previousOpacity[from];
+    if (scale !== 1) continue;
     next.breathPhase[i] = previous.breathPhase[from];
     next.breathOffset[i] = previous.breathOffset[from];
     next.color[i] = previous.color[from];
     next.baseColor[i] = previous.baseColor[from];
   }
+}
+
+const MAX_KNOWN_COLORS = 1024;
+
+/** Gives the cells a new palette. With the same length, each color takes the place of the old one. */
+export function recolorCells(
+  buffer: PixelCellBuffer,
+  previous: readonly string[],
+  next: readonly string[]
+): void {
+  const { baseColor, colors } = buffer;
+  const oldNumbers = colors.addAll(previous);
+  const place = new Map(Array.from(oldNumbers, (number, i) => [number, i]));
+  const keepPlaces = previous.length === next.length && place.size === previous.length;
+  const places = Array.from(baseColor, (number) =>
+    (keepPlaces ? place.get(number) : undefined) ?? Math.floor(Math.random() * next.length)
+  );
+
+  // Colors that change all the time, like an animated prop, must not fill the table.
+  const restart = colors.css.length > MAX_KNOWN_COLORS;
+  if (restart) colors.clear();
+  const numbers = colors.addAll(next);
+  for (let i = 0; i < buffer.count; i++) baseColor[i] = numbers[places[i]];
+  if (restart) buffer.color.set(baseColor);
 }
 
 export function getBreathFactor(

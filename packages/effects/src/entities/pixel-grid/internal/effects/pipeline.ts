@@ -17,106 +17,94 @@ export interface PixelGridEffectsPipeline {
   update(delta: number): void;
   apply(buffer: PixelCellBuffer): void;
   resize(buffer: PixelCellBuffer, map: Int32Array): void;
+  /** Applies new options. Effects that stay on keep their clocks and bursts. */
+  setOptions(effects: ResolvedPixelGridEffectsOptions, buffer: PixelCellBuffer): void;
+  /** Call when cells got new base colors. */
+  configure(buffer: PixelCellBuffer): void;
   isIdle(hasActiveCells: boolean): boolean;
   dispose(): void;
 }
 
+type Pointer = { x: number; y: number; inside: boolean; down: boolean };
+type EffectName = keyof ResolvedPixelGridEffectsOptions;
+
 interface CreatePixelGridEffectsPipelineParams {
   buffer: PixelCellBuffer;
-  pointer: { x: number; y: number; inside: boolean; down: boolean };
+  pointer: Pointer;
   effects: ResolvedPixelGridEffectsOptions;
 }
+
+const factories: {
+  [Name in EffectName]: (
+    options: ResolvedPixelGridEffectsOptions[Name],
+    buffer: PixelCellBuffer,
+    pointer: Pointer
+  ) => PixelGridPostEffect;
+} = {
+  dissolve: (options) => new PixelDissolveEffect(options),
+  shockwaveBurst: (options, buffer, pointer) => new ShockwaveBurstEffect(options, buffer, pointer),
+  paletteCycle: (options, buffer) => new PaletteCycleEffect(options, buffer),
+  waveWobble: (options) => new WaveWobbleEffect(options),
+  cursorSpotlight: (options, _buffer, pointer) => new CursorSpotlightEffect(options, pointer),
+  chromaticBreathing: (options, buffer) => new ChromaticBreathingEffect(options, buffer),
+  scanLineReveal: (options, buffer) => new ScanLineRevealEffect(options, buffer),
+  magneticTrail: (options, _buffer, pointer) => new MagneticTrailEffect(options, pointer),
+  glitchRgbSplit: (options, _buffer, pointer) => new GlitchRgbSplitEffect(options, pointer),
+  gravityFallApart: (options, buffer) => new GravityFallApartEffect(options, buffer),
+  constellationConnect: (options, _buffer, pointer) => new ConstellationConnectEffect(options, pointer)
+};
+
+const names = Object.keys(factories) as EffectName[];
 
 export function createPixelGridEffectsPipeline(
   params: CreatePixelGridEffectsPipelineParams
 ): PixelGridEffectsPipeline {
-  const pipelineEffects: PixelGridPostEffect[] = [];
+  // Each effect reads its options object on every frame, so writing on it changes them live.
+  const active = new Map<EffectName, { effect: PixelGridPostEffect; options: object }>();
+  let pipelineEffects: PixelGridPostEffect[] = [];
 
-  if (params.effects.dissolve.enabled) {
-    pipelineEffects.push(
-      new PixelDissolveEffect(params.effects.dissolve)
-    );
-  }
+  const setOne = <Name extends EffectName>(
+    name: Name,
+    next: ResolvedPixelGridEffectsOptions[Name],
+    buffer: PixelCellBuffer
+  ): void => {
+    const current = active.get(name);
+    if (!next.enabled) {
+      current?.effect.dispose?.();
+      active.delete(name);
+    } else if (current) {
+      Object.assign(current.options, next);
+      current.effect.configure?.(buffer);
+    } else {
+      const options = { ...next };
+      active.set(name, { options, effect: factories[name](options, buffer, params.pointer) });
+    }
+  };
 
-  if (params.effects.shockwaveBurst.enabled) {
-    pipelineEffects.push(
-      new ShockwaveBurstEffect(
-        params.effects.shockwaveBurst,
-        params.buffer,
-        params.pointer
-      )
-    );
-  }
+  const setOptions = (effects: ResolvedPixelGridEffectsOptions, buffer: PixelCellBuffer): void => {
+    for (const name of names) setOne(name, effects[name], buffer);
+    pipelineEffects = Array.from(active.values(), ({ effect }) => effect).sort((a, b) => a.order - b.order);
+  };
 
-  if (params.effects.paletteCycle.enabled) {
-    pipelineEffects.push(
-      new PaletteCycleEffect(params.effects.paletteCycle, params.buffer)
-    );
-  }
-
-  if (params.effects.waveWobble.enabled) {
-    pipelineEffects.push(new WaveWobbleEffect(params.effects.waveWobble));
-  }
-
-  if (params.effects.cursorSpotlight.enabled) {
-    pipelineEffects.push(
-      new CursorSpotlightEffect(params.effects.cursorSpotlight, params.pointer)
-    );
-  }
-
-  if (params.effects.chromaticBreathing.enabled) {
-    pipelineEffects.push(new ChromaticBreathingEffect(params.effects.chromaticBreathing, params.buffer));
-  }
-
-  if (params.effects.scanLineReveal.enabled) {
-    pipelineEffects.push(
-      new ScanLineRevealEffect(params.effects.scanLineReveal, params.buffer)
-    );
-  }
-
-  if (params.effects.magneticTrail.enabled) {
-    pipelineEffects.push(
-      new MagneticTrailEffect(params.effects.magneticTrail, params.pointer)
-    );
-  }
-
-  if (params.effects.glitchRgbSplit.enabled) {
-    pipelineEffects.push(
-      new GlitchRgbSplitEffect(params.effects.glitchRgbSplit, params.pointer)
-    );
-  }
-
-  if (params.effects.gravityFallApart.enabled) {
-    pipelineEffects.push(
-      new GravityFallApartEffect(params.effects.gravityFallApart, params.buffer)
-    );
-  }
-
-  if (params.effects.constellationConnect.enabled) {
-    pipelineEffects.push(
-      new ConstellationConnectEffect(params.effects.constellationConnect, params.pointer)
-    );
-  }
-
-  pipelineEffects.sort((a, b) => a.order - b.order);
+  setOptions(params.effects, params.buffer);
 
   return {
+    setOptions,
+
     update(delta: number): void {
-      for (let i = 0; i < pipelineEffects.length; i++) {
-        pipelineEffects[i].update(delta);
-      }
+      for (const effect of pipelineEffects) effect.update(delta);
     },
 
     apply(buffer: PixelCellBuffer): void {
-      for (let i = 0; i < pipelineEffects.length; i++) {
-        pipelineEffects[i].apply(buffer);
-      }
+      for (const effect of pipelineEffects) effect.apply(buffer);
     },
 
     resize(buffer: PixelCellBuffer, map: Int32Array): void {
-      for (let i = 0; i < pipelineEffects.length; i++) {
-        pipelineEffects[i].resize?.(buffer, map);
-      }
+      for (const effect of pipelineEffects) effect.resize?.(buffer, map);
+    },
+
+    configure(buffer: PixelCellBuffer): void {
+      for (const effect of pipelineEffects) effect.configure?.(buffer);
     },
 
     isIdle(hasActiveCells: boolean): boolean {
@@ -124,9 +112,7 @@ export function createPixelGridEffectsPipeline(
     },
 
     dispose(): void {
-      for (let i = 0; i < pipelineEffects.length; i++) {
-        pipelineEffects[i].dispose?.();
-      }
+      for (const effect of pipelineEffects) effect.dispose?.();
     }
   };
 }

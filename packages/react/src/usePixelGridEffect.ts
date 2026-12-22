@@ -267,6 +267,7 @@ export function usePixelGridEffect(options: UsePixelGridEffectOptions): UsePixel
       window.addEventListener("resize", applyResize, { passive: true });
       return () => window.removeEventListener("resize", applyResize);
     }
+    return undefined;
   }, [canvasRef, effectKey, fitMode, gridHeight, gridWidth, height, resizeMode, width]);
 
   useEffect(() => {

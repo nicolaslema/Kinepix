@@ -46,6 +46,11 @@ export class OrganicNoiseInfluence implements Influence {
     this.centerY = y;
   }
 
+  /** Takes the clock of the influence it replaces, so the noise does not jump. */
+  continueFrom(previous: OrganicNoiseInfluence): void {
+    this.time = previous.time;
+  }
+
   update(delta: number): void {
     this.time += delta * this.speed;
   }

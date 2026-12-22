@@ -25,13 +25,14 @@ export class TextMaskInfluence extends MaskInfluence {
   private text: string;
   private font: string;
   private blurRadius: number;
-  private revealMode: TextRevealMode;
-  private charsPerSecond: number;
-  private revealLoop: boolean;
-  private startDelayMs: number;
+  private revealMode: TextRevealMode = "instant";
+  private charsPerSecond = 12;
+  private revealLoop = false;
+  private startDelayMs = 0;
   private elapsed = 0;
   private revealedChars: number;
   private disposed = false;
+  private onRegenerate?: () => void;
 
   constructor(
     text: string,
@@ -44,17 +45,15 @@ export class TextMaskInfluence extends MaskInfluence {
     this.text = text;
     this.font = options.font;
     this.blurRadius = options.blurRadius ?? 0;
-    this.revealMode = options.reveal?.mode ?? "instant";
-    this.charsPerSecond = Math.max(0.1, options.reveal?.charsPerSecond ?? 12);
-    this.revealLoop = options.reveal?.loop ?? false;
-    this.startDelayMs = Math.max(0, options.reveal?.startDelayMs ?? 0);
+    this.setReveal(options.reveal);
     this.revealedChars = this.revealMode === "typewriter" ? 0 : text.length;
 
     this.canvas = document.createElement("canvas");
     this.ctx = this.canvas.getContext("2d")!;
 
     this.generateMask();
-    this.regenerateWhenFontLoads(options.onRegenerate);
+    this.onRegenerate = options.onRegenerate;
+    this.regenerateWhenFontLoads();
   }
 
   /** Cancels the pending font regeneration, if any. */
@@ -62,7 +61,28 @@ export class TextMaskInfluence extends MaskInfluence {
     this.disposed = true;
   }
 
-  private regenerateWhenFontLoads(onRegenerate?: () => void): void {
+  /** Changes the text or its options. A typewriter reveal continues where it was. */
+  setOptions(text: string, options: Omit<TextMaskOptions, "onRegenerate">): void {
+    this.strength = options.strength ?? 1;
+    this.text = text;
+    this.font = options.font;
+    this.blurRadius = options.blurRadius ?? 0;
+    this.setReveal(options.reveal);
+    this.revealedChars = this.revealMode === "typewriter"
+      ? Math.min(this.revealedChars, text.length)
+      : text.length;
+    this.generateMask();
+    this.regenerateWhenFontLoads();
+  }
+
+  private setReveal(reveal: TextMaskRevealOptions = {}): void {
+    this.revealMode = reveal.mode ?? "instant";
+    this.charsPerSecond = Math.max(0.1, reveal.charsPerSecond ?? 12);
+    this.revealLoop = reveal.loop ?? false;
+    this.startDelayMs = Math.max(0, reveal.startDelayMs ?? 0);
+  }
+
+  private regenerateWhenFontLoads(): void {
     const fonts = document.fonts;
     if (!fonts?.load || !this.text.trim()) return;
     try {
@@ -74,13 +94,13 @@ export class TextMaskInfluence extends MaskInfluence {
       () => {
         if (this.disposed) return;
         this.generateMask();
-        onRegenerate?.();
+        this.onRegenerate?.();
       },
       () => {} // keep the mask drawn with the fallback font
     );
   }
 
-  update(delta: number): void {
+  override update(delta: number): void {
     if (this.revealMode !== "typewriter") return;
 
     this.elapsed += delta;

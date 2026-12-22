@@ -17,6 +17,12 @@ export class ColorTable {
     return number;
   }
 
+  /** Forgets every color. Cells must be given new numbers right after. */
+  clear(): void {
+    this.css.length = 0;
+    this.numbers.clear();
+  }
+
   addAll(colors: readonly string[]): Uint32Array {
     return Uint32Array.from(colors, (color) => this.add(color));
   }

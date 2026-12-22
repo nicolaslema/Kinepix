@@ -1,7 +1,12 @@
 import { IRenderer, type EnginePointerSource } from "@kinepix/core";
-import { copySurvivingCells, createCellBuffer, createResizeMap, PixelCellBuffer } from "./cell-buffer";
 import {
-  PixelGridConfig,
+  copySurvivingCells,
+  createCellBuffer,
+  createResizeMap,
+  PixelCellBuffer,
+  recolorCells
+} from "./cell-buffer";
+import {
   PixelGridInfluenceOptions,
   PixelGridMaskErrorEvent,
   ResolvedPixelGridConfig
@@ -9,12 +14,12 @@ import {
 import {
   createPixelGridRuntimeState
 } from "./runtime-state";
-import { createMaskStateMachine } from "./mask-state-machine";
+import { createMaskStateMachine, MaskProgress, MaskStateMachine } from "./mask-state-machine";
 import { applyBreathingSystem } from "./breathing-system";
 import { PixelRenderViewport, renderPixelCells } from "./render-pass";
 import { runPixelGridUpdatePipeline } from "./update-pipeline";
 import { createFrameGate } from "./frame-gate";
-import { setupBaseInfluences } from "./influence-setup";
+import { BaseInfluences, setupBaseInfluences } from "./influence-setup";
 import { DEFAULT_PIXEL_GRID_RUNTIME_TUNING } from "./runtime-tuning";
 import { createMaskWeightCacheCoordinator } from "./mask-weight-cache";
 import { resolveGuardedGridDimensions } from "./cell-count-guard";
@@ -27,8 +32,8 @@ import {
 
 import { InfluenceManager } from "../../../influences/InfluenceManager";
 import { RippleInfluence } from "../../../influences/RippleInfluence";
-import { TextMaskInfluence } from "../../../influences/Masks/TextMaskInfluence";
-import { ImageMaskInfluence } from "../../../influences/Masks/ImageMaskInfluence";
+import { isEqual } from "../../../utils/is-equal";
+import { createMaskSet } from "./mask-set";
 
 export interface PixelGridRuntimeController {
   update(delta: number): void;
@@ -36,6 +41,8 @@ export interface PixelGridRuntimeController {
   triggerRipple(x: number, y: number): void;
   /** Rebuilds the grid in place: surviving cells, masks, ripples and timeline carry over. */
   resize(width: number, height: number): void;
+  /** Applies new options in place: cells, ripples, noise clocks and the sequence carry on. */
+  setOptions(resolvedConfig: ResolvedPixelGridConfig, influenceOptions: PixelGridInfluenceOptions): void;
   destroy(): void;
   getCellBufferForDebug(): PixelCellBuffer;
   getDebugSnapshot(): {
@@ -55,7 +62,6 @@ interface CreatePixelGridRuntimeControllerParams {
   engine: EnginePointerSource;
   width: number;
   height: number;
-  config: PixelGridConfig;
   influenceOptions: PixelGridInfluenceOptions;
   resolvedConfig: ResolvedPixelGridConfig;
   onMaskError?: (event: PixelGridMaskErrorEvent) => void;
@@ -66,14 +72,13 @@ export function createPixelGridRuntimeController(
 ): PixelGridRuntimeController {
   let width = params.width;
   let height = params.height;
-  const centerX = width * 0.5;
-  const centerY = height * 0.5;
+  let { resolvedConfig, influenceOptions } = params;
 
   let gridDimensions = resolveGuardedGridDimensions(
     width,
     height,
-    params.config.gap,
-    params.resolvedConfig.performance.maxCellsCap
+    resolvedConfig.gap,
+    resolvedConfig.performance.maxCellsCap
   );
   let effectiveGap = gridDimensions.gap;
   let columns = gridDimensions.columns;
@@ -83,7 +88,7 @@ export function createPixelGridRuntimeController(
   const runtime = createPixelGridRuntimeState(cacheSize);
   const getCellIndex = (x: number, y: number): number => x * rows + y;
 
-  let buffer = createCellBuffer(columns, rows, effectiveGap, params.config.colors);
+  let buffer = createCellBuffer(columns, rows, effectiveGap, resolvedConfig.colors);
 
   const influenceManager = new InfluenceManager(
     effectiveGap,
@@ -92,60 +97,32 @@ export function createPixelGridRuntimeController(
     DEFAULT_PIXEL_GRID_RUNTIME_TUNING
   );
 
-  const imageMasks = params.resolvedConfig.imageMasks.map((mask) => ({
-    id: mask.id,
-    type: "image" as const,
-    influence: new ImageMaskInfluence(
-      mask.src,
-      mask.centerX ?? centerX,
-      mask.centerY ?? centerY,
-      {
-        scale: mask.scale ?? 3,
-        sampleMode: mask.sampleMode ?? "invert",
-        strength: mask.strength ?? 1.5,
-        threshold: mask.threshold,
-        blurRadius: mask.blurRadius,
-        dithering: mask.dithering,
-        gap: mask.gap ?? effectiveGap,
-        onError: (reason) =>
-          params.onMaskError?.({ maskId: mask.id, src: mask.src, reason })
-      }
-    )
-  }));
-
-  const textMasks = params.resolvedConfig.textMasks.map((mask) => ({
-    id: mask.id,
-    type: "text" as const,
-    influence: new TextMaskInfluence(
-      mask.text,
-      mask.centerX ?? centerX,
-      mask.centerY ?? centerY,
-      {
-        font: mask.font ?? "bold 160px Arial",
-        strength: mask.strength ?? 0.9,
-        blurRadius: mask.blurRadius ?? 2,
-        reveal: mask.reveal,
-        onRegenerate: () => maskState.refreshTransition()
-      }
-    )
-  }));
-
-  const maskState = createMaskStateMachine({
-    influenceManager,
-    maskTimeline: params.resolvedConfig.maskTimeline,
-    initialMask: params.resolvedConfig.initialMask,
-    imageMasks,
-    textMasks
+  const maskSet = createMaskSet({
+    masks: resolvedConfig,
+    place: { width, height, gap: effectiveGap },
+    onMaskError: params.onMaskError,
+    onTextRegenerate: () => maskState.refreshTransition()
   });
+
+  const createMaskState = (resume?: MaskProgress): MaskStateMachine =>
+    createMaskStateMachine({
+      influenceManager,
+      maskTimeline: resolvedConfig.maskTimeline,
+      initialMask: resolvedConfig.initialMask,
+      imageMasks: maskSet.imageMasks,
+      textMasks: maskSet.textMasks,
+      resume
+    });
+  let maskState = createMaskState();
   const createMaskWeightCache = () =>
     createMaskWeightCacheCoordinator({
       buffer,
       runtime,
       maskState,
-      hoverEffects: params.resolvedConfig.hoverEffects,
-      rippleEffects: params.resolvedConfig.rippleEffects,
-      breathing: params.resolvedConfig.breathing,
-      influenceOptions: params.influenceOptions
+      hoverEffects: resolvedConfig.hoverEffects,
+      rippleEffects: resolvedConfig.rippleEffects,
+      breathing: resolvedConfig.breathing,
+      influenceOptions: influenceOptions
     });
   let maskWeightCache = createMaskWeightCache();
   const renderViewport: PixelRenderViewport = {
@@ -157,25 +134,22 @@ export function createPixelGridRuntimeController(
   const effectsPipeline = createPixelGridEffectsPipeline({
     buffer,
     pointer: params.engine.mouse,
-    effects: params.resolvedConfig.effects
+    effects: resolvedConfig.effects
   });
 
-  const organicInfluences = setupBaseInfluences({
+  const setupInfluences = (previous?: BaseInfluences): BaseInfluences => setupBaseInfluences({
     engine: params.engine,
     width,
     height,
-    config: params.config,
-    options: params.influenceOptions,
-    hoverEffects: params.resolvedConfig.hoverEffects,
-    organicNoise: params.resolvedConfig.organicNoise,
-    organicNoiseLayers: params.resolvedConfig.organicNoiseLayers,
+    config: resolvedConfig,
+    options: influenceOptions,
+    hoverEffects: resolvedConfig.hoverEffects,
+    organicNoise: resolvedConfig.organicNoise,
+    organicNoiseLayers: resolvedConfig.organicNoiseLayers,
     influenceManager
-  });
+  }, previous);
+  let baseInfluences = setupInfluences();
 
-  const maxRipples = Math.min(
-    params.resolvedConfig.rippleEffects.maxRipples,
-    params.resolvedConfig.performance.maxRipplesCap
-  );
   const acquireRipple = (
     x: number,
     y: number,
@@ -210,9 +184,9 @@ export function createPixelGridRuntimeController(
   };
 
   // Pipeline dependency closures + the params object are created once (not per frame):
-  // every value they close over (buffer, runtime, params.resolvedConfig/influenceOptions,
+  // every value they close over (buffer, runtime, resolvedConfig/influenceOptions,
   // params.engine.mouse -- a live reference Engine mutates in place, never reassigns --
-  // inverseGap/columns/rows, maskWeightCache, effectsPipeline) only changes in resize(), which
+  // inverseGap/columns/rows, maskWeightCache, effectsPipeline) only changes in resize() and setOptions(), which
   // reassigns the bindings read here and `pipelineParams.buffer`. Only `delta` genuinely varies
   // per frame, so it's written onto `pipelineParams`
   // right before each call instead of being captured by a freshly allocated closure.
@@ -229,9 +203,9 @@ export function createPixelGridRuntimeController(
       applyHoverAndBreathingPass({
         buffer,
         runtime,
-        hoverEffects: params.resolvedConfig.hoverEffects,
-        hoverEnabled: !!params.influenceOptions.hover,
-        breathing: params.resolvedConfig.breathing,
+        hoverEffects: resolvedConfig.hoverEffects,
+        hoverEnabled: !!influenceOptions.hover,
+        breathing: resolvedConfig.breathing,
         mouse: params.engine.mouse
       });
       return;
@@ -240,25 +214,25 @@ export function createPixelGridRuntimeController(
     applyHoverInteractionsPass({
       buffer,
       runtime,
-      hoverEffects: params.resolvedConfig.hoverEffects,
-      hoverEnabled: !!params.influenceOptions.hover,
+      hoverEffects: resolvedConfig.hoverEffects,
+      hoverEnabled: !!influenceOptions.hover,
       mouse: params.engine.mouse
     });
     applyReactiveRipplePass({
       buffer,
       runtime,
-      rippleEnabled: !!params.influenceOptions.ripple,
+      rippleEnabled: !!influenceOptions.ripple,
       gap: effectiveGap,
       inverseGap,
       columns,
       rows,
-      hoverEffects: params.resolvedConfig.hoverEffects,
-      rippleEffects: params.resolvedConfig.rippleEffects,
+      hoverEffects: resolvedConfig.hoverEffects,
+      rippleEffects: resolvedConfig.rippleEffects,
       getCellIndex
     });
     applyBreathingSystem({
       buffer,
-      breathing: params.resolvedConfig.breathing,
+      breathing: resolvedConfig.breathing,
       mouse: params.engine.mouse,
       imageMaskWeightCache: runtime.imageMaskWeightCache,
       textMaskWeightCache: runtime.textMaskWeightCache,
@@ -274,10 +248,10 @@ export function createPixelGridRuntimeController(
   };
 
   const isStill = (hasActiveCells: boolean): boolean => {
-    const { hoverEffects, breathing } = params.resolvedConfig;
+    const { hoverEffects, breathing } = resolvedConfig;
     if (breathing.enabled && hasActiveCells) return false;
     const jitters =
-      !!params.influenceOptions.hover && params.engine.mouse.inside && hoverEffects.mode === "reactive" &&
+      !!influenceOptions.hover && params.engine.mouse.inside && hoverEffects.mode === "reactive" &&
       hoverEffects.displace > 0 && hoverEffects.jitter > 0;
     return !jitters && effectsPipeline.isIdle(hasActiveCells);
   };
@@ -290,7 +264,7 @@ export function createPixelGridRuntimeController(
   const pipelineParams: Parameters<typeof runPixelGridUpdatePipeline>[0] = {
     delta: 0,
     buffer,
-    expandEase: params.config.expandEase,
+    expandEase: resolvedConfig.expandEase,
     runtime,
     influenceManager,
     maskState,
@@ -303,6 +277,33 @@ export function createPixelGridRuntimeController(
     frameGate
   };
 
+  /** Recreates the cells for the current size and gap, keeping the state of those that survive. */
+  const rebuildGrid = (): void => {
+    const previousBuffer = buffer;
+    const previousSize = { columns, rows, gap: effectiveGap };
+    gridDimensions = resolveGuardedGridDimensions(
+      width,
+      height,
+      resolvedConfig.gap,
+      resolvedConfig.performance.maxCellsCap
+    );
+    ({ gap: effectiveGap, columns, rows } = gridDimensions);
+    inverseGap = 1 / effectiveGap;
+
+    const map = createResizeMap(previousSize, { columns, rows, gap: effectiveGap });
+    buffer = createCellBuffer(columns, rows, effectiveGap, resolvedConfig.colors, previousBuffer.colors);
+    copySurvivingCells(previousBuffer, buffer, map);
+    pipelineParams.buffer = buffer;
+
+    runtime.activeMaskWeightCache = new Float32Array(buffer.count);
+    runtime.imageMaskWeightCache = new Float32Array(buffer.count);
+    runtime.textMaskWeightCache = new Float32Array(buffer.count);
+    maskWeightCache = createMaskWeightCache();
+    influenceManager.setGrid(effectiveGap, columns, rows);
+    effectsPipeline.resize(buffer, map);
+    if (previousSize.gap !== effectiveGap) effectsPipeline.configure(buffer);
+  };
+
   return {
     update(delta: number): void {
       pipelineParams.delta = delta;
@@ -310,10 +311,10 @@ export function createPixelGridRuntimeController(
     },
 
     render(renderer: IRenderer, alpha: number): void {
-      if (params.resolvedConfig.performance.viewportCulling) {
+      if (resolvedConfig.performance.viewportCulling) {
         const size = params.engine.getSize?.();
         if (size) {
-          const padding = params.resolvedConfig.performance.cullingPadding;
+          const padding = resolvedConfig.performance.cullingPadding;
           renderViewport.minX = -padding;
           renderViewport.minY = -padding;
           renderViewport.maxX = size.width + padding;
@@ -322,7 +323,7 @@ export function createPixelGridRuntimeController(
           renderPixelCells(
             renderer,
             buffer,
-            params.resolvedConfig.performance.minRenderableSize,
+            resolvedConfig.performance.minRenderableSize,
             renderViewport,
             alpha
           );
@@ -333,19 +334,23 @@ export function createPixelGridRuntimeController(
       renderPixelCells(
         renderer,
         buffer,
-        params.resolvedConfig.performance.minRenderableSize,
+        resolvedConfig.performance.minRenderableSize,
         undefined,
         alpha
       );
     },
 
     triggerRipple(x: number, y: number): void {
-      if (!params.influenceOptions.ripple) return;
+      if (!influenceOptions.ripple) return;
 
       const maxRadius =
-        params.resolvedConfig.rippleEffects.maxRadius ??
+        resolvedConfig.rippleEffects.maxRadius ??
         Math.max(width, height) * 1.2;
 
+      const maxRipples = Math.min(
+        resolvedConfig.rippleEffects.maxRipples,
+        resolvedConfig.performance.maxRipplesCap
+      );
       if (runtime.activeRipples.length >= maxRipples) {
         const oldest = runtime.activeRipples[0];
         if (oldest) {
@@ -360,9 +365,9 @@ export function createPixelGridRuntimeController(
       const ripple = acquireRipple(
         x,
         y,
-        params.resolvedConfig.rippleEffects.speed,
-        params.resolvedConfig.rippleEffects.thickness,
-        params.resolvedConfig.rippleEffects.strength,
+        resolvedConfig.rippleEffects.speed,
+        resolvedConfig.rippleEffects.thickness,
+        resolvedConfig.rippleEffects.strength,
         maxRadius
       );
 
@@ -373,42 +378,51 @@ export function createPixelGridRuntimeController(
     resize(nextWidth: number, nextHeight: number): void {
       width = nextWidth;
       height = nextHeight;
-      const previousSize = { columns, rows };
-      gridDimensions = resolveGuardedGridDimensions(
-        width,
-        height,
-        params.config.gap,
-        params.resolvedConfig.performance.maxCellsCap
-      );
-      effectiveGap = gridDimensions.gap;
-      inverseGap = 1 / effectiveGap;
-      columns = gridDimensions.columns;
-      rows = gridDimensions.rows;
-
-      const previousBuffer = buffer;
-      const map = createResizeMap(previousSize, { columns, rows });
-      buffer = createCellBuffer(columns, rows, effectiveGap, params.config.colors, previousBuffer.colors);
-      copySurvivingCells(previousBuffer, buffer, map);
-      pipelineParams.buffer = buffer;
-
-      runtime.activeMaskWeightCache = new Float32Array(buffer.count);
-      runtime.imageMaskWeightCache = new Float32Array(buffer.count);
-      runtime.textMaskWeightCache = new Float32Array(buffer.count);
-      maskWeightCache = createMaskWeightCache();
-      influenceManager.setGrid(effectiveGap, columns, rows);
-      effectsPipeline.resize(buffer, map);
-
+      rebuildGrid();
       const x = width * 0.5;
       const y = height * 0.5;
-      for (const influence of organicInfluences) influence.setCenter(x, y);
-      params.resolvedConfig.imageMasks.forEach((mask, i) => {
-        imageMasks[i].influence.setCenter(mask.centerX ?? x, mask.centerY ?? y);
-        imageMasks[i].influence.setGap(mask.gap ?? effectiveGap);
-      });
-      params.resolvedConfig.textMasks.forEach((mask, i) => {
-        textMasks[i].influence.setCenter(mask.centerX ?? x, mask.centerY ?? y);
-      });
+      for (const noise of baseInfluences.noises) noise?.setCenter(x, y);
+      maskSet.setPlace({ width, height, gap: effectiveGap });
       maskState.refreshTransition();
+      frameGate.invalidate();
+    },
+
+    setOptions(nextConfig: ResolvedPixelGridConfig, nextInfluenceOptions: PixelGridInfluenceOptions): void {
+      const previous = resolvedConfig;
+      resolvedConfig = nextConfig;
+      influenceOptions = nextInfluenceOptions;
+
+      if (!isEqual(previous.colors, resolvedConfig.colors)) {
+        recolorCells(buffer, previous.colors, resolvedConfig.colors);
+      }
+      const capChanged = previous.performance.maxCellsCap !== resolvedConfig.performance.maxCellsCap;
+      if (previous.gap !== resolvedConfig.gap || capChanged) rebuildGrid();
+      pipelineParams.expandEase = resolvedConfig.expandEase;
+      effectsPipeline.setOptions(resolvedConfig.effects, buffer);
+      baseInfluences = setupInfluences(baseInfluences);
+
+      const { maskTimeline } = resolvedConfig;
+      const masksReplaced = maskSet.setMasks(resolvedConfig, { width, height, gap: effectiveGap });
+      if (
+        masksReplaced || previous.initialMask !== resolvedConfig.initialMask ||
+        !isEqual(previous.maskTimeline, maskTimeline)
+      ) {
+        const progress = maskState.getProgress();
+        maskState.dispose();
+        const startsAgain =
+          previous.maskTimeline.enabled !== maskTimeline.enabled ||
+          previous.maskTimeline.initialStep !== maskTimeline.initialStep;
+        if (previous.maskTimeline.autoplay !== maskTimeline.autoplay) progress.playing = maskTimeline.autoplay;
+        maskState = createMaskState(startsAgain ? { ...progress, stepIndex: -1 } : progress);
+        pipelineParams.maskState = maskState;
+      } else {
+        maskState.refreshTransition();
+      }
+
+      runtime.activeMaskWeightCache.fill(0);
+      runtime.imageMaskWeightCache.fill(0);
+      runtime.textMaskWeightCache.fill(0);
+      maskWeightCache = createMaskWeightCache();
       frameGate.invalidate();
     },
 
@@ -416,7 +430,7 @@ export function createPixelGridRuntimeController(
       runtime.activeRipples.length = 0;
       runtime.recycledRipples.length = 0;
       effectsPipeline.dispose();
-      for (const mask of textMasks) mask.influence.dispose();
+      maskSet.dispose();
     },
 
     getCellBufferForDebug(): PixelCellBuffer {

@@ -11,7 +11,7 @@ const base: PixelGridConfig = {
   breathSpeed: 1
 };
 const bufferOf = (effect: PixelGridEffect): PixelCellBuffer =>
-  (effect as unknown as { cellBuffer: PixelCellBuffer }).cellBuffer;
+  (effect as unknown as { runtime: { getCellBufferForDebug(): PixelCellBuffer } }).runtime.getCellBufferForDebug();
 
 describe("PixelGridEffect.resize", () => {
   let imagesCreated = 0;

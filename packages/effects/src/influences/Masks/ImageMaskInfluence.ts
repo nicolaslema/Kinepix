@@ -90,11 +90,24 @@ export class ImageMaskInfluence extends MaskInfluence {
     };
   }
 
-  update(_: number): void {
+  /** Changes the options without loading the image again. */
+  setOptions(options: Omit<ImageMaskOptions, "onError">): void {
+    this.strength = options.strength ?? 1;
+    this.scale = options.scale ?? 1;
+    this.sampleMode = options.sampleMode ?? "luminance";
+    this.threshold = options.threshold ?? 0.5;
+    this.blurRadius = options.blurRadius ?? 0;
+    this.dithering = options.dithering ?? false;
+    this.gap = options.gap;
+    if (this.loaded) this.generateMask();
+    this.touch();
+  }
+
+  override update(_: number): void {
     // máscara estática
   }
 
-  isAlive(): boolean {
+  override isAlive(): boolean {
     // Keep alive while loading so async images are not removed by manager.
     return !this.failed;
   }

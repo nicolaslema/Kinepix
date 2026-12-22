@@ -13,21 +13,23 @@ export class PaletteCycleEffect implements PixelGridPostEffect {
 
   private phase = 0;
   private appliedShift = -1;
-  private baseIndices: Uint32Array;
+  private baseIndices: Uint32Array = new Uint32Array(0);
   private readonly paletteIndexByColor = new Map<number, number>();
-  private readonly palette: Uint32Array;
+  private palette: Uint32Array = new Uint32Array(0);
 
   constructor(
     private readonly options: ResolvedPaletteCycleEffectOptions,
     buffer: PixelCellBuffer
   ) {
-    this.palette = buffer.colors.addAll(options.palette);
-    for (let i = 0; i < this.palette.length; i++) {
-      if (!this.paletteIndexByColor.has(this.palette[i])) {
-        this.paletteIndexByColor.set(this.palette[i], i);
-      }
-    }
+    this.configure(buffer);
+  }
 
+  configure(buffer: PixelCellBuffer): void {
+    this.palette = buffer.colors.addAll(this.options.palette);
+    this.paletteIndexByColor.clear();
+    this.palette.forEach((color, i) => {
+      if (!this.paletteIndexByColor.has(color)) this.paletteIndexByColor.set(color, i);
+    });
     this.baseIndices = this.createBaseIndices(buffer);
   }
 

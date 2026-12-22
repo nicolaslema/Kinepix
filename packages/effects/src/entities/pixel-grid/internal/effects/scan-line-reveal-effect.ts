@@ -34,6 +34,10 @@ export class ScanLineRevealEffect implements PixelGridPostEffect {
     this.maxCoord = Number.isFinite(max) ? max : 0;
   }
 
+  configure(buffer: PixelCellBuffer): void {
+    this.resize(buffer);
+  }
+
   update(delta: number): void {
     const before = this.position;
     this.position += delta * 0.001 * this.options.speed;

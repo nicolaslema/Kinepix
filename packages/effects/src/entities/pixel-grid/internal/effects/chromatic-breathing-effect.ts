@@ -9,10 +9,14 @@ export class ChromaticBreathingEffect implements PixelGridPostEffect {
   readonly order = 40;
 
   private elapsed = 0;
-  private readonly palette: Uint32Array;
+  private palette: Uint32Array;
 
   constructor(private readonly options: ResolvedChromaticBreathingEffectOptions, buffer: PixelCellBuffer) {
     this.palette = buffer.colors.addAll(options.palette);
+  }
+
+  configure(buffer: PixelCellBuffer): void {
+    this.palette = buffer.colors.addAll(this.options.palette);
   }
 
   update(delta: number): void {

@@ -38,6 +38,10 @@ export class ShockwaveBurstEffect implements PixelGridPostEffect {
     this.maxRadius = Math.hypot(maxX, maxY) + this.options.thickness * 2;
   }
 
+  configure(buffer: PixelCellBuffer): void {
+    this.resize(buffer);
+  }
+
   update(delta: number): void {
     const shouldTriggerOnDown =
       this.options.triggerMode === "pointerDown" || this.options.triggerMode === "both";

@@ -7,7 +7,9 @@ export class Canvas2DRenderer implements IRenderer {
     const context = canvas.getContext("2d");
 
     if (!context) {
-      throw new Error("Canvas 2D not supported");
+      throw new Error(
+        "Canvas 2D is not available: the browser does not support it, or this canvas already has a context of another type, such as WebGL."
+      );
     }
 
     this.ctx = context;

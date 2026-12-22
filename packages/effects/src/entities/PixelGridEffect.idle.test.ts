@@ -14,7 +14,7 @@ const setup = (config: Partial<PixelGridConfig> = {}) => {
     for (let i = 0; i < frames; i++) effect.update(16);
     return compute.mock.calls.length;
   };
-  const buffer = (): PixelCellBuffer => (effect as unknown as { cellBuffer: PixelCellBuffer }).cellBuffer;
+  const buffer = (): PixelCellBuffer => (effect as unknown as { runtime: { getCellBufferForDebug(): PixelCellBuffer } }).runtime.getCellBufferForDebug();
   return { engine, effect, run, buffer };
 };
 
