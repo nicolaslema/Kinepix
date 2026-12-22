@@ -2,6 +2,8 @@ import { RippleInfluence } from "../../../influences/RippleInfluence";
 
 export interface PixelGridRuntimeState {
   reactiveTime: number;
+  /** Changes with the cells, so that whoever draws them knows. */
+  version: number;
   activeRipples: RippleInfluence[];
   recycledRipples: RippleInfluence[];
   activeMaskWeightCache: Float32Array;
@@ -14,6 +16,7 @@ export function createPixelGridRuntimeState(
 ): PixelGridRuntimeState {
   return {
     reactiveTime: 0,
+    version: 0,
     activeRipples: [],
     recycledRipples: [],
     activeMaskWeightCache: new Float32Array(cellCount),

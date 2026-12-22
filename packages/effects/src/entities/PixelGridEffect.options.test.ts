@@ -112,7 +112,7 @@ describe("PixelGridEffect.setOptions", () => {
   });
 
   it("carries sizes to the new grid by position when the gap changes", () => {
-    const { effect } = create({ organicNoise: undefined }, undefined, { x: 150, y: 50 });
+    const { effect } = create({ organicNoise: undefined }, undefined, { x: 150, y: 50, inside: true });
     run(effect, 60);
     const share = (x: number, y: number, gap: number) =>
       bufferOf(effect).size[(x / gap) * (100 / gap) + y / gap] / gap;

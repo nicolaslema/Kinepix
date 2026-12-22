@@ -10,6 +10,7 @@ import {
   createPixelGridRuntimeController,
   PixelGridRuntimeController
 } from "./pixel-grid/internal/runtime-controller";
+import { PixelGridDrawer } from "./pixel-grid/drawer";
 import { prefersReducedMotion } from "../utils/reduced-motion";
 
 export interface PixelGridDebugSnapshot {
@@ -128,6 +129,14 @@ export class PixelGridEffect extends Entity {
 
   override render(renderer: IRenderer, alpha = 1): void {
     this.runtime.render(renderer, alpha);
+  }
+
+  /**
+   * Draws the cells with another backend, such as `createGridDrawer()` of `@kinepix/gpu`. Null
+   * goes back to Canvas 2D. The effect disposes the drawer when it is replaced or destroyed.
+   */
+  setDrawer(drawer: PixelGridDrawer | null): void {
+    this.runtime.setDrawer(drawer);
   }
 
   triggerRipple(x: number, y: number): void {

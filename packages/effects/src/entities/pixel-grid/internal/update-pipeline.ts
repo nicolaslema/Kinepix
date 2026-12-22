@@ -68,5 +68,6 @@ export function runPixelGridUpdatePipeline(
     const next = size[i] + (targetSize[i] - size[i]) * ease;
     size[i] = targetSize[i] === 0 && next < VANISHED_SIZE && next > 0 ? 0 : next;
   }
+  params.runtime.version++;
   params.frameGate?.finish(buffer);
 }

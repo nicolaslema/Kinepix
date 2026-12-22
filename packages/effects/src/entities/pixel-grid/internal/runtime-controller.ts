@@ -33,11 +33,14 @@ import {
 import { InfluenceManager } from "../../../influences/InfluenceManager";
 import { RippleInfluence } from "../../../influences/RippleInfluence";
 import { isEqual } from "../../../utils/is-equal";
+import { PixelGridDrawer, PixelGridDrawFrame } from "../drawer";
 import { createMaskSet } from "./mask-set";
 
 export interface PixelGridRuntimeController {
   update(delta: number): void;
   render(renderer: IRenderer, alpha: number): void;
+  /** Draws with it from the next frame, or with Canvas 2D if null. */
+  setDrawer(drawer: PixelGridDrawer | null): void;
   triggerRipple(x: number, y: number): void;
   /** Rebuilds the grid in place: surviving cells, masks, ripples and timeline carry over. */
   resize(width: number, height: number): void;
@@ -125,6 +128,8 @@ export function createPixelGridRuntimeController(
       influenceOptions: influenceOptions
     });
   let maskWeightCache = createMaskWeightCache();
+  let drawer: PixelGridDrawer | null = null;
+  const drawFrame: PixelGridDrawFrame = { alpha: 1, minSize: 0, version: 0 };
   const renderViewport: PixelRenderViewport = {
     minX: 0,
     maxX: 0,
@@ -311,33 +316,28 @@ export function createPixelGridRuntimeController(
     },
 
     render(renderer: IRenderer, alpha: number): void {
-      if (resolvedConfig.performance.viewportCulling) {
-        const size = params.engine.getSize?.();
-        if (size) {
-          const padding = resolvedConfig.performance.cullingPadding;
-          renderViewport.minX = -padding;
-          renderViewport.minY = -padding;
-          renderViewport.maxX = size.width + padding;
-          renderViewport.maxY = size.height + padding;
-
-          renderPixelCells(
-            renderer,
-            buffer,
-            resolvedConfig.performance.minRenderableSize,
-            renderViewport,
-            alpha
-          );
-          return;
-        }
+      const { viewportCulling, cullingPadding, minRenderableSize } = resolvedConfig.performance;
+      if (drawer) {
+        drawFrame.alpha = alpha;
+        drawFrame.minSize = minRenderableSize;
+        drawFrame.version = runtime.version;
+        if (drawer.draw(renderer.getContext(), buffer, drawFrame)) return;
       }
 
-      renderPixelCells(
-        renderer,
-        buffer,
-        resolvedConfig.performance.minRenderableSize,
-        undefined,
-        alpha
-      );
+      const size = viewportCulling ? params.engine.getSize?.() : undefined;
+      if (size) {
+        renderViewport.minX = -cullingPadding;
+        renderViewport.minY = -cullingPadding;
+        renderViewport.maxX = size.width + cullingPadding;
+        renderViewport.maxY = size.height + cullingPadding;
+      }
+      renderPixelCells(renderer, buffer, minRenderableSize, size ? renderViewport : undefined, alpha);
+    },
+
+    setDrawer(next: PixelGridDrawer | null): void {
+      if (next === drawer) return;
+      drawer?.dispose?.();
+      drawer = next;
     },
 
     triggerRipple(x: number, y: number): void {
@@ -384,6 +384,7 @@ export function createPixelGridRuntimeController(
       for (const noise of baseInfluences.noises) noise?.setCenter(x, y);
       maskSet.setPlace({ width, height, gap: effectiveGap });
       maskState.refreshTransition();
+      runtime.version++;
       frameGate.invalidate();
     },
 
@@ -423,6 +424,7 @@ export function createPixelGridRuntimeController(
       runtime.imageMaskWeightCache.fill(0);
       runtime.textMaskWeightCache.fill(0);
       maskWeightCache = createMaskWeightCache();
+      runtime.version++;
       frameGate.invalidate();
     },
 
@@ -431,6 +433,8 @@ export function createPixelGridRuntimeController(
       runtime.recycledRipples.length = 0;
       effectsPipeline.dispose();
       maskSet.dispose();
+      drawer?.dispose?.();
+      drawer = null;
     },
 
     getCellBufferForDebug(): PixelCellBuffer {

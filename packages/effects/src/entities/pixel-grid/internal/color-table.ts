@@ -3,8 +3,8 @@
  * CSS color works: Canvas 2D draws with the original text.
  */
 export class ColorTable {
-  /** CSS text of every color, by number. */
-  readonly css: string[] = [];
+  /** CSS text of every color, by number. Colors are only added, until `clear`. */
+  css: string[] = [];
   private readonly numbers = new Map<string, number>();
 
   add(color: string): number {
@@ -19,7 +19,7 @@ export class ColorTable {
 
   /** Forgets every color. Cells must be given new numbers right after. */
   clear(): void {
-    this.css.length = 0;
+    this.css = []; // a new array, so that copies kept elsewhere notice
     this.numbers.clear();
   }
 
