@@ -6,6 +6,7 @@ export default defineConfig({
     alias: {
       "@kinepix/core": resolve(__dirname, "packages/core/src/index.ts"),
       "@kinepix/effects": resolve(__dirname, "packages/effects/src/index.ts"),
+      "@kinepix/gpu": resolve(__dirname, "packages/gpu/src/index.ts"),
       "@kinepix/react": resolve(__dirname, "packages/react/src/index.ts")
     }
   },
