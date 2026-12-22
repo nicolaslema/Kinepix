@@ -49,16 +49,17 @@ export function Demo() {
 
 function gridVanilla(values: Values): string {
   const { gridConfig, preset = "minimal", influenceOptions, quality, devicePixelRatio } = buildGrid(values);
+  const webgl = values["stage.drawer"] !== "canvas2d";
   const options = [quality && `quality: "${quality}"`, devicePixelRatio && `devicePixelRatio: ${devicePixelRatio}`].filter(Boolean);
   return `import { Engine } from "@kinepix/core";
-import { PixelGridEffect } from "@kinepix/effects";
+import { PixelGridEffect } from "@kinepix/effects";${webgl ? `\nimport { createGridDrawer } from "@kinepix/gpu";` : ""}
 
 const canvas = document.querySelector("canvas");
 const { clientWidth: width, clientHeight: height } = canvas;
 const engine = new Engine({ canvas, width, height${options.map((option) => `, ${option}`).join("")} });
 
 const effect = new PixelGridEffect(engine, width, height, ${literal(mergePixelOptions(createPixelPreset(preset), gridConfig))}${influenceOptions ? `, ${literal(influenceOptions)}` : ""});
-
+${webgl ? "effect.setDrawer(createGridDrawer());\n" : ""}
 engine.addEntity(effect);
 engine.start();
 canvas.addEventListener("click", (event) => effect.triggerRipple(event.offsetX, event.offsetY));

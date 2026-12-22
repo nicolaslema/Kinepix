@@ -116,3 +116,6 @@ jobs:
 
       - name: Scenes And Sweeps
         run: npm run test:playground -- --software
+
+      - name: Canvas 2D And WebGL2 Look The Same
+        run: npm run test:drawers -- --software

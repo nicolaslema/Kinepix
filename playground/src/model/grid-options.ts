@@ -58,7 +58,8 @@ export const gridGroups: Group[] = [
     id: "stage", title: "Entorno", tab: "Base",
     options: [
       select("stage.frame", "Dónde se ve", "full", [["full", "Lienzo completo"], ["card", "Tarjeta con contenido"], ["page", "Página con scroll"]]),
-      select("stage.api", "Se monta con", "react", [["react", "React"], ["vanilla", "Sin React"]], { hint: "Sin React usa Engine y PixelGridEffect directamente, sin las opciones de Página. Ahí los cambios se aplican en vivo, sin reiniciar la grilla." })
+      select("stage.api", "Se monta con", "react", [["react", "React"], ["vanilla", "Sin React"]], { hint: "Sin React usa Engine y PixelGridEffect directamente, sin las opciones de Página. Ahí los cambios se aplican en vivo, sin reiniciar la grilla." }),
+      select("stage.drawer", "Dibujo", "auto", [["auto", "Automático"], ["canvas2d", "Canvas 2D"]], { hint: "Automático usa WebGL2 si hay placa de video y la grilla es grande. Se ve igual, solo cambia el costo." })
     ]
   },
   {

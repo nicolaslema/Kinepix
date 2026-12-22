@@ -1,7 +1,8 @@
 // Benchmarks update + real Canvas 2D drawing in Chrome, using the built packages.
-// Usage: npm run bench:chrome -- [--frames=40] [--shots=<dir>] [--detail]
+// Usage: npm run bench:chrome -- [--frames=40] [--shots=<dir>] [--detail | --gpu]
 // --detail measures each feature on its own instead of the full scene at several sizes.
-// The canvas is created with willReadFrequently, so Chrome rasterizes it on the CPU: results
+// --gpu compares drawing with Canvas 2D and with WebGL2, both on the graphics card.
+// Otherwise the canvas is created with willReadFrequently, so Chrome rasterizes it on the CPU: results
 // are comparable between runs and machines without a GPU, but they are not GPU frame times.
 /* global window, document */
 import { createServer } from "node:http";
@@ -13,14 +14,16 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/
 const frames = Math.max(5, Number(args.frames ?? 40));
 const modules = {
   "/core.mjs": "packages/core/dist/index.mjs",
-  "/effects.mjs": "packages/effects/dist/index.mjs"
+  "/effects.mjs": "packages/effects/dist/index.mjs",
+  "/gpu.mjs": "packages/gpu/dist/index.mjs"
 };
 const html = `<!DOCTYPE html><style>body{margin:0}</style><canvas id="c"></canvas>
 <script type="importmap">{"imports":{"@kinepix/core":"/core.mjs","@kinepix/effects":"/effects.mjs"}}</script>
 <script type="module">
 import { Engine } from "@kinepix/core";
 import { PixelGridEffect } from "@kinepix/effects";
-window.PE = { Engine, PixelGridEffect };
+import { createGridDrawer } from "/gpu.mjs";
+window.PE = { Engine, PixelGridEffect, createGridDrawer };
 </script>`;
 
 const server = createServer(async (req, res) => {
@@ -35,10 +38,10 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 
-function run({ gap, dpr, frames, config, ripples = 0, warmup = 20 }) {
+function run({ gap, dpr, frames, config, ripples = 0, warmup = 20, drawer = null }) {
   const [width, height] = [1920, 1080];
   const canvas = document.getElementById("c");
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const ctx = canvas.getContext("2d", { willReadFrequently: !drawer });
   const engine = new window.PE.Engine({ canvas, width, height, devicePixelRatio: dpr, clearColor: "#15183f" });
   const base = { colors: ["#5fe0e0", "#2f97b5", "#ff9452", "#5a3f8a"], gap, expandEase: 0.08, breathSpeed: 1 };
   const effect = new window.PE.PixelGridEffect(engine, width, height, config ? { ...base, ...config } : {
@@ -49,6 +52,8 @@ function run({ gap, dpr, frames, config, ripples = 0, warmup = 20 }) {
     textMask: { text: "PIXEL", font: "700 420px Arial", strength: 1.5, blurRadius: 2 },
     initialMask: "text"
   });
+  const webgl = drawer === "webgl2" ? window.PE.createGridDrawer() : null;
+  effect.setDrawer(webgl);
   engine.addEntity(effect);
   const mouse = engine.getInput().getMouse();
   Object.assign(mouse, { x: width / 2, y: height / 2, inside: true });
@@ -57,6 +62,29 @@ function run({ gap, dpr, frames, config, ripples = 0, warmup = 20 }) {
 
   const step = 1000 / 60;
   const samples = { update: [], draw: [] };
+  if (drawer) {
+    // Reading every frame would move the canvas to the CPU, so only the whole run is timed
+    let updating = 0;
+    let start = 0;
+    let script = 0;
+    for (let i = -warmup; i < frames; i++) {
+      if (i === 0) {
+        ctx.getImageData(0, 0, 1, 1);
+        updating = script = 0;
+        start = performance.now();
+      }
+      const a = performance.now();
+      engine.update(step);
+      const b = performance.now();
+      engine.render(1, step);
+      updating += b - a;
+      script += performance.now() - b;
+    }
+    ctx.getImageData(0, 0, 1, 1);
+    const total = performance.now() - start;
+    if (webgl && webgl.getBackend() !== "webgl2") throw new Error("WebGL2 with a graphics card is not available");
+    return { cells: effect.getDebugSnapshot().totalCells, update: updating / frames, script: script / frames, draw: (total - updating) / frames };
+  }
   for (let i = -warmup; i < frames; i++) {
     const a = performance.now();
     engine.update(step);
@@ -146,8 +174,26 @@ async function measureScene() {
   }
 }
 
+async function measureBackends() {
+  console.log(`Chrome ${browser.version()}, 1920x1080, ${frames} frames per scenario, drawing on the graphics card (average ms)`);
+  console.log("\"script\" is the part of drawing that keeps the page busy.\n");
+  console.log("| gap | dpr | cells | update | Canvas 2D | WebGL2 | script, Canvas 2D | script, WebGL2 |\n|---|---|---|---|---|---|---|---|");
+  for (const dpr of [1, 2]) {
+    for (const gap of [12, 6, 4]) {
+      const results = [];
+      for (const drawer of ["canvas2d", "webgl2"]) {
+        const { page, result } = await measure({ gap, dpr, drawer, frames: Math.max(frames, 60) });
+        results.push(result);
+        await page.close();
+      }
+      const [flat, gpu] = results;
+      console.log(`| ${gap} | ${dpr} | ${flat.cells} | ${f(gpu.update)} | ${f(flat.draw)} | ${f(gpu.draw)} | ${f(flat.script)} | ${f(gpu.script)} |`);
+    }
+  }
+}
+
 try {
-  await ("detail" in args ? measureFeatures() : measureScene());
+  await ("gpu" in args ? measureBackends() : "detail" in args ? measureFeatures() : measureScene());
 } finally {
   await browser.close();
   server.close();

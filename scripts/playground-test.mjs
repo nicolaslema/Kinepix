@@ -112,6 +112,18 @@ async function views(browser) {
   if ((await stage.locator("canvas").getAttribute("data-same")) !== "yes") fail("live options", "the canvas was created again");
   await gap.fill(initialGap);
 
+  at("drawing backends");
+  await page.locator(".scenes li > button:first-child", { hasText: "Grilla densa" }).click();
+  const backend = page.locator(".status div", { hasText: "Dibujo" }).locator("dd");
+  await setMode("stage.drawer", "canvas2d");
+  await backend.filter({ hasText: "Canvas 2D" }).waitFor();
+  if (colors(await stage.screenshot()) < 4) fail("drawing backends", "Canvas 2D looks empty");
+  await setMode("stage.drawer", "auto");
+  // Without a graphics card the automatic mode stays on Canvas 2D
+  await backend.filter({ hasText: software || process.env.CI ? "Canvas 2D" : "WebGL2" }).waitFor();
+  await page.waitForTimeout(300);
+  if (colors(await stage.screenshot()) < 4) fail("drawing backends", "WebGL2 looks empty");
+
   at("compare");
   await page.getByRole("button", { name: "Comparar", exact: true }).click();
   await page.locator('[data-path="grid.gap"] input[type=number]').fill("30");

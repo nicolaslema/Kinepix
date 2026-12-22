@@ -7,7 +7,7 @@ import { gzipSync } from "node:zlib";
 const limits = {
   "core/dist/index.mjs": 5,
   "effects/dist/index.mjs": 40,
-  "gpu/dist/index.mjs": 15,
+  "gpu/dist/index.mjs": 18,
   "gpu/dist/react.mjs": 3,
   "react/dist/index.mjs": 17
 };

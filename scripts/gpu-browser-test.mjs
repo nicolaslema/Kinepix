@@ -46,11 +46,183 @@ function helpers() {
   };
 }
 
+/** Runs in the page before each test: a grid of cells, and its drawing with fillRect to compare. */
+function gridHelpers() {
+  window.makeCells = (columns, rows, gap, css = ["#ff0000", "#00ff00", "#0000ff"]) => {
+    const count = columns * rows;
+    const array = (value) => Float32Array.from({ length: count }, (_, i) => value(i));
+    return {
+      count, gap,
+      x: array((i) => Math.floor(i / rows) * gap), y: array((i) => (i % rows) * gap),
+      size: array((i) => gap * (0.4 + (i % 7) / 12)), previousSize: array((i) => gap * (0.3 + (i % 5) / 9)),
+      offsetX: array((i) => (i % 3) * 0.7), previousOffsetX: array(() => 0),
+      offsetY: array((i) => (i % 4) * -0.6), previousOffsetY: array(() => 0.2),
+      opacity: array((i) => 0.4 + (i % 6) / 10), previousOpacity: array(() => 1),
+      color: Uint32Array.from({ length: count }, (_, i) => i % css.length), colors: { css }
+    };
+  };
+  window.frame = { alpha: 0.4, minSize: 0.5, version: 1 };
+  window.context2d = (width, height) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    return canvas.getContext("2d", { willReadFrequently: true });
+  };
+  window.fillCells = (context, cells, { alpha, minSize }) => {
+    const mix = (a, b, i) => a[i] + (b[i] - a[i]) * alpha;
+    context.save();
+    for (let i = 0; i < cells.count; i++) {
+      const size = mix(cells.previousSize, cells.size, i);
+      if (size <= minSize) continue;
+      context.globalAlpha = mix(cells.previousOpacity, cells.opacity, i);
+      context.fillStyle = cells.colors.css[cells.color[i]];
+      context.fillRect(
+        cells.x[i] + mix(cells.previousOffsetX, cells.offsetX, i) + (cells.gap - size) / 2,
+        cells.y[i] + mix(cells.previousOffsetY, cells.offsetY, i) + (cells.gap - size) / 2, size, size
+      );
+    }
+    context.restore();
+  };
+  window.largestDifference = (a, b) => {
+    const [first, second] = [a, b].map((context) => context.getImageData(0, 0, context.canvas.width, context.canvas.height).data);
+    let largest = 0;
+    // As seen over black, because the color of an almost transparent pixel is not precise
+    for (let i = 0; i < first.length; i += 4) {
+      for (let c = 0; c < 3; c++) largest = Math.max(largest, Math.abs(first[i + c] * first[i + 3] - second[i + c] * second[i + 3]) / 255);
+      largest = Math.max(largest, Math.abs(first[i + 3] - second[i + 3]));
+    }
+    return largest;
+  };
+  window.internals = (drawer) => drawer[Symbol.for("@kinepix/gpu/internals")];
+  window.createDrawer = (options) => window.gpu.createGridDrawer({ software: true, minCells: 0, ...options });
+}
+
 const RED = [255, 0, 0];
 const near = (actual, expected, message) =>
   assert(actual.every((v, i) => Math.abs(v - expected[i]) <= 40), `${message}: got ${actual}, expected ${expected}`);
 
 const tests = {
+  "grid: same drawing as fillRect, over other content, with a camera, and with any CSS color": async (page) => {
+    const differences = await page.evaluate(() => {
+      const setups = {
+        plain: () => {},
+        content: (context) => { context.fillStyle = "#805020"; context.fillRect(10, 10, 90, 60); },
+        camera: (context) => context.setTransform(1.5, 0, 0, 1.5, -40, 25),
+        stretched: (context) => context.setTransform(2, 0, 0, 1.25, 0, 0)
+      };
+      const css = ["rgba(255, 0, 0, 0.5)", "hsl(200 80% 50%)", "oklch(70% 0.15 140)", "white", "transparent"];
+      return Object.entries(setups).map(([name, setup]) => {
+        const cells = window.makeCells(30, 20, 8, css);
+        const drawer = window.createDrawer();
+        const [a, b] = [0, 1].map(() => window.context2d(300, 200));
+        for (const context of [a, b]) setup(context);
+        window.fillCells(a, cells, window.frame);
+        if (!drawer.draw(b, cells, window.frame)) return [name, "not drawn"];
+        drawer.dispose();
+        return [name, window.largestDifference(a, b)];
+      });
+    });
+    for (const [name, difference] of differences) assert(difference <= 8, `${name}: ${difference}`);
+  },
+  "grid: 40 grids of different sizes share one context, and free it at the end": async (page) => {
+    const result = await page.evaluate(async () => {
+      const grids = Array.from({ length: 40 }, (_, i) => {
+        const cells = window.makeCells(10 + i, 12, 6 + (i % 5));
+        const [a, b] = [0, 1].map(() => window.context2d(60 + i * 9, 120 - i));
+        return { cells, a, b, drawer: window.createDrawer() };
+      });
+      let largest = 0;
+      for (let round = 0; round < 3; round++) {
+        for (const { cells, a, b, drawer } of grids) {
+          cells.size.fill(3 + round);
+          const frame = { ...window.frame, version: round + 1 };
+          for (const context of [a, b]) context.clearRect(0, 0, 999, 999);
+          window.fillCells(a, cells, frame);
+          if (!drawer.draw(b, cells, frame)) return "not drawn";
+          largest = Math.max(largest, window.largestDifference(a, b));
+        }
+      }
+      const surfaces = new Set(grids.map(({ drawer }) => window.internals(drawer)));
+      const [{ gl }] = surfaces;
+      for (const { drawer } of grids) { drawer.dispose(); drawer.dispose(); }
+      await window.wait(1300);
+      // A disposed drawer can be used again
+      const again = grids[0].drawer.draw(grids[0].b, grids[0].cells, window.frame);
+      return { largest, surfaces: surfaces.size, freed: gl.isContextLost(), again };
+    });
+    assert(result.largest <= 8, `difference ${result.largest}`);
+    assert.deepEqual({ ...result, largest: 0 }, { largest: 0, surfaces: 1, freed: true, again: true });
+  },
+  "grid: Canvas 2D takes over while the context is lost, and WebGL2 comes back": async (page) => {
+    const result = await page.evaluate(async () => {
+      const cells = window.makeCells(20, 20, 8);
+      const [a, b] = [0, 1].map(() => window.context2d(160, 160));
+      const drawer = window.createDrawer();
+      const before = drawer.draw(b, cells, window.frame);
+      const extension = window.internals(drawer).gl.getExtension("WEBGL_lose_context");
+      extension.loseContext();
+      const sameTurn = drawer.draw(b, cells, window.frame);
+      await window.wait(50);
+      const lost = [drawer.draw(b, cells, window.frame), drawer.getBackend()];
+      extension.restoreContext();
+      await window.wait(200);
+      b.clearRect(0, 0, 999, 999);
+      const after = drawer.draw(b, cells, window.frame);
+      window.fillCells(a, cells, window.frame);
+      return { before, sameTurn, lost, after, matches: window.largestDifference(a, b) <= 8 };
+    });
+    assert.deepEqual(result, { before: true, sameTurn: false, lost: [false, "canvas2d"], after: true, matches: true });
+  },
+  "grid: leaves to Canvas 2D what it cannot draw": async (page) => {
+    const result = await page.evaluate(() => {
+      const cells = window.makeCells(20, 20, 8);
+      const draw = (setup, options, target = cells) => {
+        const context = window.context2d(160, 160);
+        setup(context);
+        return window.createDrawer(options).draw(context, target, window.frame);
+      };
+      return {
+        rotated: draw((context) => context.rotate(0.3)),
+        mirrored: draw((context) => context.scale(-1, 1)),
+        empty: draw((context) => { context.canvas.width = 0; }),
+        few: draw(() => {}, { minCells: 1000 }),
+        huge: draw((context) => context.scale(500, 500)),
+        normal: draw(() => {})
+      };
+    });
+    assert.deepEqual(result, { rotated: false, mirrored: false, empty: false, few: false, huge: false, normal: true });
+  },
+  "grid: sends new cells, colors and grids, and nothing when the version is the same": async (page) => {
+    const result = await page.evaluate(() => {
+      const [a, b] = [0, 1].map(() => window.context2d(160, 160));
+      const drawer = window.createDrawer();
+      let cells = window.makeCells(20, 20, 8);
+      drawer.draw(b, cells, window.frame);
+      const { gl } = window.internals(drawer);
+      let sent = 0;
+      const original = gl.bufferSubData;
+      gl.bufferSubData = function (...args) { sent++; return original.apply(this, args); };
+      const matches = (version) => {
+        for (const context of [a, b]) context.clearRect(0, 0, 999, 999);
+        window.fillCells(a, cells, { ...window.frame, version });
+        drawer.draw(b, cells, { ...window.frame, version });
+        return window.largestDifference(a, b) <= 8;
+      };
+      const same = matches(1);
+      const idle = sent;
+      cells.size.fill(5);
+      const moved = matches(2);
+      cells.colors.css.push("#ffffff"); // a longer palette
+      cells.color.fill(3);
+      const recolored = matches(3);
+      cells.colors.css = ["#ffff00", "#00ffff", "#ff00ff", "#808080"]; // another one, just as long
+      const replaced = matches(3);
+      cells = window.makeCells(12, 30, 5);
+      const rebuilt = matches(3);
+      return { same, idle, moved, recolored, replaced, rebuilt };
+    });
+    assert.deepEqual(result, { same: true, idle: 0, moved: true, recolored: true, replaced: true, rebuilt: true });
+  },
   "50 instances leave no active contexts": async (page) => {
     const lost = await page.evaluate(async () => {
       const contexts = [];
@@ -227,6 +399,7 @@ try {
       await page.goto(url(main));
       await page.waitForFunction(() => window.gpu);
       await page.evaluate(helpers);
+      await page.evaluate(gridHelpers);
       await test(page);
       assert.deepEqual(problems, []);
       console.log(`OK    ${name}`);

@@ -2,10 +2,11 @@ import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, us
 import { Engine as CoreEngine } from "@kinepix/core";
 import { PixelGridEffect, type PixelGridConfig, type PixelGridInfluenceOptions } from "@kinepix/effects";
 import { createPixelPreset, mergePixelOptions, PixelCard, PixelGridCanvas } from "@kinepix/react";
-import type { PixelField as FieldInstance } from "@kinepix/gpu";
+import { createGridDrawer, type GridDrawer, type PixelField as FieldInstance } from "@kinepix/gpu";
 import { PixelField } from "@kinepix/gpu/react";
 import { buildField, buildGrid, readValue, zoomGrid, type GridProps } from "../model/build";
 import { log } from "../model/log";
+import { withSeed } from "../model/seed";
 import type { Engine, Values } from "../model/schema";
 
 export interface Stats {
@@ -13,6 +14,7 @@ export interface Stats {
   /** Milliseconds of JavaScript per frame. */
   script: number;
   items: number;
+  backend?: "webgl2" | "canvas2d";
   active?: number;
 }
 export type Probe = RefObject<(() => Stats | null) | null>;
@@ -65,30 +67,28 @@ function useSize(): [RefObject<HTMLDivElement | null>, { width: number; height: 
   return [ref, size];
 }
 
-/** The same seed for every grid: colors and phases match between variants, so only the option changes. */
-function withSeed<T>(create: () => T): T {
-  const original = Math.random;
-  let s = 7;
-  Math.random = () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  try {
-    return create();
-  } finally {
-    Math.random = original;
-  }
-}
-
 type CreateEffect = (engine: CoreEngine, width: number, height: number, config: PixelGridConfig, influence?: PixelGridInfluenceOptions) => PixelGridEffect;
 
-function useMeasuredEffect(probe?: Probe): CreateEffect {
+function useMeasuredEffect(webgl: boolean, probe?: Probe): CreateEffect {
+  const current = useRef<{ effect: PixelGridEffect; drawer: GridDrawer | null } | null>(null);
+  const useWebgl = useRef(webgl);
+  const applyDrawer = useCallback(() => {
+    if (!current.current) return;
+    current.current.drawer = useWebgl.current ? createGridDrawer() : null;
+    current.current.effect.setDrawer(current.current.drawer);
+  }, []);
+  useEffect(() => {
+    if (useWebgl.current === webgl) return;
+    useWebgl.current = webgl;
+    applyDrawer();
+  }, [webgl, applyDrawer]);
+
   return useCallback((engine, width, height, config, influence) => {
     const effect = withSeed(() => new PixelGridEffect(engine, width, height, config, influence, {
       onMaskError: ({ maskId, reason }) => log("error", `No se pudo usar la máscara "${maskId}": ${reason}.`)
     }));
+    current.current = { effect, drawer: null };
+    applyDrawer();
     let spent = 0;
     let frames = 0;
     let since = performance.now();
@@ -105,14 +105,14 @@ function useMeasuredEffect(probe?: Probe): CreateEffect {
       probe.current = () => {
         const { totalCells, activeCells } = effect.getDebugSnapshot();
         const now = performance.now();
-        const stats = { fps: (frames * 1000) / (now - since), script: frames ? spent / frames : 0, items: totalCells, active: activeCells };
+        const stats = { fps: (frames * 1000) / (now - since), script: frames ? spent / frames : 0, items: totalCells, active: activeCells, backend: current.current?.drawer?.getBackend() ?? "canvas2d" as const };
         spent = frames = 0;
         since = now;
         return stats;
       };
     }
     return effect;
-  }, [probe]);
+  }, [probe, applyDrawer]);
 }
 
 const PREVIEW_ZOOM = 0.5;
@@ -122,7 +122,7 @@ function GridStage({ values, probe, compact }: Omit<StageProps, "engine">) {
   const width = size?.width;
   const zoom = compact ? PREVIEW_ZOOM : 1;
   const props = useMemo(() => buildGrid(zoom === 1 ? values : zoomGrid(values, zoom), width && width / zoom), [values, width, zoom]);
-  const createGridEffect = useMeasuredEffect(probe);
+  const createGridEffect = useMeasuredEffect(readValue("grid", values, "stage.drawer") === "auto", probe);
   const get = (path: string) => readValue("grid", values, path);
   const frame = compact ? "full" : get("stage.frame");
   const background = String(get("grid.canvasBackground"));

@@ -93,6 +93,7 @@ export function StatusBar({ engine, probe, measuring }: { engine: Engine; probe:
         <div><dt>Velocidad</dt><dd>{stats ? `${number(stats.fps)} fps` : "Sin datos"}</dd></div>
         <div><dt>JavaScript por cuadro</dt><dd>{stats ? `${number(stats.script, 1)} ms` : "Sin datos"}</dd></div>
         <div><dt>{engine === "grid" ? "Celdas" : "Píxeles"}</dt><dd>{stats ? number(stats.items) : "Sin datos"}</dd></div>
+        {stats?.backend && <div><dt>Dibujo</dt><dd>{stats.backend === "webgl2" ? "WebGL2" : "Canvas 2D"}</dd></div>}
         {stats?.active !== undefined && <div><dt>Activas</dt><dd>{number(stats.active)}</dd></div>}
       </dl>}
       <details className={problems ? "has-problems" : undefined}>
