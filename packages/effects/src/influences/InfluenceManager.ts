@@ -1,4 +1,4 @@
-import { Influence, BlendMode } from "./Influence";
+import { Influence, BlendMode, InfluenceColumn, nextInfluenceVersion } from "./Influence";
 import { PixelCellBuffer } from "../entities/pixel-grid/internal/cell-buffer";
 
 interface InfluenceManagerOptions {
@@ -39,12 +39,15 @@ export class InfluenceManager {
 
   private influences: Influence[] = [];
   private dirty = false;
+  private listVersion = nextInfluenceVersion();
 
   private compressionStrength: number;
   private enableSmoothing: boolean;
   private smoothingRadius: number;
   private smoothingBuffer = new Float32Array(0);
   private rowRangeScratch = new Float64Array(4);
+  private columnYs: Float32Array = new Float32Array(0);
+  private columnValues = new Float64Array(0);
 
   constructor(
     private gap: number,
@@ -70,7 +73,7 @@ export class InfluenceManager {
   add(influence: Influence): void {
     if (!this.influences.includes(influence)) {
       this.influences.push(influence);
-      this.dirty = true;
+      this.listChanged();
     }
   }
 
@@ -78,12 +81,27 @@ export class InfluenceManager {
     const index = this.influences.indexOf(influence);
     if (index === -1) return;
     this.influences.splice(index, 1);
-    this.dirty = true;
+    this.listChanged();
   }
 
   clear(): void {
     this.influences = [];
+    this.listChanged();
+  }
+
+  /** Changes whenever the result could change without the pointer moving; null if it always can. */
+  getVersion(): number | null {
+    let version = this.listVersion;
+    for (const influence of this.influences) {
+      if (!influence.getVersion) return null;
+      version = Math.max(version, influence.getVersion());
+    }
+    return version;
+  }
+
+  private listChanged(): void {
     this.dirty = true;
+    this.listVersion = nextInfluenceVersion();
   }
 
   removeDead(): void {
@@ -99,7 +117,7 @@ export class InfluenceManager {
 
     if (write !== before) {
       this.influences.length = write;
-      this.dirty = true;
+      this.listChanged();
     }
   }
 
@@ -150,6 +168,15 @@ export class InfluenceManager {
         continue;
       }
 
+      if (influence.getColumn) {
+        if (this.applyInfluenceByColumn(
+          influence, buffer, getCellIndex, maxSize, minCol, maxCol, minRow, maxRow
+        )) {
+          touchedAny = true;
+        }
+        continue;
+      }
+
       for (let x = minCol; x <= maxCol; x++) {
         for (let y = minRow; y <= maxRow; y++) {
 
@@ -181,6 +208,42 @@ export class InfluenceManager {
         this.smoothField(buffer, getCellIndex);
       }
     }
+  }
+
+  private applyInfluenceByColumn(
+    influence: Influence,
+    buffer: PixelCellBuffer,
+    getCellIndex: (x: number, y: number) => number,
+    maxSize: number,
+    minCol: number,
+    maxCol: number,
+    minRow: number,
+    maxRow: number
+  ): boolean {
+    if (minRow > maxRow) return false;
+    if (this.columnYs.buffer !== buffer.y.buffer || this.columnYs.length !== this.rows) {
+      this.columnYs = buffer.y.subarray(0, this.rows);
+      this.columnValues = new Float64Array(this.rows);
+    }
+    const values = this.columnValues;
+    const column: InfluenceColumn = {
+      x: 0, index: 0, columns: this.columns, ys: this.columnYs, from: minRow, to: maxRow
+    };
+    let touchedAny = false;
+
+    for (let col = minCol; col <= maxCol; col++) {
+      const start = getCellIndex(col, 0);
+      column.index = col;
+      column.x = buffer.x[start];
+      influence.getColumn?.(column, maxSize, values);
+
+      for (let row = minRow; row <= maxRow; row++) {
+        if (values[row] <= 0) continue;
+        touchedAny = true;
+        applyBlendedInfluenceValue(buffer, start + row, influence.blendMode, values[row]);
+      }
+    }
+    return touchedAny;
   }
 
   /**
@@ -270,38 +333,49 @@ export class InfluenceManager {
       this.smoothingBuffer = new Float32Array(buffer.count);
     }
     const temp = this.smoothingBuffer;
+    const source = buffer.targetSize;
+    const { rows, columns } = this;
 
-    for (let x = 0; x < this.columns; x++) {
-      for (let y = 0; y < this.rows; y++) {
+    for (let x = 0; x < columns; x++) {
+      const start = getCellIndex(x, 0);
+      if (this.smoothingRadius !== 1 || x === 0 || x === columns - 1 || rows < 3) {
+        for (let y = 0; y < rows; y++) temp[start + y] = this.averageAround(source, getCellIndex, x, y);
+        continue;
+      }
 
-        const index = getCellIndex(x, y);
+      temp[start] = this.averageAround(source, getCellIndex, x, 0);
+      const left = start - rows;
+      const right = start + rows;
+      for (let y = 1; y < rows - 1; y++) {
+        // Same order as averageAround, so the result is the same to the last bit.
+        temp[start + y] = (
+          source[left + y - 1] + source[left + y] + source[left + y + 1] +
+          source[start + y - 1] + source[start + y] + source[start + y + 1] +
+          source[right + y - 1] + source[right + y] + source[right + y + 1]
+        ) / 9;
+      }
+      temp[start + rows - 1] = this.averageAround(source, getCellIndex, x, rows - 1);
+    }
 
-        let sum = 0;
-        let count = 0;
+    source.set(temp);
+  }
 
-        for (let dx = -this.smoothingRadius; dx <= this.smoothingRadius; dx++) {
-          for (let dy = -this.smoothingRadius; dy <= this.smoothingRadius; dy++) {
-
-            const nx = x + dx;
-            const ny = y + dy;
-
-            if (
-              nx >= 0 && nx < this.columns &&
-              ny >= 0 && ny < this.rows
-            ) {
-              const nIndex = getCellIndex(nx, ny);
-              sum += buffer.targetSize[nIndex];
-              count++;
-            }
-          }
-        }
-
-        temp[index] = sum / count;
+  private averageAround(
+    source: Float32Array,
+    getCellIndex: (x: number, y: number) => number,
+    x: number,
+    y: number
+  ): number {
+    let sum = 0;
+    let count = 0;
+    for (let nx = x - this.smoothingRadius; nx <= x + this.smoothingRadius; nx++) {
+      if (nx < 0 || nx >= this.columns) continue;
+      for (let ny = y - this.smoothingRadius; ny <= y + this.smoothingRadius; ny++) {
+        if (ny < 0 || ny >= this.rows) continue;
+        sum += source[getCellIndex(nx, ny)];
+        count++;
       }
     }
-
-    for (let i = 0; i < buffer.count; i++) {
-      buffer.targetSize[i] = temp[i];
-    }
+    return sum / count;
   }
 }

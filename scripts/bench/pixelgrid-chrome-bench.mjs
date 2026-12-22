@@ -35,7 +35,7 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 
-function run({ gap, dpr, frames, config, ripples = 0 }) {
+function run({ gap, dpr, frames, config, ripples = 0, warmup = 20 }) {
   const [width, height] = [1920, 1080];
   const canvas = document.getElementById("c");
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -57,7 +57,7 @@ function run({ gap, dpr, frames, config, ripples = 0 }) {
 
   const step = 1000 / 60;
   const samples = { update: [], draw: [] };
-  for (let i = -20; i < frames; i++) {
+  for (let i = -warmup; i < frames; i++) {
     const a = performance.now();
     engine.update(step);
     const b = performance.now();
@@ -86,6 +86,7 @@ function run({ gap, dpr, frames, config, ripples = 0 }) {
 const noise = (pattern) => ({ organicNoise: { enabled: true, falloff: "none", pattern, strength: 0.35 } });
 const withEffect = (name, options = {}) => ({ ...noise("waves"), effects: { [name]: { enabled: true, scope: "all", ...options } } });
 const features = {
+  "idle, growing": {},
   "idle": {},
   "noise: waves": noise("waves"),
   "noise: perlin": noise("perlin"),
@@ -123,7 +124,7 @@ async function measureFeatures() {
   console.log("Effects are measured on top of the waves noise.\n");
   console.log("| feature | update | draw |\n|---|---|---|");
   for (const [name, config] of Object.entries(features)) {
-    const { page, result } = await measure({ config, ripples: name === "6 ripples" ? 6 : 0 });
+    const { page, result } = await measure({ config, ripples: name === "6 ripples" ? 6 : 0, warmup: name === "idle" ? 400 : 20 });
     console.log(`| ${name} | ${f(result.update)} | ${f(result.draw)} |`);
     await page.close();
   }

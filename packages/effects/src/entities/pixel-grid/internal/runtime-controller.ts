@@ -13,6 +13,7 @@ import { createMaskStateMachine } from "./mask-state-machine";
 import { applyBreathingSystem } from "./breathing-system";
 import { PixelRenderViewport, renderPixelCells } from "./render-pass";
 import { runPixelGridUpdatePipeline } from "./update-pipeline";
+import { createFrameGate } from "./frame-gate";
 import { setupBaseInfluences } from "./influence-setup";
 import { DEFAULT_PIXEL_GRID_RUNTIME_TUNING } from "./runtime-tuning";
 import { createMaskWeightCacheCoordinator } from "./mask-weight-cache";
@@ -267,10 +268,24 @@ export function createPixelGridRuntimeController(
   // Reads pipelineParams.delta (set just before this runs each frame) rather than closing
   // over a `delta` parameter -- a closure created once here has no per-call `delta` binding
   // to capture, unlike the old per-frame closure it replaces.
+  const advancePostEffects = (): void => effectsPipeline.update(pipelineParams.delta);
   const applyPostEffects = (): void => {
-    effectsPipeline.update(pipelineParams.delta);
     effectsPipeline.apply(buffer);
   };
+
+  const isStill = (hasActiveCells: boolean): boolean => {
+    const { hoverEffects, breathing } = params.resolvedConfig;
+    if (breathing.enabled && hasActiveCells) return false;
+    const jitters =
+      !!params.influenceOptions.hover && params.engine.mouse.inside && hoverEffects.mode === "reactive" &&
+      hoverEffects.displace > 0 && hoverEffects.jitter > 0;
+    return !jitters && effectsPipeline.isIdle(hasActiveCells);
+  };
+  const frameGate = createFrameGate({
+    pointer: params.engine.mouse,
+    getInfluencesVersion: () => influenceManager.getVersion(),
+    isStill
+  });
 
   const pipelineParams: Parameters<typeof runPixelGridUpdatePipeline>[0] = {
     delta: 0,
@@ -283,7 +298,9 @@ export function createPixelGridRuntimeController(
     prepareMaskWeightRecompute,
     writeCellMaskWeights,
     applyHoverBreathingAndRipple,
-    applyPostEffects
+    advancePostEffects,
+    applyPostEffects,
+    frameGate
   };
 
   return {
@@ -370,7 +387,7 @@ export function createPixelGridRuntimeController(
 
       const previousBuffer = buffer;
       const map = createResizeMap(previousSize, { columns, rows });
-      buffer = createCellBuffer(columns, rows, effectiveGap, params.config.colors);
+      buffer = createCellBuffer(columns, rows, effectiveGap, params.config.colors, previousBuffer.colors);
       copySurvivingCells(previousBuffer, buffer, map);
       pipelineParams.buffer = buffer;
 
@@ -392,6 +409,7 @@ export function createPixelGridRuntimeController(
         textMasks[i].influence.setCenter(mask.centerX ?? x, mask.centerY ?? y);
       });
       maskState.refreshTransition();
+      frameGate.invalidate();
     },
 
     destroy(): void {

@@ -1,4 +1,3 @@
-import { PixelCellBuffer, resetVisualState, snapshotPreviousState } from "./cell-buffer";
 import { RippleInfluence } from "../../../influences/RippleInfluence";
 
 export interface PixelGridRuntimeState {
@@ -21,18 +20,6 @@ export function createPixelGridRuntimeState(
     imageMaskWeightCache: new Float32Array(cellCount),
     textMaskWeightCache: new Float32Array(cellCount)
   };
-}
-
-export function resetCell(buffer: PixelCellBuffer, index: number): void {
-  snapshotPreviousState(buffer, index);
-  buffer.targetSize[index] = 0;
-  resetVisualState(buffer, index);
-}
-
-export function resetCells(buffer: PixelCellBuffer): void {
-  for (let i = 0; i < buffer.count; i++) {
-    resetCell(buffer, i);
-  }
 }
 
 export function compactAliveRipples(

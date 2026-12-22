@@ -17,6 +17,7 @@ export interface PixelGridEffectsPipeline {
   update(delta: number): void;
   apply(buffer: PixelCellBuffer): void;
   resize(buffer: PixelCellBuffer, map: Int32Array): void;
+  isIdle(hasActiveCells: boolean): boolean;
   dispose(): void;
 }
 
@@ -64,7 +65,7 @@ export function createPixelGridEffectsPipeline(
   }
 
   if (params.effects.chromaticBreathing.enabled) {
-    pipelineEffects.push(new ChromaticBreathingEffect(params.effects.chromaticBreathing));
+    pipelineEffects.push(new ChromaticBreathingEffect(params.effects.chromaticBreathing, params.buffer));
   }
 
   if (params.effects.scanLineReveal.enabled) {
@@ -116,6 +117,10 @@ export function createPixelGridEffectsPipeline(
       for (let i = 0; i < pipelineEffects.length; i++) {
         pipelineEffects[i].resize?.(buffer, map);
       }
+    },
+
+    isIdle(hasActiveCells: boolean): boolean {
+      return pipelineEffects.every((effect) => effect.isIdle?.(hasActiveCells) ?? false);
     },
 
     dispose(): void {

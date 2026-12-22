@@ -1,4 +1,4 @@
-import { Influence, BlendMode } from "../Influence";
+import { Influence, BlendMode, nextInfluenceVersion } from "../Influence";
 
 export abstract class MaskInfluence implements Influence {
   priority = 8;
@@ -18,6 +18,13 @@ export abstract class MaskInfluence implements Influence {
   protected sampleBlockY = 1;
 
   protected buffer!: Float32Array;
+
+  /** For subclasses that only change on demand: they expose it as `getVersion`. */
+  protected version = nextInfluenceVersion();
+
+  protected touch(): void {
+    this.version = nextInfluenceVersion();
+  }
 
   constructor(
     protected centerX: number,
@@ -50,6 +57,7 @@ export abstract class MaskInfluence implements Influence {
   setCenter(x: number, y: number): void {
     this.centerX = x;
     this.centerY = y;
+    this.touch();
   }
 
   getBuffer(): Float32Array {

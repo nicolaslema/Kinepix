@@ -6,10 +6,10 @@ import {
   getInterpolatedOffsetY,
   getInterpolatedOpacity,
   getInterpolatedSize,
-  resetVisualState,
-  snapshotPreviousState,
-  updateCell
+  resetCells
 } from "./cell-buffer";
+import { ColorTable } from "./color-table";
+import { colorOf } from "./test-utils/cell-buffer";
 
 describe("cell-buffer", () => {
   it("creates a buffer sized columns*rows with maxSize/gap collapsed to a shared scalar", () => {
@@ -53,8 +53,8 @@ describe("cell-buffer", () => {
   it("initializes color/baseColor to the same picked color and everything else to 0", () => {
     const buffer = createCellBuffer(1, 1, 10, ["#abcdef"]);
 
-    expect(buffer.color[0]).toBe("#abcdef");
-    expect(buffer.baseColor[0]).toBe("#abcdef");
+    expect(colorOf(buffer, 0)).toBe("#abcdef");
+    expect(buffer.baseColor[0]).toBe(buffer.color[0]);
     expect(buffer.size[0]).toBe(0);
     expect(buffer.targetSize[0]).toBe(0);
     expect(buffer.offsetX[0]).toBe(0);
@@ -75,44 +75,29 @@ describe("cell-buffer", () => {
     expect(getBreathFactor(buffer, 0, 500, 1.5)).toBeCloseTo(expected, 10);
   });
 
-  it("updateCell eases size toward targetSize", () => {
-    const buffer = createCellBuffer(1, 1, 10, ["#111111"]);
-    buffer.size[0] = 0;
-    buffer.targetSize[0] = 10;
-
-    updateCell(buffer, 0, 0.5);
-
-    expect(buffer.size[0]).toBeCloseTo(5, 10);
-  });
-
-  it("snapshotPreviousState copies current fields into previous*", () => {
-    const buffer = createCellBuffer(1, 1, 10, ["#111111"]);
-    buffer.size[0] = 3;
-    buffer.offsetX[0] = 1;
-    buffer.offsetY[0] = -1;
-    buffer.opacity[0] = 0.5;
-
-    snapshotPreviousState(buffer, 0);
-
-    expect(buffer.previousSize[0]).toBe(3);
-    expect(buffer.previousOffsetX[0]).toBe(1);
-    expect(buffer.previousOffsetY[0]).toBe(-1);
-    expect(buffer.previousOpacity[0]).toBe(0.5);
-  });
-
-  it("resetVisualState zeroes offsets, restores baseColor, and resets opacity to 1", () => {
+  it("resetCells keeps the current state as previous and clears offsets, color, opacity and target", () => {
     const buffer = createCellBuffer(1, 1, 10, ["#334155"]);
+    buffer.size[0] = 3;
+    buffer.targetSize[0] = 4;
     buffer.offsetX[0] = 5;
     buffer.offsetY[0] = -2;
-    buffer.opacity[0] = 0.2;
-    buffer.color[0] = "#ff0000";
+    buffer.opacity[0] = 0.5;
+    buffer.color[0] = buffer.colors.add("#ff0000");
 
-    resetVisualState(buffer, 0);
+    resetCells(buffer);
 
-    expect(buffer.offsetX[0]).toBe(0);
-    expect(buffer.offsetY[0]).toBe(0);
-    expect(buffer.opacity[0]).toBe(1);
-    expect(buffer.color[0]).toBe("#334155");
+    expect([buffer.previousSize[0], buffer.previousOffsetX[0], buffer.previousOffsetY[0], buffer.previousOpacity[0]])
+      .toEqual([3, 5, -2, 0.5]);
+    expect([buffer.size[0], buffer.targetSize[0], buffer.offsetX[0], buffer.offsetY[0], buffer.opacity[0]])
+      .toEqual([3, 0, 0, 0, 1]);
+    expect(colorOf(buffer, 0)).toBe("#334155");
+  });
+
+  it("numbers each CSS color once, whatever its format", () => {
+    const table = new ColorTable();
+    const numbers = table.addAll(["red", "#fff", "red", "oklch(70% 0.1 200)"]);
+    expect(Array.from(numbers)).toEqual([0, 1, 0, 2]);
+    expect(table.css).toEqual(["red", "#fff", "oklch(70% 0.1 200)"]);
   });
 
   it("getInterpolated* lerp between previous* and current fields", () => {

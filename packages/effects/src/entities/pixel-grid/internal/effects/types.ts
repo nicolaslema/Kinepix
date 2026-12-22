@@ -7,5 +7,10 @@ export interface PixelGridPostEffect {
   apply(buffer: PixelCellBuffer): void;
   /** `map[i]` is the previous index of cell `i`, or -1 for a new cell. */
   resize?(buffer: PixelCellBuffer, map: Int32Array): void;
+  /**
+   * True when another frame would give the same cells, if the rest of the grid stays as it
+   * is. Called after `update`. An effect without it keeps the grid computing every frame.
+   */
+  isIdle?(hasActiveCells: boolean): boolean;
   dispose?(): void;
 }

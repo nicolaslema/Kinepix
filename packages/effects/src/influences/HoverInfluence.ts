@@ -18,6 +18,10 @@ export class HoverInfluence implements Influence {
     void this.breathSpeed;
   }
 
+  getVersion(): number {
+    return 0; // only depends on the pointer
+  }
+
   isAlive(): boolean {
     return true;
   }

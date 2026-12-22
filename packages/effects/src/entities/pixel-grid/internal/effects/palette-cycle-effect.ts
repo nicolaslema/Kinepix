@@ -12,15 +12,16 @@ export class PaletteCycleEffect implements PixelGridPostEffect {
   readonly order = 30;
 
   private phase = 0;
+  private appliedShift = -1;
   private baseIndices: Uint32Array;
-  private readonly paletteIndexByColor = new Map<string, number>();
-  private readonly palette: readonly string[];
+  private readonly paletteIndexByColor = new Map<number, number>();
+  private readonly palette: Uint32Array;
 
   constructor(
     private readonly options: ResolvedPaletteCycleEffectOptions,
     buffer: PixelCellBuffer
   ) {
-    this.palette = options.palette;
+    this.palette = buffer.colors.addAll(options.palette);
     for (let i = 0; i < this.palette.length; i++) {
       if (!this.paletteIndexByColor.has(this.palette[i])) {
         this.paletteIndexByColor.set(this.palette[i], i);
@@ -51,11 +52,20 @@ export class PaletteCycleEffect implements PixelGridPostEffect {
     this.phase += delta * 0.001 * this.options.speed;
   }
 
+  private getShift(): number {
+    return Math.floor(this.phase * this.palette.length) % this.palette.length;
+  }
+
+  isIdle(): boolean {
+    return this.palette.length < 2 || this.getShift() === this.appliedShift;
+  }
+
   apply(buffer: PixelCellBuffer): void {
     if (this.palette.length < 2) return;
 
     const threshold = this.options.activationThreshold;
-    const shift = Math.floor(this.phase * this.palette.length) % this.palette.length;
+    const shift = this.getShift();
+    this.appliedShift = shift;
     for (let i = 0; i < buffer.count; i++) {
       if (this.options.scope === "activeOnly" && buffer.targetSize[i] <= threshold) {
         continue;

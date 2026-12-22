@@ -1,3 +1,5 @@
+import { ColorTable } from "./color-table";
+
 export interface PixelCellBuffer {
   readonly count: number;
   readonly gap: number;
@@ -21,17 +23,21 @@ export interface PixelCellBuffer {
   readonly breathPhase: Float32Array;
   readonly breathOffset: Float32Array;
 
-  readonly color: string[];
-  readonly baseColor: string[];
+  /** Numbers of `colors`. */
+  readonly color: Uint32Array;
+  readonly baseColor: Uint32Array;
+  readonly colors: ColorTable;
 }
 
 export function createCellBuffer(
   columns: number,
   rows: number,
   gap: number,
-  colors: readonly string[]
+  colors: readonly string[],
+  table = new ColorTable()
 ): PixelCellBuffer {
   const count = columns * rows;
+  const palette = table.addAll(colors);
   const buffer: PixelCellBuffer = {
     count,
     gap,
@@ -49,8 +55,9 @@ export function createCellBuffer(
     previousOpacity: new Float32Array(count).fill(1),
     breathPhase: new Float32Array(count),
     breathOffset: new Float32Array(count),
-    color: new Array(count),
-    baseColor: new Array(count)
+    color: new Uint32Array(count),
+    baseColor: new Uint32Array(count),
+    colors: table
   };
 
   // Single fused loop, x-outer/y-inner, matching getCellIndex's `x * rows + y` mapping and
@@ -63,7 +70,7 @@ export function createCellBuffer(
       buffer.x[i] = x * gap;
       buffer.y[i] = y * gap;
 
-      const color = colors[Math.floor(Math.random() * colors.length)];
+      const color = palette[Math.floor(Math.random() * palette.length)];
       buffer.color[i] = color;
       buffer.baseColor[i] = color;
 
@@ -135,33 +142,39 @@ export function getBreathFactor(
   );
 }
 
-export function updateCell(
-  buffer: PixelCellBuffer,
-  index: number,
-  expandEase: number
-): void {
-  buffer.size[index] +=
-    (buffer.targetSize[index] - buffer.size[index]) * expandEase;
+/** Starts a frame: keeps the current state as the previous one and clears the rest. */
+export function resetCells(buffer: PixelCellBuffer): void {
+  buffer.previousSize.set(buffer.size);
+  buffer.previousOffsetX.set(buffer.offsetX);
+  buffer.previousOffsetY.set(buffer.offsetY);
+  buffer.previousOpacity.set(buffer.opacity);
+  buffer.targetSize.fill(0);
+  buffer.offsetX.fill(0);
+  buffer.offsetY.fill(0);
+  buffer.opacity.fill(1);
+  buffer.color.set(buffer.baseColor);
 }
 
-export function snapshotPreviousState(
-  buffer: PixelCellBuffer,
-  index: number
-): void {
-  buffer.previousSize[index] = buffer.size[index];
-  buffer.previousOffsetX[index] = buffer.offsetX[index];
-  buffer.previousOffsetY[index] = buffer.offsetY[index];
-  buffer.previousOpacity[index] = buffer.opacity[index];
+/** True when the last frame left every cell exactly as it was. */
+export function isSettled(buffer: PixelCellBuffer): boolean {
+  const { size, previousSize, offsetX, previousOffsetX, offsetY, previousOffsetY, opacity, previousOpacity } = buffer;
+  for (let i = 0; i < buffer.count; i++) {
+    if (
+      size[i] !== previousSize[i] || offsetX[i] !== previousOffsetX[i] ||
+      offsetY[i] !== previousOffsetY[i] || opacity[i] !== previousOpacity[i]
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 
-export function resetVisualState(
-  buffer: PixelCellBuffer,
-  index: number
-): void {
-  buffer.offsetX[index] = 0;
-  buffer.offsetY[index] = 0;
-  buffer.color[index] = buffer.baseColor[index];
-  buffer.opacity[index] = 1;
+/** True when some cell has a size to reach. */
+export function hasActiveCells(buffer: PixelCellBuffer): boolean {
+  for (let i = 0; i < buffer.count; i++) {
+    if (buffer.targetSize[i] > 0) return true;
+  }
+  return false;
 }
 
 export function getInterpolatedSize(

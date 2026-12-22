@@ -115,7 +115,12 @@ export class TextMaskInfluence extends MaskInfluence {
 
   protected onUpdate(_: number): void {}
 
+  getVersion(): number {
+    return this.version;
+  }
+
   generateMask(): void {
+    this.touch();
     this.ctx.font = this.font;
 
     const metrics = this.ctx.measureText(this.text);

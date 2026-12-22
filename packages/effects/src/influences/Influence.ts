@@ -44,4 +44,36 @@ export interface Influence {
    * - The two intervals (when 2 are returned) must not overlap.
    */
   getRowRange?(y: number, out: Float64Array): number;
+
+  /**
+   * Optional batch form of getInfluence for influences that cover many cells: writes the
+   * value of every row in `column.from..column.to` into `out[row]`. Must give the same
+   * result as calling getInfluence for each cell.
+   */
+  getColumn?(column: InfluenceColumn, maxSize: number, out: Float64Array): void;
+
+  /**
+   * Optional: a number from `nextInfluenceVersion()` that changes whenever the output could
+   * change for a reason other than the pointer moving. Lets the grid skip frames in which
+   * nothing changes. Leave it out if the output changes on its own over time.
+   */
+  getVersion?(): number;
+}
+
+/** One grid column, as passed to `Influence.getColumn`. */
+export interface InfluenceColumn {
+  x: number;
+  index: number;
+  columns: number;
+  /** World-space y of every row of the grid. */
+  ys: Float32Array;
+  from: number;
+  to: number;
+}
+
+let lastVersion = 0;
+
+/** Versions are unique across influences, so two different states never share one. */
+export function nextInfluenceVersion(): number {
+  return ++lastVersion;
 }

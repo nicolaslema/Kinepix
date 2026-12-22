@@ -43,7 +43,7 @@ function captureCellsSnapshot(effect: PixelGridEffect) {
       ox: round(buffer.offsetX[i]),
       oy: round(buffer.offsetY[i]),
       o: round(buffer.opacity[i]),
-      c: buffer.color[i]
+      c: buffer.colors.css[buffer.color[i]]
     });
   }
 

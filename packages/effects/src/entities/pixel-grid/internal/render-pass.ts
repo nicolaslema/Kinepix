@@ -18,7 +18,7 @@ export function renderPixelCells(
   const ctx = renderer.getContext();
   const renderAlpha = Math.max(0, Math.min(1, alpha));
   const gap = buffer.gap;
-  let currentColor = "";
+  let currentColor = -1;
   let currentOpacity = -1;
 
   for (let i = 0; i < buffer.count; i++) {
@@ -53,7 +53,7 @@ export function renderPixelCells(
     const color = buffer.color[i];
     if (color !== currentColor) {
       currentColor = color;
-      ctx.fillStyle = currentColor;
+      ctx.fillStyle = buffer.colors.css[color];
     }
 
     if (opacity !== currentOpacity) {

@@ -39,6 +39,10 @@ export class MagneticTrailEffect implements PixelGridPostEffect {
     this.points.length = write;
   }
 
+  isIdle(): boolean {
+    return this.points.length === 0;
+  }
+
   apply(buffer: PixelCellBuffer): void {
     if (this.points.length === 0) return;
 

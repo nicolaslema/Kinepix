@@ -115,7 +115,12 @@ export class ImageMaskInfluence extends MaskInfluence {
     };
   }
 
+  getVersion(): number {
+    return this.version;
+  }
+
   generateMask(): void {
+    this.touch();
     if (!this.image.width || !this.image.height) return;
 
     this.width = Math.max(1, Math.floor(this.image.width * this.scale));
@@ -210,6 +215,7 @@ export class ImageMaskInfluence extends MaskInfluence {
   /** Follows a grid spacing change without reloading or resampling the image. */
   setGap(gap: number): void {
     this.gap = gap;
+    this.touch();
     this.updateSampleBlock();
   }
 
