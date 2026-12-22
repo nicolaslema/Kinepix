@@ -1,3 +1,4 @@
+import { boxBlur } from "../../utils/box-blur";
 import { MaskInfluence } from "./MaskInfluence";
 
 export type TextRevealMode = "instant" | "typewriter";
@@ -142,51 +143,7 @@ export class TextMaskInfluence extends MaskInfluence {
     }
 
     if (this.blurRadius > 0) {
-      this.applyBlur();
+      this.buffer = boxBlur(this.buffer, this.width, this.height, this.blurRadius);
     }
-  }
-
-  private applyBlur() {
-    const temp = new Float32Array(this.buffer.length);
-
-    for (let x = 0; x < this.width; x++) {
-      for (let y = 0; y < this.height; y++) {
-        let sum = 0;
-        let count = 0;
-
-        for (
-          let dx = -this.blurRadius;
-          dx <= this.blurRadius;
-          dx++
-        ) {
-          for (
-            let dy = -this.blurRadius;
-            dy <= this.blurRadius;
-            dy++
-          ) {
-            const nx = x + dx;
-            const ny = y + dy;
-
-            if (
-              nx >= 0 &&
-              nx < this.width &&
-              ny >= 0 &&
-              ny < this.height
-            ) {
-              sum +=
-                this.buffer[
-                  ny * this.width + nx
-                ];
-              count++;
-            }
-          }
-        }
-
-        temp[y * this.width + x] =
-          sum / count;
-      }
-    }
-
-    this.buffer = temp;
   }
 }
