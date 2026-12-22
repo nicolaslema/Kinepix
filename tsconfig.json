@@ -13,6 +13,7 @@
     "paths": {
       "@kinepix/core": ["packages/core/src/index.ts"],
       "@kinepix/effects": ["packages/effects/src/index.ts"],
+      "@kinepix/gpu/react": ["packages/gpu/src/react/index.ts"],
       "@kinepix/gpu": ["packages/gpu/src/index.ts"],
       "@kinepix/react": ["packages/react/src/index.ts"]
     }
