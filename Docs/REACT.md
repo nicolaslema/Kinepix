@@ -118,7 +118,7 @@ export function Secuencia() {
     <PixelGrid
       background="#15183f"
       sequence={[
-        { text: "UNO", holdMs: 1500, transition: "morph" },
+        { text: "UNO", holdMs: 1500, transition: "travel" },
         { image: "/logo.png", transition: "dissolve", durationMs: 800 },
         { text: "DOS", image: "/fondo.png", blend: "multiply" }
       ]}
@@ -126,6 +126,17 @@ export function Secuencia() {
   );
 }
 ```
+
+`transition` dice cómo se pasa al paso siguiente:
+
+| Valor | Qué se ve |
+|---|---|
+| `"travel"` | Los mismos píxeles vuelan de una forma a la otra, y llegan con su color |
+| `"morph"` | Las celdas crecen y se achican en su lugar (por defecto) |
+| `"fade"` | Un fundido |
+| `"dissolve"` | Cambian de a una, al azar |
+
+`"travel"` luce más con `durationMs` de 1500 o más. Con movimiento reducido se usa un fundido.
 
 Para que no se repita o no empiece sola, usá `sequence={{ steps: [...], loop: false, autoplay: false }}`.
 

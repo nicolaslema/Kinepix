@@ -121,3 +121,15 @@ Dibujo de la escena completa en una RTX 5080, promedio por cuadro. A diferencia 
 - **Sin placa de video:** se usa Canvas 2D, porque WebGL2 por software tarda lo mismo o más.
 - **Sin probar:** Safari y celulares.
 - **Peso:** `@kinepix/gpu` pasó de 12,6 a unos 16 KB (gzip, sin minificar).
+
+## Etapa 5A: viaje entre máscaras (2026-12-22)
+
+Un texto que ocupa casi todo el lienzo pasa a otro, con unos 8.900 píxeles en el aire sobre una grilla de 57.600 celdas (`npm run bench:chrome -- --detail --only=travel`).
+
+| | Cálculo, ms |
+|---|---|
+| Durante el viaje, cuadro típico | entre 1,7 y 2,0 |
+| Cuadro más lento, incluido el arranque | entre 7 y 8 |
+| Cuadro más lento antes de repartir la preparación | entre 18 y 33 |
+
+La preparación se hace de a una parte por cuadro durante los últimos 200 ms del paso anterior.

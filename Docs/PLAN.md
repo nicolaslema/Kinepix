@@ -32,19 +32,21 @@
 - `usePixelGrid` para quien quiera su propio canvas, con los mismos nombres y criterios que `PixelField`.
 - Guía de uso en `Docs/REACT.md`, de lo más simple a lo avanzado, con ejemplos que se comprueban al compilar.
 
+## Etapa 5: posibilidades de la GPU en la grilla
+Para que los efectos originales tengan la fluidez y las posibilidades del campo GPU. Se hace antes del cierre, en este orden:
+- **5A. Viaje entre máscaras:** en las secuencias, los píxeles encendidos vuelan de una forma a la siguiente.
+- **5B. Profundidad e inclinación:** opcionales, según el puntero.
+- **5C. Cálculo en la placa:** ruido, puntero, ondas, máscaras y los 11 efectos, para usar muchas más celdas. Se decide después de medir 5A y 5B, porque obliga a mantener dos versiones de cada efecto.
+
+5A y 5B usan el cálculo actual, así que funcionan también con Canvas 2D.
+
 ## Etapa 4: cierre
 - Actualizar playground, README y migración. Correr todas las pruebas, la paridad y Next.js desde una instalación limpia.
-
-## Etapa 5: posibilidades de la GPU en la grilla
-Para que los efectos originales tengan la fluidez y las posibilidades del campo GPU.
-- Pasar el cálculo a la placa: ruido, puntero, ondas, máscaras y los 11 efectos, para usar muchas más celdas. La versión actual sigue para los equipos sin WebGL2.
-- Transición nueva en las secuencias: las celdas viajan de una máscara a la siguiente, en vez de crecer y achicarse.
-- Profundidad e inclinación opcionales, con las celdas girando según el puntero.
-- Mismo método que en la etapa 2: comparación visual automática contra la versión actual, y mediciones antes y después.
 
 ## Decisiones tomadas
 - **Componentes viejos** (`PixelGridCanvas`, `PixelCard`, `PixelSurface`): se reemplazan. Nunca se publicaron, así que no quedan versiones obsoletas.
 - **Dibujo por defecto en React:** automático. Usa WebGL2 cuando puede y pasa a Canvas 2D si no está disponible o si hay demasiados lienzos en la página.
+- **Orden:** la etapa 5 va antes del cierre, para no repetir la revisión final.
 - **Ritmo:** al final de cada etapa se frena hasta tener aprobación.
 
 ## Avance
@@ -52,5 +54,7 @@ Para que los efectos originales tengan la fluidez y las posibilidades del campo 
 - [x] Etapa 1: rendimiento y robustez
 - [x] Etapa 2: los efectos originales con el paquete GPU
 - [x] Etapa 3: React nuevo
+- [x] Etapa 5A: viaje entre máscaras
+- [ ] Etapa 5B: profundidad e inclinación
+- [ ] Etapa 5C: cálculo en la placa, si las mediciones lo justifican
 - [ ] Etapa 4: cierre
-- [ ] Etapa 5: posibilidades de la GPU en la grilla

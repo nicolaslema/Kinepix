@@ -48,6 +48,7 @@ All notable changes to this project are documented in this file.
 - `Engine` and `PixelGridEffect` explain a missing canvas, engine or config, and a size that is not a number, instead of failing later.
 
 ### Added
+- `"travel"` transition for mask sequences: the lit pixels of one mask fly to the ones of the next and keep their colors. It works with hover, breathing and the post-effects, to and from steps with two masks, and with both drawings.
 - `fit` in text and image masks: the largest size that fits a share of the grid, also after a resize.
 - `Engine.redraw`, a third argument with the pixel ratio in `Engine.resize`, `InputSystem.setPointer`, and the `setStyle` option of `Canvas2DRenderer`.
 - `Docs/REACT.md`: guide from simple to advanced. `npm run typecheck` compiles its examples and those of the READMEs.
