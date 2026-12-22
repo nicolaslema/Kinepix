@@ -133,3 +133,37 @@ Un texto que ocupa casi todo el lienzo pasa a otro, con unos 8.900 píxeles en e
 | Cuadro más lento antes de repartir la preparación | entre 18 y 33 |
 
 La preparación se hace de a una parte por cuadro durante los últimos 200 ms del paso anterior.
+
+## Etapa 5B: profundidad (2026-12-22)
+
+Ruido Ondas a 1920 × 1080 con separación 6, y profundidad con sus valores por defecto (`npm run bench:chrome -- --detail --only=depth`).
+
+| | Celdas | Cálculo, ms |
+|---|---|---|
+| Sin profundidad | 57.600 | 2,4 |
+| Con profundidad | 76.440 | 3,1 |
+
+La inclinación y el relieve se aplican al dibujar. Lo que suma cálculo son las celdas extra alrededor del lienzo, que hacen falta para cubrirlo inclinado:
+
+| Inclinación | Distancia | Celdas |
+|---|---|---|
+| 8° | 1,2 | 1,2 veces |
+| 12° | 1,2 | 1,3 veces |
+| 20° | 1,2 | 1,8 veces |
+| 22° | 0,9 | 2,2 veces |
+
+## ¿Hace falta la etapa 5C? (2026-12-22)
+
+Solo el cálculo, que es lo que la 5C llevaría a la placa. El procesador lento es una simulación de Chrome (`--throttle`), no un equipo real. A 60 fps hay 16,7 ms por cuadro para todo.
+
+| Caso | Celdas | Ruido | Viaje | Viaje, peor cuadro | Profundidad |
+|---|---|---|---|---|---|
+| Tamaño de celular (400 × 800), 4 veces más lento | 8.978 | 2,0 | 2,8 | 12,1 | 2,6 |
+| Tamaño de celular (400 × 800), 6 veces más lento | 8.978 | 3,9 | 4,2 | 21,7 | 4,1 |
+| Pantalla completa (1920 × 1080), 4 veces más lento | 57.600 | 10,5 | 9,1 | 25,3 | 13,5 |
+
+Con profundidad las celdas son más: 11.550 en el celular y 76.440 en pantalla completa.
+
+```bash
+npm run bench:chrome -- --detail --only=travel --throttle=4 --size=400x800
+```

@@ -1,6 +1,7 @@
 // Benchmarks update + real Canvas 2D drawing in Chrome, using the built packages.
 // Usage: npm run bench:chrome -- [--frames=40] [--shots=<dir>] [--detail [--only=<feature>] | --gpu]
 // --detail measures each feature on its own instead of the full scene at several sizes.
+// --throttle=<times> slows the CPU down, like a phone would be; --size=<width>x<height> changes the canvas.
 // --gpu compares drawing with Canvas 2D and with WebGL2, both on the graphics card.
 // Otherwise the canvas is created with willReadFrequently, so Chrome rasterizes it on the CPU: results
 // are comparable between runs and machines without a GPU, but they are not GPU frame times.
@@ -38,8 +39,8 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 
-function run({ gap, dpr, frames, config, ripples = 0, warmup = 20, drawer = null }) {
-  const [width, height] = [1920, 1080];
+function run({ size = [1920, 1080], gap, dpr, frames, config, ripples = 0, warmup = 20, drawer = null }) {
+  const [width, height] = size;
   const canvas = document.getElementById("c");
   const ctx = canvas.getContext("2d", { willReadFrequently: !drawer });
   const engine = new window.PE.Engine({ canvas, width, height, devicePixelRatio: dpr, clearColor: "#15183f" });
@@ -148,7 +149,11 @@ async function measure(options) {
   page.on("pageerror", (e) => { console.error("Page error:", e.message); process.exitCode = 1; });
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(() => window.PE);
-  return { page, result: await page.evaluate(run, { gap: 6, dpr, frames, ...options }) };
+  if (args.throttle) {
+    const session = await page.context().newCDPSession(page);
+    await session.send("Emulation.setCPUThrottlingRate", { rate: Number(args.throttle) });
+  }
+  return { page, result: await page.evaluate(run, { ...(args.size ? { size: args.size.split("x").map(Number) } : {}), gap: 6, dpr, frames, ...options }) };
 }
 
 const f = (n) => n.toFixed(1);
