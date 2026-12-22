@@ -27,6 +27,7 @@ All notable changes to this project are documented in this file.
 - Fixed `scripts/smoke-consumer.mjs`'s CI export checks for `PixelGridCanvas`/`PixelCanvas`/`PixelCard`: since item 5.15 wrapped all 4 components in `forwardRef`, they are objects (`$$typeof: Symbol(react.forward_ref)`) at runtime, not functions — `typeof X !== 'function'` was therefore always true and failed CI on every push after 5.15 landed. Now checks for a non-null export instead of a specific `typeof`. `usePixelGridEffect`'s check is unaffected (hooks are plain functions).
 
 ### Fixed
+- Documentation of two defaults that did not match the code: `hoverEffects.magnetic.strength` is `2.5` and `effects.dissolve.speed` is `0.85`.
 - Grids drew at half size in the top-left corner on screens with `devicePixelRatio` 2: `Camera2D.apply` replaced the renderer's scale instead of composing with it.
 - `GameLoop` drops the pending backlog once `maxUpdatesPerFrame` is reached, and every quality profile now caps it at 3. A slow update no longer piles up catch-up work.
 - Cells are drawn at subpixel positions and sizes, so movement no longer advances in whole-pixel steps.
@@ -36,6 +37,7 @@ All notable changes to this project are documented in this file.
 - Text masks are drawn again once their web font has loaded.
 
 ### Added
+- New playground (`npm run dev`) for both engines, replacing the vanilla and React ones: scenes, A/B comparison, sweeps of any option, gallery, share links, saved scenes and code export. `npm run test:playground` checks all of it in Chrome.
 - CI checks the size of `@kinepix/gpu`, compares it with the visual reference in Chrome and builds a Next.js app with it.
 - `@kinepix/gpu/react`: `PixelField`, `usePixelField` and `useScrollProgress`.
 - `@kinepix/gpu`: WebGL2 pixel field (`createPixelField`) with text, voxel and function-based shapes. Includes image and surface shapes, web font loading, shape building in short turns, adaptive pixel count, context loss recovery, reduced motion, and automatic pause while hidden or out of view.

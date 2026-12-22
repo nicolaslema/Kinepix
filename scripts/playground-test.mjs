@@ -1,0 +1,164 @@
+// Opens every scene and sweeps every option of the playground in Chrome, looking for errors and
+// blank canvases. Usage: npm run test:playground [-- --shots=<dir>] [-- --software]
+// --software draws without the graphics card, like CI does.
+/* global document */
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+import { chromium } from "playwright-core";
+import { PNG } from "pngjs";
+import { createServer } from "vite";
+
+const shots = process.argv.find((arg) => arg.startsWith("--shots="))?.slice(8);
+if (shots) await mkdir(shots, { recursive: true });
+const vite = await createServer({ configFile: "playground/vite.config.ts", logLevel: "error", server: { port: 0, open: false } });
+await vite.listen();
+const url = `http://localhost:${vite.httpServer.address().port}/`;
+const software = process.argv.includes("--software");
+/** A browser per task: pages of the same site would share a single process. */
+const launch = () => chromium.launch({
+  ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" }),
+  args: [...(software ? ["--use-angle=swiftshader"] : []), "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", ...(process.env.CI ? ["--no-sandbox"] : [])]
+});
+const started = Date.now();
+const failures = [];
+let checks = 0;
+const fail = (where, what) => {
+  failures.push(`${where}: ${what}`);
+  console.log(`FAIL  ${where}: ${what}`);
+};
+
+async function open(browser, engine) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  page.setDefaultTimeout(30_000);
+  let where = "start";
+  page.on("pageerror", (error) => fail(where, error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error" && !/favicon|Failed to load resource/.test(message.text())) fail(where, message.text().slice(0, 300));
+  });
+  await page.goto(url);
+  if (engine === "field") await page.getByRole("button", { name: "Campo GPU" }).click();
+  await page.locator(".stage canvas").first().waitFor();
+  return { page, at: (next) => { where = next; checks++; } };
+}
+
+/** Number of distinct colors, to tell a drawing from an empty canvas. */
+const colors = (buffer) => {
+  const { data } = PNG.sync.read(buffer);
+  const seen = new Set();
+  for (let i = 0; i < data.length; i += 16) seen.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
+  return seen.size;
+};
+
+async function scenes(browser, engine) {
+  const { page, at } = await open(browser, engine);
+  const buttons = page.locator(".scenes li > button:first-child");
+  for (let i = 0; i < (await buttons.count()); i++) {
+    const name = (await buttons.nth(i).textContent()).trim();
+    at(`${engine} scene "${name}"`);
+    await buttons.nth(i).click();
+    await page.waitForTimeout(900);
+    const stage = page.locator(".stage").first();
+    const box = await stage.boundingBox();
+    await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.5, { steps: 4 });
+    await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
+    await page.mouse.wheel(0, 500);
+    await page.waitForTimeout(700);
+    const picture = await stage.screenshot(shots ? { path: join(shots, `${engine}-${i}.png`) } : {});
+    if (colors(picture) < 4) fail(`${engine} scene "${name}"`, "the canvas looks empty");
+    const warnings = await page.locator(".log li").allTextContents();
+    if (warnings.length) fail(`${engine} scene "${name}"`, warnings.join(" | "));
+  }
+  await page.close();
+}
+
+/** Each worker sweeps its share of the options, so the whole run stays short. */
+async function sweeps(browser, engine, worker, workers) {
+  const { page, at } = await open(browser, engine);
+  await page.getByRole("button", { name: "Barrido", exact: true }).click();
+  const select = page.locator(".sheet-head select");
+  const paths = await select.locator("option").evaluateAll((options) => options.map((option) => option.value));
+  for (let i = worker; i < paths.length; i += workers) {
+    at(`${engine} sweep ${paths[i]}`);
+    await select.selectOption(paths[i]);
+    await page.waitForTimeout(engine === "grid" ? 250 : 500);
+    const tiles = await page.locator(".tiles .stage").evaluateAll((stages) => stages.map((stage) => Boolean(stage.querySelector("canvas"))));
+    if (tiles.length < 2 || tiles.includes(false)) fail(`${engine} sweep ${paths[i]}`, `tiles without canvas: ${JSON.stringify(tiles)}`);
+  }
+  await page.close();
+}
+
+async function views(browser) {
+  const { page, at } = await open(browser, "grid");
+  at("options outside the plain canvas");
+  const setMode = (path, value) => page.locator(`[data-path="${path}"] select`).selectOption(value);
+  for (const frame of ["card", "page", "full"]) {
+    await setMode("stage.frame", frame);
+    await page.waitForTimeout(400);
+  }
+  await setMode("stage.api", "vanilla");
+  await page.waitForTimeout(500);
+  if (colors(await page.locator(".stage").screenshot()) < 4) fail("without React", "the canvas looks empty");
+
+  at("compare");
+  await page.getByRole("button", { name: "Comparar", exact: true }).click();
+  await page.locator('[data-path="grid.gap"] input[type=number]').fill("30");
+  await page.waitForTimeout(600);
+  const [a, b] = await Promise.all([0, 1].map((i) => page.locator(".compare .stage").nth(i).screenshot()));
+  if (a.equals(b)) fail("compare", "both sides look the same after changing one");
+
+  at("code");
+  await page.getByRole("button", { name: "Ver código" }).click();
+  if (!(await page.locator(".code textarea").inputValue()).includes("gap: 30")) fail("code", "the changed option is missing");
+  await page.getByRole("button", { name: "Cerrar" }).click();
+
+  at("link");
+  await page.waitForTimeout(400);
+  const link = page.url();
+  const copy = await browser.newPage();
+  await copy.goto(link);
+  await copy.locator(".compare").waitFor();
+  await copy.close();
+
+  at("page scroll");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.locator(".tabs button", { hasText: "Contenido" }).click();
+  await setMode("mask.kind", "sequence");
+  const extra = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
+  if (extra > 0) fail("page scroll", `the page is ${extra} px taller than the window`);
+
+  at("narrow screen");
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.waitForTimeout(300);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (overflow > 0) fail("narrow screen", `the page is ${overflow} px wider than the screen`);
+  await page.close();
+}
+
+const tasks = [
+  (browser) => scenes(browser, "grid"),
+  (browser) => sweeps(browser, "grid", 0, 2),
+  (browser) => sweeps(browser, "grid", 1, 2),
+  (browser) => scenes(browser, "field"),
+  (browser) => sweeps(browser, "field", 0, 1),
+  views
+];
+
+async function work() {
+  for (let task = tasks.shift(); task; task = tasks.shift()) {
+    const browser = await launch();
+    try {
+      await task(browser);
+    } finally {
+      await browser.close();
+    }
+  }
+}
+
+try {
+  // Drawing without a graphics card already uses every core
+  await Promise.all(Array.from({ length: software || process.env.CI ? 1 : 3 }, work));
+  console.log(`${checks} checks, ${failures.length} failures, ${Math.round((Date.now() - started) / 1000)} s`);
+  if (failures.length) process.exitCode = 1;
+} finally {
+  await vite.close();
+}

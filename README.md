@@ -156,8 +156,8 @@ See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
 
 ## Development Scripts
 
-- `npm run dev`: run the vanilla playground (`@kinepix/core`/`effects`) with Vite.
-- `npm run dev:react`: run the React playground (`@kinepix/react` components/hooks) with Vite — manual QA surface for `PixelGridCanvas`/`PixelCard`/presets/hover/ripple/breathing.
+- `npm run dev`: open the playground, a test bench for both engines: scenes, A/B comparison, sweeps of any option, and code export.
+- `npm run test:playground`: open every scene and sweep every option in Chrome.
 - `npm run test`: run Vitest.
 - `npm run test:coverage`: run Vitest with coverage (`@vitest/coverage-v8`, report in `coverage/`).
 - `npm run lint`: ESLint checks.
