@@ -31,7 +31,7 @@ npx vitest run <path>          # run a single test file
 npm run test:visual            # visual baseline snapshot test only (see note below)
 npm run lint                   # ESLint (flat config, eslint.config.mjs)
 npm run format                 # Prettier --write
-npm run typecheck              # tsc --noEmit (root, aliases into packages/*/src)
+npm run typecheck              # tsc of the packages, examples and playground, the types of React 18, and the examples of the guides
 npm run build                  # tsup build of aggregate `kinepix` (src/index.ts -> dist)
 npm run build:packages         # builds @kinepix/{core,effects,gpu,react} independently
 npm run build:all              # build:packages then build (aggregate)

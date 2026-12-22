@@ -48,7 +48,7 @@
   "scripts": {
     "dev": "vite --config playground/vite.config.ts --open",
     "build": "tsup",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p examples/tsconfig.json && tsc --noEmit -p playground/tsconfig.json && node scripts/check-doc-examples.mjs",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p examples/tsconfig.json && tsc --noEmit -p playground/tsconfig.json && tsc -p tsconfig.react18.json && node scripts/check-doc-examples.mjs",
     "lint": "eslint \"src/**/*.ts\" \"packages/*/src/**/*.{ts,tsx}\" \"playground/**/*.{ts,tsx}\" \"examples/**/*.{ts,tsx}\" \"scripts/**/*.{mjs,cjs}\"",
     "format": "prettier --write \"src/**/*.ts\" \"packages/*/src/**/*.{ts,tsx}\" \"playground/**/*.{ts,tsx}\" \"scripts/**/*.{mjs,cjs}\"",
     "build:packages": "npm run build -w @kinepix/core && npm run build -w @kinepix/effects && npm run build -w @kinepix/gpu && npm run build -w @kinepix/react",
@@ -96,6 +96,7 @@
     "@fontsource/pixelify-sans": "5.3.1",
     "@types/node": "^20.0.0",
     "@types/react": "^19.0.0",
+    "@types/react-18": "npm:@types/react@^18.3.33",
     "@types/react-dom": "^19.0.0",
     "@vitest/coverage-v8": "^4.1.10",
     "eslint": "10.8.0",

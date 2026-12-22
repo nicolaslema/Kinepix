@@ -18,6 +18,11 @@ export type Toggle<Options> = boolean | Options;
 /** A point in CSS pixels, from the top left corner of the canvas. */
 export type Vec2 = readonly [number, number];
 
+/** A ref for a canvas. Written out because `RefObject` means different things in the types of React 18 and 19. */
+export interface CanvasRef {
+  current: HTMLCanvasElement | null;
+}
+
 export type PixelGridPreset = "minimal" | "card-soft" | "card-ripple" | "hero-image";
 export type PixelGridState = "idle" | "hover" | "active" | "success" | "error" | "loading";
 

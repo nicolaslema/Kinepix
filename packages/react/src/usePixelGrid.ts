@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Canvas2DRenderer, Engine } from "@kinepix/core";
 import { PixelGridEffect } from "@kinepix/effects";
 import { createGridDrawer } from "@kinepix/gpu";
@@ -6,13 +6,13 @@ import { createHandle, type GridInstance, type PixelGridHandle } from "./handle"
 import { isEqual } from "./internal/data";
 import { useMediaQuery } from "./internal/useMediaQuery";
 import { resolvePixelGridOptions, type PixelGridSetup } from "./resolve";
-import type { UsePixelGridOptions, Vec2 } from "./types";
+import type { CanvasRef, UsePixelGridOptions, Vec2 } from "./types";
 import { useAppear } from "./useAppear";
 import { useScrollRipples } from "./useScrollRipples";
 
 export interface UsePixelGridResult {
   /** Attach it to a canvas whose size is set with CSS. */
-  canvasRef: RefObject<HTMLCanvasElement | null>;
+  canvasRef: CanvasRef;
   /** `null` until it is created. */
   grid: PixelGridHandle | null;
   /** Why the grid could not start. */

@@ -1,12 +1,12 @@
-import { useEffect, type RefObject } from "react";
+import { useEffect } from "react";
 import type { PixelGridHandle } from "./handle";
-import type { ScrollRipplesOptions, Toggle } from "./types";
+import type { ScrollRipplesOptions, CanvasRef, Toggle } from "./types";
 
 const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value));
 
 /** Sends ripples while anything that contains the canvas scrolls: the page or an inner container. */
 export function useScrollRipples(
-  canvasRef: RefObject<HTMLCanvasElement | null>,
+  canvasRef: CanvasRef,
   grid: PixelGridHandle | null,
   options: Toggle<ScrollRipplesOptions> | undefined
 ): void {

@@ -1,12 +1,12 @@
-import { useEffect, type RefObject } from "react";
+import { useEffect } from "react";
 import type { PixelGridHandle } from "./handle";
-import type { AppearOptions, Toggle } from "./types";
+import type { AppearOptions, CanvasRef, Toggle } from "./types";
 
 const THRESHOLDS = [0, 0.15, 0.35, 0.55, 0.75, 1];
 
 /** Changes the opacity and position of the canvas as it enters the screen. */
 export function useAppear(
-  canvasRef: RefObject<HTMLCanvasElement | null>,
+  canvasRef: CanvasRef,
   grid: PixelGridHandle | null,
   options: Toggle<AppearOptions> | undefined,
   reducedMotion: boolean

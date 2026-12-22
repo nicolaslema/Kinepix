@@ -1,4 +1,4 @@
-import { useCallback, type RefObject } from "react";
+import { useCallback } from "react";
 
 /**
  * Progress of the scroll through an element, from 0 when its top reaches the top of the
@@ -8,7 +8,7 @@ import { useCallback, type RefObject } from "react";
  *
  * Use `shapes.length - 1` as `end` to go through every shape.
  */
-export function useScrollProgress(ref: RefObject<Element | null>, end = 1): () => number {
+export function useScrollProgress(ref: { readonly current: Element | null }, end = 1): () => number {
   return useCallback(() => {
     const box = ref.current?.getBoundingClientRect();
     if (!box) return 0;
