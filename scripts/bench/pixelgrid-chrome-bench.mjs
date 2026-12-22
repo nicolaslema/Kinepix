@@ -126,6 +126,7 @@ const features = {
     textMasks: ["PIXEL", "VIAJE"].map((text, i) => ({ id: String(i), text, font: "700 520px Arial", strength: 3 })),
     maskTimeline: { enabled: true, steps: [0, 1].map((i) => ({ maskId: String(i), holdMs: 500, transition: { mode: "travel", durationMs: 900 } })) }
   },
+  "depth": { ...noise("waves"), depth: { enabled: true } },
   "breathing": { breathing: { enabled: true, radius: 900, radiusY: 900 } },
   "reactive hover": { ...noise("waves"), hoverEffects: { mode: "reactive", radius: 300, interactionScope: "all" } },
   "6 ripples": noise("waves"),
@@ -155,11 +156,11 @@ const f = (n) => n.toFixed(1);
 async function measureFeatures() {
   console.log(`Chrome ${browser.version()}, 1920x1080, gap 6, density 1, ${frames} frames per feature, CPU raster (median ms)`);
   console.log("Effects are measured on top of the waves noise.\n");
-  console.log("| feature | update | worst update | draw |\n|---|---|---|---|");
+  console.log("| feature | cells | update | worst update | draw |\n|---|---|---|---|---|");
   for (const [name, config] of Object.entries(features)) {
     if (args.only && !name.includes(args.only)) continue;
     const { page, result } = await measure({ config, ripples: name === "6 ripples" ? 6 : 0, warmup: name === "idle" ? 400 : 20 });
-    console.log(`| ${name} | ${f(result.update)} | ${f(result.updateMax)} | ${f(result.draw)} |`);
+    console.log(`| ${name} | ${result.cells} | ${f(result.update)} | ${f(result.updateMax)} | ${f(result.draw)} |`);
     await page.close();
   }
 }

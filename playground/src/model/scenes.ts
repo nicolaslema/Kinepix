@@ -37,6 +37,11 @@ export const scenes: Scene[] = [
       { ...step("text", "LEJOS", "", "travel"), durationMs: 1800 }, { ...step("image", "", "sphere", "travel"), durationMs: 1800 }],
     "grid.organicNoise.enabled": true, "grid.organicNoise.falloff": "none", "grid.organicNoise.strength": 0.12, "grid.organicNoise.speed": 0.001,
     "grid.hoverEffects.mode": "reactive", "grid.hoverEffects.displace": 14 } },
+  { id: "relieve", name: "Relieve", engine: "grid", about: "La grilla con volumen, inclinada hacia el puntero.", values: {
+    "grid.colors": ["#f0abfc", "#a78bfa", "#38bdf8", "#1e3a8a"], "grid.canvasBackground": "#0a0a1f", "grid.gap": 9,
+    "grid.depth.enabled": true, "grid.depth.tilt": 22, "grid.depth.relief": 70, "grid.depth.perspective": 0.9, "grid.depth.sway": 8, "grid.depth.shade": 0.7,
+    "mask.kind": "sequence", "mask.sequence.steps": [{ ...step("text", "RELIEVE", "", "travel"), durationMs: 2000 }, { ...step("image", "", "sphere", "travel"), durationMs: 2000 }],
+    "grid.organicNoise.enabled": true, "grid.organicNoise.falloff": "none", "grid.organicNoise.strength": 0.45, "grid.organicNoise.speed": 0.001 } },
   { id: "marea", name: "Marea", engine: "grid", about: "Dos capas de ruido, oleaje y color por celda.", values: {
     "grid.colors": ["#0ea5e9", "#22d3ee", "#a7f3d0", "#6366f1"], "grid.canvasBackground": "#071a2f", "grid.gap": 11,
     "grid.organicNoise.enabled": true, "grid.organicNoise.falloff": "none", "grid.organicNoise.strength": 0.8,
