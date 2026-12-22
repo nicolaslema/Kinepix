@@ -1,5 +1,5 @@
-/** Runs with the same seed every time: colors and phases match between grids, so only the options change. */
-export function withSeed<T>(create: () => T): T {
+/** The same seed for every grid: colors and phases match between them, so only the options change. */
+export function startSeed(): () => void {
   const original = Math.random;
   let s = 7;
   Math.random = () => {
@@ -8,9 +8,16 @@ export function withSeed<T>(create: () => T): T {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+  return () => {
+    Math.random = original;
+  };
+}
+
+export function withSeed<T>(create: () => T): T {
+  const stop = startSeed();
   try {
     return create();
   } finally {
-    Math.random = original;
+    stop();
   }
 }

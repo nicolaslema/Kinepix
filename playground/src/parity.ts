@@ -2,7 +2,7 @@
 import { Engine } from "@kinepix/core";
 import { PixelGridEffect } from "@kinepix/effects";
 import { createGridDrawer } from "@kinepix/gpu";
-import { createPixelPreset, mergePixelOptions } from "@kinepix/react";
+import { resolvePixelGridOptions } from "@kinepix/react";
 import { buildGrid } from "./model/build";
 import { scenesFor } from "./model/scenes";
 import { withSeed } from "./model/seed";
@@ -31,8 +31,7 @@ const SAMPLES = [12, 60, 130, 210];
 export async function compareScene(name: string, devicePixelRatio: number, pictures = false): Promise<{ differences: Difference[]; pictures: string[] }> {
   const scene = scenesFor("grid").find((candidate) => candidate.name === name);
   if (!scene) throw new Error(`Unknown scene "${name}"`);
-  const { gridConfig, preset = "minimal", influenceOptions } = buildGrid(scene.values, WIDTH);
-  const config = mergePixelOptions(createPixelPreset(preset), gridConfig);
+  const { config, influenceOptions } = resolvePixelGridOptions(buildGrid(scene.values));
 
   const [flat, gpu] = [false, true].map((webgl) => {
     const canvas = document.createElement("canvas");

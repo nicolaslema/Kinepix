@@ -1,5 +1,4 @@
-import type { MaskTimelineItemOptions, MaskTimelineStepOptions, PixelGridConfig, PixelGridImageMaskConfig, PixelGridInfluenceOptions, PixelGridTextMaskConfig } from "@kinepix/effects";
-import type { PixelGridCanvasProps } from "@kinepix/react";
+import type { ImageOptions, PixelGridProps, PixelGridStep, TextOptions } from "@kinepix/react";
 import type { UsePixelFieldOptions } from "@kinepix/gpu/react";
 import { fieldGroups } from "./field-options";
 import { gridGroups } from "./grid-options";
@@ -61,64 +60,87 @@ export function zoomGrid(values: Values, zoom: number): Values {
   return next;
 }
 
-export type GridProps = Pick<PixelGridCanvasProps, "preset" | "rippleTrigger" | "scrollReactive" | "sectionTransition" | "themeSync" | "statePreset" | "debugHud" | "quality" | "devicePixelRatio"> & {
-  gridConfig: Partial<PixelGridConfig>;
-  influenceOptions?: PixelGridInfluenceOptions;
+const isOn = (tree: Tree, key: string): boolean => (tree[key] as Tree | undefined)?.enabled === true;
+/** `true` when nothing changed but the switch, which is the shortest way to write it. */
+const toggled = (options: Tree): true | Tree => {
+  const { enabled: _enabled, ...rest } = options;
+  return Object.keys(rest).length ? rest : true;
 };
 
-const REFERENCE_WIDTH = 960;
-
-/** Turns the changed options into props of `PixelGridCanvas`. Defaults are left to the library. */
-export function buildGrid(input: Values, width = REFERENCE_WIDTH): GridProps {
+/** Turns the changed options into props of `PixelGrid`. Defaults are left to the library. */
+export function buildGrid(input: Values): PixelGridProps {
   const values = cleanValues("grid", input);
   const get = (path: string) => readValue("grid", values, path);
-  const gridConfig = collect(values, "grid") as Partial<PixelGridConfig>;
-  if (get("layer.enabled")) gridConfig.organicNoises = [{ ...collect(values, "layer"), enabled: true }];
+  const { canvasBackground, hoverEffects = {}, rippleEffects = {}, breathing, organicNoise, effects = {}, respectReducedMotion, ...base } =
+    collect(values, "grid") as Record<string, Tree | undefined>;
+  const { preset, rippleTrigger, scrollRipples, appear, theme, state, debug } = collect(values, "react") as Record<string, Tree | undefined>;
+  const props: Tree = { ...(preset ? { preset } : {}), ...base, background: canvasBackground ?? get("grid.canvasBackground") };
+  if (theme?.enabled) {
+    props.theme = get("react.theme.value");
+    if (!canvasBackground) delete props.background;
+  }
+  if (state?.enabled) props.state = get("react.state.value");
 
+  const { magnetic, ...hover } = hoverEffects as Record<string, Tree | undefined>;
+  // Written out, because PixelGrid chooses it by itself when there is no mask
+  if (hover.mode) hover.interactionScope = get("grid.hoverEffects.interactionScope") as unknown as Tree;
+  if (!get("influence.hover")) props.hover = false;
+  else if (Object.keys(hover).length) props.hover = hover;
+  if (magnetic?.enabled) props.magnetic = toggled(magnetic);
+
+  const { enabled: reactive, ...ripple } = rippleEffects as Record<string, unknown>;
+  if (reactive === false) ripple.reactive = false;
+  if (rippleTrigger) ripple.trigger = rippleTrigger;
+  if (!get("influence.ripple")) props.ripple = false;
+  else if (Object.keys(ripple).length) props.ripple = ripple;
+
+  if (breathing?.enabled) props.breathing = toggled(breathing);
+  const noises = [
+    ...(organicNoise?.enabled ? [{ ...organicNoise, falloff: get("grid.organicNoise.falloff") }] : []),
+    ...(get("layer.enabled") ? [{ ...collect(values, "layer"), falloff: get("layer.falloff") }] : [])
+  ].map((noise: Tree) => toggled(noise));
+  if (noises.length) props.noise = noises.length === 1 ? noises[0] : noises;
+  for (const [name, options] of Object.entries(effects)) if (isOn(effects, name)) props[name] = toggled(options as Tree);
+  if (respectReducedMotion !== undefined) props.reducedMotion = "never";
+  if (scrollRipples?.enabled) props.scrollRipples = toggled(scrollRipples);
+  if (appear?.enabled) props.appear = toggled(appear);
+  if (debug?.enabled) props.debug = debug.position ?? true;
+
+  const fits = Boolean(get("mask.fit"));
+  const share = Number(get("mask.share"));
+  const text = (content: string): TextOptions => {
+    const { fontSize: _fontSize, ...style } = collect(values, "mask.text");
+    const size = fits ? (share === 0.8 ? {} : { fit: share }) : { fontSize: Number(get("mask.text.fontSize")) };
+    return { ...style, text: content, ...size };
+  };
+  const image = (id: string): ImageOptions => {
+    const { src, norm } = findImage(id);
+    const { scale: _scale, src: _src, ...style } = collect(values, "mask.image");
+    const size = fits ? (share === 0.8 ? {} : { fit: share }) : { scale: Number((Number(get("mask.image.scale")) * norm).toFixed(3)) };
+    return { ...style, src, ...size };
+  };
   const kind = get("mask.kind");
-  if (kind !== "none") {
-    // In steps, so that small changes of width do not create the effect again
-    const fit = get("mask.fit") ? Math.max(0.2, Math.min(1.6, Math.round((width / REFERENCE_WIDTH) * 20) / 20)) : 1;
-    const text = (content: string): PixelGridTextMaskConfig => ({
-      ...collect(values, "mask.text"), text: content, fontSize: Math.round(Number(get("mask.text.fontSize")) * fit)
-    });
-    const image = (id: string): PixelGridImageMaskConfig => {
-      const { src, norm } = findImage(id);
-      return { ...collect(values, "mask.image"), src, scale: Number((Number(get("mask.image.scale")) * fit * norm).toFixed(3)) };
-    };
-    if (kind === "text") Object.assign(gridConfig, { textMask: text(String(get("mask.text.text"))), initialMask: "text" });
-    if (kind === "image") Object.assign(gridConfig, { imageMask: image(String(get("mask.image.src"))), initialMask: "image" });
-    if (kind === "sequence") {
-      const items: MaskTimelineItemOptions[] = [];
-      const steps = (get("mask.sequence.steps") as SequenceStep[]).map((step, i): MaskTimelineStepOptions => {
-        const masks = [];
-        if (step.type !== "image") {
-          items.push({ type: "text", id: `texto-${i + 1}`, ...text(step.text || " ") });
-          masks.push({ assetId: `texto-${i + 1}`, mask: "text" as const });
-        }
-        if (step.type !== "text") {
-          items.push({ type: "image", id: `imagen-${i + 1}`, ...image(step.image) });
-          masks.push({ assetId: `imagen-${i + 1}`, mask: "image" as const });
-        }
-        const timing = { holdMs: step.holdMs, transition: { mode: step.mode, durationMs: step.durationMs } };
-        if (masks.length === 1) return { ...masks[0], ...timing };
-        return { masks: masks.map((mask, j) => (j === 0 && step.blend !== "max" ? { ...mask, blendMode: step.blend } : mask)), ...timing };
-      });
-      gridConfig.maskTimeline = {
-        enabled: true, autoplay: Boolean(get("mask.sequence.autoplay")), loop: Boolean(get("mask.sequence.loop")), items, steps
-      };
-    }
+  if (kind === "text") props.text = text(String(get("mask.text.text")));
+  if (kind === "image") props.image = image(String(get("mask.image.src")));
+  if (kind === "sequence") {
+    const steps = (get("mask.sequence.steps") as SequenceStep[]).map((step): PixelGridStep => ({
+      ...(step.type !== "image" ? { text: text(step.text || " ") } : {}),
+      ...(step.type !== "text" ? { image: image(step.image) } : {}),
+      holdMs: step.holdMs,
+      transition: step.mode,
+      durationMs: step.durationMs,
+      ...(step.type === "both" && step.blend !== "max" ? { blend: step.blend } : {})
+    }));
+    const autoplay = Boolean(get("mask.sequence.autoplay"));
+    const loop = Boolean(get("mask.sequence.loop"));
+    props.sequence = autoplay && loop ? steps : { steps, autoplay, loop };
   }
 
-  const { devicePixelRatio, ...canvas } = collect(values, "canvas");
-  const influence = collect(values, "influence") as PixelGridInfluenceOptions;
-  return {
-    ...(collect(values, "react") as Partial<GridProps>),
-    ...(canvas as Partial<GridProps>),
-    ...(devicePixelRatio ? { devicePixelRatio: Number(devicePixelRatio) } : {}),
-    gridConfig,
-    ...(Object.keys(influence).length ? { influenceOptions: { hover: true, ripple: true, organic: false, ...influence } } : {})
-  };
+  const { quality, maxPixelRatio } = collect(values, "canvas");
+  if (quality) props.quality = quality;
+  if (maxPixelRatio) props.maxPixelRatio = Number(maxPixelRatio);
+  if (get("stage.drawer") === "canvas2d") props.drawing = "canvas2d";
+  return props as PixelGridProps;
 }
 
 export function buildField(input: Values): UsePixelFieldOptions {
