@@ -1,6 +1,14 @@
 export { createPixelField } from "./PixelField";
 export { ShapeBuilder } from "./shapes/pack";
-export { shapeFromFunction } from "./shapes/fromFunction";
+export {
+  fieldShape,
+  shapeFromFunction,
+  type FieldCell,
+  type FieldPoint,
+  type FieldShapeOptions,
+  type FillShape
+} from "./shapes/fromFunction";
+export { imageShape, type ImageShapeOptions } from "./shapes/image";
 export { textShape, type TextShapeOptions } from "./shapes/text";
 export { voxelFit, voxelShape, type VoxelShapeOptions } from "./shapes/voxels";
 export { CAMERA_DISTANCE } from "./camera";

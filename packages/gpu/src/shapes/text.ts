@@ -4,7 +4,7 @@ import { shapeFromFunction } from "./fromFunction";
 
 export interface TextShapeOptions {
   lines: readonly string[];
-  /** CSS font family. It must be loaded before the shape is built. */
+  /** CSS font family. Web fonts are loaded before the text is built. */
   fontFamily: string;
   /** Default `700`. */
   fontWeight?: number | string;
@@ -17,6 +17,8 @@ export interface TextShapeOptions {
     side: Rgb;
     sideFar: Rgb;
   };
+  /** Thickness, relative to the width of the text. Default `0.07`. */
+  depth?: number;
   /** Vertical position of the center. Default `0`. */
   offsetY?: number;
   /** Places the pixels the text does not use. */
@@ -26,13 +28,17 @@ export interface TextShapeOptions {
 
 /** Extruded text made of voxels. Only visible voxels are generated. */
 export function textShape(options: TextShapeOptions): Shape {
-  const { lines, fontFamily, fontWeight = 700, colors, offsetY = 0, rest } = options;
-  return shapeFromFunction((builder, context) => {
+  const { lines, fontFamily, fontWeight = 700, colors, depth: thickness = 0.07, offsetY = 0, rest } = options;
+  if (lines.length === 0) throw new Error("textShape needs at least one line.");
+  const font = (size: number): string => `${fontWeight} ${size}px ${fontFamily}`;
+
+  const shape = shapeFromFunction(function* (builder, context) {
     const columns = Math.round(Math.sqrt(context.count) * 0.62);
     const rows = Math.ceil(columns * 0.31 * lines.length);
-    const isFilled = rasterize(lines, `${fontWeight}`, fontFamily, columns, rows);
-    const pixel = Math.min(context.aspect * 1.62, 2.05) / columns;
-    const depth = Math.max(5, Math.round(columns * 0.07));
+    const isFilled = rasterize(lines, font, columns, rows);
+    // As wide as the canvas allows, unless the lines would not fit in its height
+    const pixel = Math.min(context.aspect * 1.62, 2.05, (1.9 * columns) / rows) / columns;
+    const depth = Math.max(5, Math.round(columns * thickness));
 
     for (let j = 0; j < rows; j++) {
       for (let i = 0; i < columns; i++) {
@@ -51,16 +57,29 @@ export function textShape(options: TextShapeOptions): Shape {
           );
         }
       }
+      if (j % 16 === 15) yield;
     }
     builder.cut();
     rest?.(builder, context);
   }, options.motion ?? { tilt: [0.5, 0.35] });
+
+  return {
+    ...shape,
+    load() {
+      const text = lines.join("");
+      if (document.fonts.check(font(80), text)) return undefined;
+      // If the font cannot be loaded, the browser draws the next family in the list
+      return document.fonts.load(font(80), text).then(() => {}, () => {});
+    }
+  };
 }
+
+/** Narrowest a line can get before its height shrinks too. */
+const MIN_SQUEEZE = 0.7;
 
 function rasterize(
   lines: readonly string[],
-  weight: string,
-  family: string,
+  font: (size: number) => string,
   columns: number,
   rows: number
 ): (i: number, j: number) => boolean {
@@ -72,12 +91,12 @@ function rasterize(
   ctx.fillStyle = "#fff";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = `${weight} ${((rows * 0.94) / lines.length) * 1.2}px ${family}`;
+  ctx.font = font(((rows * 0.94) / lines.length) * 1.2);
   lines.forEach((line, i) => {
     const fit = Math.min(1, (columns * 0.98) / ctx.measureText(line).width);
     ctx.save();
     ctx.translate(columns / 2, rows * (0.5 + ((i - (lines.length - 1) / 2) * 0.96) / lines.length));
-    ctx.scale(fit, 1);
+    ctx.scale(fit, Math.min(1, fit / MIN_SQUEEZE)); // past the limit, long lines also get shorter
     ctx.fillText(line, 0, 0);
     ctx.restore();
   });
