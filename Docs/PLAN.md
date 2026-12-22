@@ -56,5 +56,5 @@ Para que los efectos originales tengan la fluidez y las posibilidades del campo 
 - [x] Etapa 3: React nuevo
 - [x] Etapa 5A: viaje entre máscaras
 - [x] Etapa 5B: profundidad e inclinación
-- [ ] Etapa 5C: cálculo en la placa, si las mediciones lo justifican
-- [ ] Etapa 4: cierre
+- Etapa 5C: cálculo en la placa. Descartada por ahora: las mediciones no la justifican (ver `RENDIMIENTO.md`)
+- [x] Etapa 4: cierre

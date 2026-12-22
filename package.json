@@ -73,7 +73,7 @@
     "bench:transition:morph": "npm run build:all && node scripts/bench/pixelgrid-transition-bench.cjs --mode=morph --scenario=all --runs=5",
     "bench:transition:fade": "npm run build:all && node scripts/bench/pixelgrid-transition-bench.cjs --mode=fade --scenario=all --runs=5",
     "bench:transition:dissolve": "npm run build:all && node scripts/bench/pixelgrid-transition-bench.cjs --mode=dissolve --scenario=all --runs=5",
-    "verify": "npm run lint && npm run test && npm run build:all && npm run typecheck",
+    "verify": "npm run lint && npm run test:ci && npm run build:all && npm run typecheck",
     "check:use-client": "node scripts/check-use-client-directive.mjs",
     "check:size": "node scripts/check-package-size.mjs",
     "release:docs:prepare": "node scripts/release/prepare-release-docs.mjs",
