@@ -111,6 +111,7 @@ async function boot(): Promise<void> {
       canvas,
       shapes,
       background: "#15183f",
+      progress: readProgress(),
       onQualityChange: (count) =>
         say(`Ajusté la cantidad a ${count.toLocaleString("es-AR")} píxeles para mantener la fluidez en este equipo.`),
       onError: (error) => say(error.message)

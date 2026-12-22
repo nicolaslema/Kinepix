@@ -40,6 +40,8 @@ npm run bench:pixelgrid        # perf benchmark suite (builds packages first, pa
 npm run bench:transition       # mask-transition perf benchmark suite
 npm run bench:chrome           # update + real Canvas 2D drawing in Chrome, densities 1 and 2
 npm run dev:gpu                # Vite page for @kinepix/gpu (examples/prototype), against the built package
+npm run dev:gpu:react          # Vite page for @kinepix/gpu/react (examples/react)
+npm run smoke:next             # installs the gpu tarball in a new Next.js App Router app, builds it and opens it in Chrome (network)
 npm run test:gpu               # @kinepix/gpu checks that need a real browser (lifecycle, context loss, images, reduced motion)
 npm run parity                 # builds gpu + example and compares it with reference/prototype (Chrome or CHROME_PATH; --interaccion adds pointer/pulse captures when calling scripts/parity.mjs directly)
 npm run release:check          # full pre-publish gate: verify + docs check + pack dry-run + tarball verify + consumer smoke test
@@ -92,6 +94,8 @@ Everything under `entities/pixel-grid/internal/` is explicitly private runtime d
 - `gl/context.ts` tracks who owns each canvas and frees contexts on `destroy`; a canvas can be reused right away (React StrictMode) or after its context was released. `quality.ts` only lowers the count, so it cannot oscillate.
 - `motion` flags on each shape (tilt, spin, pitch, waves, breathe) become uniforms, so shaders know nothing about specific shapes. Demo content (landscape, machine, waves) lives in `examples/prototype`.
 - `reference/prototype` is the visual source of truth and must not change. The order and number of `random()` calls is part of the result: run `npm run parity` after any change here.
+
+- `src/react` is a second entry, `@kinepix/gpu/react` (`PixelField`, `usePixelField`, `useScrollProgress`), with React as an optional peer. It imports `@kinepix/gpu` as external so both entries share one engine. `progress` can be a function or ref read on every frame; the canvas has `pointer-events: none` and the pointer is read from the window.
 
 ### React layer (`packages/react/src`)
 

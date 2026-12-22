@@ -36,6 +36,7 @@ All notable changes to this project are documented in this file.
 - Text masks are drawn again once their web font has loaded.
 
 ### Added
+- `@kinepix/gpu/react`: `PixelField`, `usePixelField` and `useScrollProgress`.
 - `@kinepix/gpu`: WebGL2 pixel field (`createPixelField`) with text, voxel and function-based shapes. Includes image and surface shapes, web font loading, shape building in short turns, adaptive pixel count, context loss recovery, reduced motion, and automatic pause while hidden or out of view.
 - `pauseOffscreen` (default `true`) in `usePixelEngine` and every component built on it: stops the loop while the canvas is outside the viewport.
 - `npm run bench:chrome`: benchmark that includes real Canvas 2D drawing.
