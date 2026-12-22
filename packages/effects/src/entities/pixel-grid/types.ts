@@ -33,7 +33,7 @@ export interface HoverMagneticOptions {
   enabled?: boolean;
   /** Default `"attract"`. */
   mode?: MagneticHoverMode;
-  /** Pull magnitude. Clamped to `[0, 2.5]`. Default `1` (clamp fallback). */
+  /** Pull magnitude. Floored at `0`. Default `2.5`. */
   strength?: number;
   /** Reach, independent of `hoverEffects.radius` -- may be set larger or smaller with no interaction between the two. Clamped to at least `0.1`. Default `hoverEffects.radius` (120 if that's also unset). */
   radius?: number;
@@ -360,7 +360,7 @@ export interface PaletteCycleEffectOptions {
 export interface PixelDissolveEffectOptions {
   /** Default `false`. */
   enabled?: boolean;
-  /** Dissolve speed. Default `0.9`. */
+  /** Dissolve speed. Default `0.85`. */
   speed?: number;
   /** Dissolve intensity, `0-1`. Default `0.35`. */
   amount?: number;
