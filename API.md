@@ -36,6 +36,19 @@ Resize without remount:
 grid.resize(1200, 760);
 ```
 
+Change options without restarting:
+
+```ts
+grid.setOptions({ colors: ["#0ea5e9", "#f97316", "#64748b"], gap: 8, expandEase: 0.08, breathSpeed: 1 });
+```
+
+- `config` replaces the previous one completely, so pass every option you want to keep. `influenceOptions` is an optional second argument; leave it out to keep the current ones.
+- Cell sizes, ripples, noise, active effects and the mask sequence continue where they were. The sequence starts over only if its current step no longer exists, or if `enabled` or `initialStep` change.
+- A new palette of the same length replaces each color with the one in the same place. With another length, colors are dealt again.
+- An image loads again only if its `src` changes.
+
+Invalid options never stop the grid: they fall back to their default with a `console.warn` that names the option. `Engine` and `PixelGridEffect` throw when they cannot work at all: no canvas, no config, or a size that is not a number.
+
 Runtime diagnostics snapshot:
 
 ```ts

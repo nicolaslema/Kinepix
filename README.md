@@ -173,7 +173,7 @@ See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
 ## Runtime Notes
 
 - Fixed timestep loop with tunable runtime profile.
-- `PixelGridEffect` supports `resize(width, height)`.
+- `PixelGridEffect` supports `resize(width, height)` and `setOptions(config)`, both without restarting.
 - React wrappers recreate effect instances automatically when resolved `gridConfig` or `influenceOptions` changes.
 - Use `effectKey` only when you need an explicit remount/reset boundary.
 

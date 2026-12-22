@@ -16,6 +16,12 @@ This guide covers migration to the formal v1 stable baseline and the new package
 
 `PixelGridEffect`, `PixelGridCanvas`, `PixelCanvas`, `PixelCard`, `PixelSurface` and `usePixelGridEffect` keep their names. There are no aliases: the old packages were never published. Older entries in this guide keep the old names.
 
+## Update: Unreleased — sizes and options are checked (2026-12-22)
+
+- `new Engine`, `Engine.resize`, `new PixelGridEffect` and `PixelGridEffect.resize` throw if a size is not a finite number. `Engine` also rejects negative sizes; `0` is valid.
+- Colors that a canvas cannot draw, including `var(--name)`, are ignored with a warning. Read the variable with `getComputedStyle` and pass its value.
+- Custom influences without `getVersion` keep the grid computing on every frame, as before.
+
 ## Update: Unreleased — `expandEase` no longer depends on `quality` (2026-12-22)
 
 - `expandEase` is now defined per 1/60 s. `quality="medium"` looks the same, `low` reaches its target faster and `high` slower, all in the same time. If you tuned `expandEase` for `low` or `high`, check it again.

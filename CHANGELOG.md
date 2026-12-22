@@ -36,7 +36,17 @@ All notable changes to this project are documented in this file.
 - `expandEase` is applied per 1/60 s, so cells grow at the same speed with every `quality`. `medium` is unchanged; `low` is now faster and `high` slower than before.
 - Text masks are drawn again once their web font has loaded.
 
+### Changed
+- `PixelGridEffect` computes a frame about three times faster, with the same result: noise is evaluated by column, cellular noise remembers its points, and per-frame resets work on whole arrays. See `Docs/RENDIMIENTO.md`.
+- A grid at rest stops computing until the pointer, a ripple, an effect or an option changes it.
+- Cells store colors as numbers (`ColorTable`). Any CSS color still works.
+- Options that are not finite numbers, unknown values of `mode`, `scope`, `triggerMode` and similar, and colors a canvas cannot draw now fall back with a warning instead of breaking the grid. A radius or thickness of `0` no longer spreads `NaN` through the cells.
+- `Engine` and `PixelGridEffect` explain a missing canvas, engine or config, and a size that is not a number, instead of failing later.
+
 ### Added
+- `PixelGridEffect.setOptions(config, influenceOptions?)`: changes any option live, keeping cells, ripples, noise, effects and the mask sequence.
+- Optional `Influence.getColumn` and `Influence.getVersion`, for custom influences that cover many cells or that can rest.
+- `npm run check:size` covers every package.
 - New playground (`npm run dev`) for both engines, replacing the vanilla and React ones: scenes, A/B comparison, sweeps of any option, gallery, share links, saved scenes and code export. `npm run test:playground` checks all of it in Chrome.
 - CI checks the size of `@kinepix/gpu`, compares it with the visual reference in Chrome and builds a Next.js app with it.
 - `@kinepix/gpu/react`: `PixelField`, `usePixelField` and `useScrollProgress`.

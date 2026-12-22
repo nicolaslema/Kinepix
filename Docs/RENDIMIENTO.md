@@ -56,3 +56,49 @@ Separación 6, 57.600 celdas. Los efectos se miden encima del ruido Ondas.
 - Los efectos agregan entre 0 y 3 ms cada uno: ninguno es un problema por sí solo.
 - El ruido Células es la excepción: cuesta más del triple que Ondas.
 - En reposo se gastan más de 3 ms por cuadro sin que nada cambie en pantalla.
+
+## Etapa 1 (2026-12-22)
+
+Solo cambia el cálculo. El dibujo no se tocó: sus diferencias son variación entre corridas.
+
+### Escena completa
+
+| Separación | Densidad | Celdas | Cálculo antes | Cálculo ahora |
+|---|---|---|---|---|
+| 8 | 1 | 32.400 | 7,5 | 2,9 |
+| 6 | 1 | 57.600 | 14,3 | 5,4 |
+| 4 | 1 | 129.600 | 33,1 | 12,3 |
+| 8 | 2 | 32.400 | 7,1 | 2,9 |
+| 6 | 2 | 57.600 | 14,2 | 5,0 |
+| 4 | 2 | 129.600 | 33,3 | 12,4 |
+
+### Cada función por separado
+
+| Función | Antes | Ahora | Meta |
+|---|---|---|---|
+| Reposo | 3,4 | 0,0 | cerca de 0 |
+| Reposo, mientras las celdas todavía crecen | 3,4 | 1,2 |  |
+| Ruido Ondas | 9,4 | 1,8 |  |
+| Ruido Perlin | 6,3 | 2,3 |  |
+| Ruido Células | 33,8 | 3,0 | menos de 10 |
+| Ruido Turbulencia | 11,4 | 6,2 |  |
+| Máscara de texto | 3,6 | 1,1 |  |
+| Respiración | 3,7 | 1,5 |  |
+| Puntero reactivo | 10,2 | 3,2 |  |
+| 6 ondas a la vez | 9,9 | 2,6 |  |
+| `paletteCycle` | 9,4 | 1,9 |  |
+| `chromaticBreathing` | 11,1 | 3,6 |  |
+| `dissolve` | 11,8 | 4,5 |  |
+| `waveWobble` | 12,2 | 4,9 |  |
+| `scanLineReveal` | 9,2 | 1,9 |  |
+| `magneticTrail` | 11,4 | 4,2 |  |
+| `gravityFallApart` | 9,3 | 2,0 |  |
+| `constellationConnect` | 9,6 | 2,3 |  |
+| `cursorSpotlight` | 10,4 | 3,3 |  |
+| `shockwaveBurst` | 10,3 | 3,3 |  |
+| `glitchRgbSplit` | 11,1 | 4,0 |  |
+
+"Reposo" ahora se mide después de 400 cuadros, cuando las celdas llegaron a su tamaño final; antes se medía a los 20. La fila siguiente usa la misma medición que antes.
+
+### Peso
+`@kinepix/effects` pasó de 29,0 a 35,7 KB (gzip, sin minificar) por las opciones en vivo, las validaciones y el ruido por columnas.
