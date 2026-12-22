@@ -26,7 +26,7 @@ This executes:
 - tests
 - full builds (root + workspace packages)
 - typecheck
-- `"use client"` and `@kinepix/gpu` size checks
+- `"use client"` and package size checks
 - release docs version check (`CHANGELOG.md`, `MIGRATION.md`)
 - dry-run pack for:
   - `kinepix`
@@ -42,6 +42,8 @@ The GPU engine also needs Chrome (`CHROME_PATH` if it is not found):
 ```bash
 npm run parity -- --interaccion
 npm run test:gpu
+npm run test:drawers
+npm run test:playground
 npm run smoke:next
 ```
 

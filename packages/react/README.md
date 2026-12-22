@@ -43,7 +43,7 @@ Features take `true`, `false`, or an object with their values: `ripple={{ speed:
 | System | `reducedMotion`, `drawing`, `quality`, `maxPixelRatio`, `performance`, `debug` |
 | Events | `onRipple`, `onError` |
 
-- Every option is documented in its type, with its default.
+- Every option is documented in its type, with its default. [`API.md`](../../API.md#options-of-the-grid) lists them all.
 - When options disagree, the most specific one wins: `preset` < `theme` < your props < `state`.
 - Changing a prop updates the same grid: sizes, ripples and the sequence carry on. Only `quality` creates a new one. Inline objects are fine.
 - Drawing uses WebGL2 when it pays off and Canvas 2D otherwise.
