@@ -76,7 +76,7 @@ Publish strictly in this order:
 Reason:
 - `effects` depends on `core`.
 - `gpu` does not depend on the others; it goes here so that every release uses the same order.
-- `react` depends on `core` and `effects`.
+- `react` depends on `core`, `effects` and `gpu`.
 - aggregate package should be published last to avoid broken install windows.
 
 ## 3. Versioning strategy

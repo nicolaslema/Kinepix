@@ -39,6 +39,8 @@ All notable changes to this project are documented in this file.
 - Text masks are drawn again once their web font has loaded.
 
 ### Changed
+- **`@kinepix/react` was rewritten around one component, `PixelGrid`, and one hook, `usePixelGrid`.** Every feature is a prop that takes `true`, `false` or an object, the content goes inside, it fills its container, and changing a prop no longer restarts the grid. They replace `PixelGridCanvas`, `PixelCard`, `PixelSurface`, `PixelCanvas`, `usePixelGridEffect`, `useEngine` and their helpers. See `MIGRATION.md`.
+- `@kinepix/react` draws with WebGL2 when it pays off, so it now depends on `@kinepix/gpu`. It no longer needs `react-dom`.
 - `PixelGridEffect` computes a frame about three times faster, with the same result: noise is evaluated by column, cellular noise remembers its points, and per-frame resets work on whole arrays. See `Docs/RENDIMIENTO.md`.
 - A grid at rest stops computing until the pointer, a ripple, an effect or an option changes it.
 - Cells store colors as numbers (`ColorTable`). Any CSS color still works.
@@ -46,6 +48,9 @@ All notable changes to this project are documented in this file.
 - `Engine` and `PixelGridEffect` explain a missing canvas, engine or config, and a size that is not a number, instead of failing later.
 
 ### Added
+- `fit` in text and image masks: the largest size that fits a share of the grid, also after a resize.
+- `Engine.redraw`, a third argument with the pixel ratio in `Engine.resize`, `InputSystem.setPointer`, and the `setStyle` option of `Canvas2DRenderer`.
+- `Docs/REACT.md`: guide from simple to advanced. `npm run typecheck` compiles its examples and those of the READMEs.
 - `createGridDrawer` (`@kinepix/gpu`) and `PixelGridEffect.setDrawer`: draw the grid with WebGL2. Same picture, about 70 times faster with a graphics card, and Canvas 2D takes over whenever WebGL2 is not available or does not pay off.
 - `npm run test:drawers` compares both drawings on every grid scene of the playground, and `npm run bench:chrome -- --gpu` measures them.
 - `PixelGridEffect.setOptions(config, influenceOptions?)`: changes any option live, keeping cells, ripples, noise, effects and the mask sequence.

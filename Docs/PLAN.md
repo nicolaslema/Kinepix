@@ -51,6 +51,6 @@ Para que los efectos originales tengan la fluidez y las posibilidades del campo 
 - [x] Etapa 0: preparación
 - [x] Etapa 1: rendimiento y robustez
 - [x] Etapa 2: los efectos originales con el paquete GPU
-- [ ] Etapa 3: React nuevo
+- [x] Etapa 3: React nuevo
 - [ ] Etapa 4: cierre
 - [ ] Etapa 5: posibilidades de la GPU en la grilla

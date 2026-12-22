@@ -8,7 +8,7 @@ Kinepix: a 2D canvas pixel-grid simulation/effects engine and an independent Web
 
 - `@kinepix/core` (`packages/core`): engine lifecycle, fixed-step loop, scheduler, scene graph, renderer abstraction, input.
 - `@kinepix/effects` (`packages/effects`): `PixelGridEffect` — the actual product: an interactive grid of pixels driven by hover/ripple/mask/breathing/post-effect systems.
-- `@kinepix/react` (`packages/react`): hooks and components (`PixelGridCanvas`, `PixelCard`, `PixelSurface`, `useEngine`, `usePixelGridEffect`) for declarative React usage.
+- `@kinepix/react` (`packages/react`): the `PixelGrid` component and the `usePixelGrid` hook. Depends on the other three.
 - `@kinepix/gpu` (`packages/gpu`): `createPixelField` — a WebGL2 field where the same pixels travel between shapes. Independent from `core` (own canvas, context and loop).
 - `kinepix` (root package, built from root `src/index.ts`): aggregate compatibility package. It has no implementation of its own — it's a pure re-export (`export * from "@kinepix/core"; export * from "@kinepix/effects";`), bundled by tsup with those packages left as external (unbundled) imports, resolved by consumers via the aggregate's own npm `dependencies`. Because of this, building the aggregate does **not** require `packages/*` to be built first — but `npm run build:all` builds packages first anyway to match publish order.
 
@@ -41,7 +41,7 @@ npm run bench:transition       # mask-transition perf benchmark suite
 npm run bench:chrome           # update + real drawing in Chrome, densities 1 and 2 (-- --detail per feature, -- --gpu Canvas 2D against WebGL2)
 npm run dev:gpu                # Vite page for @kinepix/gpu (examples/prototype), against the built package
 npm run dev:gpu:react          # Vite page for @kinepix/gpu/react (examples/react)
-npm run smoke:next             # installs the gpu tarball in a new Next.js App Router app, builds it and opens it in Chrome (network)
+npm run smoke:next             # installs the React packages in a new Next.js App Router app, builds it and opens it in Chrome (network)
 npm run check:size             # gzip limits of every package (scripts/check-package-size.mjs), after building
 npm run test:drawers           # draws every grid scene with Canvas 2D and WebGL2 and compares them, in Chrome
 npm run test:gpu               # @kinepix/gpu checks that need a real browser (lifecycle, context loss, images, reduced motion)
@@ -104,7 +104,12 @@ Everything under `entities/pixel-grid/internal/` is explicitly private runtime d
 
 ### React layer (`packages/react/src`)
 
-`useEngine` owns `Engine` construction/teardown (SSR-safe, guards on `window`). `usePixelGridEffect` builds on it to own a `PixelGridEffect` instance, and **recreates the effect whenever resolved `gridConfig` or `influenceOptions` change** (see `MIGRATION.md` v1.0.21) — `effectKey` is only needed for an explicit forced remount. `PixelGridCanvas`/`PixelCard`/`PixelSurface` are progressively higher-level wrappers; `presets.ts`/`grid-config.ts`/`theme-state-presets.ts` provide declarative preset/mask/theme-driven config resolution, and `pointer-bridge.ts` forwards pointer events from an interactive DOM overlay to canvas-space influences when `overlayPointerEvents="hybrid"`.
+- `resolve.ts` is the heart: a pure function from the props of `PixelGrid` to the `config` and `influenceOptions` of `PixelGridEffect`. Layers, weakest first: preset, theme, props, state (`looks.ts` holds the data). It also chooses defaults that differ from the library because they work better in a page: masks fit, noise covers the canvas, reactive hover when an option needs it, transparent background.
+- `usePixelGrid.ts` creates the engine and the effect once and calls `effect.setOptions` when the resolved setup changes by value, so inline objects are fine. Only `quality` recreates. The pointer is read on the window and passed with `engine.getInput().setPointer`, because the canvas has `pointer-events: none`.
+- `PixelGrid.tsx` puts the canvas behind the content with a negative `z-index` inside an isolated container: no wrapper around `children`.
+- `handle.ts` is what `ref` exposes. `useScrollRipples.ts` and `useAppear.ts` are the page features.
+- A new effect or option of the library needs its prop in `types.ts` (and `EFFECTS` in `resolve.ts`). The playground test "every grid option reaches the library" fails if it gets lost.
+- Examples in `Docs/REACT.md` and the READMEs are compiled by `scripts/check-doc-examples.mjs`, part of `npm run typecheck`.
 
 ### Config resolution pattern
 
@@ -112,9 +117,7 @@ Nearly everything follows the same shape: a `*Options` (all-optional, user-facin
 
 `normalizeConfig.ts` (`resolvePixelGridConfig`, in `@kinepix/effects`) is the **single authority** for `PixelGridConfig` defaults, clamping, and validation (including mask id generation — `normalizeMaskCollections` is the only place ids are invented, `image-1`/`text-1`-style; plural array entries register before the singular prop, which is appended last). `PixelGridEffect`'s constructor always calls it, so this applies uniformly whether a consumer goes through React or constructs `PixelGridEffect` directly.
 
-`@kinepix/react`'s `grid-config.ts` (`resolveGridConfigInput`) sits one layer above and does **not** re-derive those defaults — it only: merges `preset` → `gridConfig` → `mask` (via `presets.ts`'s `mergePixelOptions`, the package's one deep-merge implementation — `theme-state-presets.ts`'s `mergeGridConfigPartials` is a thin fold over it), guards the *required* scalars (`colors`/`gap`/`expandEase`/`breathSpeed`) against the *preset's* value (a fallback `normalizeConfig.ts` has no way to know about), and emits preset/mask-shape-specific warnings (e.g. `hero-image` without a mask). `check-config.ts` runs first inside `resolvePixelGridConfig`: it drops non-finite numbers and unknown enum values (add new enums to `CHOICES`), and filters colors a canvas cannot draw.
-
-`resolveGridConfigInput`'s output is an unresolved `PixelGridConfig`, not a `Resolved*` — don't expect it to have applied clamps.
+`check-config.ts` runs first inside `resolvePixelGridConfig`: it drops non-finite numbers and unknown enum values (add new enums to `CHOICES`), and filters colors a canvas cannot draw.
 
 ## Performance notes (relevant before optimizing)
 
@@ -129,6 +132,7 @@ Nearly everything follows the same shape: a `*Options` (all-optional, user-facin
 - `README.md` — install/usage/quick start, package split summary.
 - `API.md` — full prop/option tables for React + core config.
 - `MIGRATION.md` — versioned history of breaking/behavioral changes, newest first; check this before assuming an option still works as originally shipped.
+- `Docs/REACT.md` — guide of `PixelGrid`, in Spanish; `packages/react/README.md` is the short one, in English.
 - `packages/gpu/README.md` — `@kinepix/gpu` guide, including when to use it instead of `PixelGridEffect`.
 - `CHANGELOG.md`, `RELEASE.md`, `RELEASE_CHECKLIST.md` — release notes and the exact publish order/workflow (`core` → `effects` → `gpu` → `react` → aggregate, enforced by dependency direction).
 - `BENCHMARKS.md` — benchmark suites and how to read results.
