@@ -18,13 +18,17 @@ export class ShockwaveBurstEffect implements PixelGridPostEffect {
   private readonly bursts: ShockwaveBurstInstance[] = [];
   private prevDown = false;
   private prevInside = false;
-  private readonly maxRadius: number;
+  private maxRadius = 0;
 
   constructor(
     private readonly options: ResolvedShockwaveBurstEffectOptions,
     buffer: PixelCellBuffer,
     private readonly pointer: { x: number; y: number; inside: boolean; down: boolean }
   ) {
+    this.resize(buffer);
+  }
+
+  resize(buffer: PixelCellBuffer): void {
     let maxX = 0;
     let maxY = 0;
     for (let i = 0; i < buffer.count; i++) {

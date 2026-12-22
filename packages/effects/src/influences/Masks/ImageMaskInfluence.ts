@@ -200,14 +200,23 @@ export class ImageMaskInfluence extends MaskInfluence {
     this.bufferWidth = bufferWidth;
     this.bufferHeight = bufferHeight;
 
-    if (this.gap) {
-      this.sampleBlockX = Math.min(8, Math.max(1, Math.round(this.gap * bufferWidth / this.width)));
-      this.sampleBlockY = Math.min(8, Math.max(1, Math.round(this.gap * bufferHeight / this.height)));
-    }
+    this.updateSampleBlock();
 
     if (this.blurRadius > 0) {
       this.applyBlur();
     }
+  }
+
+  /** Follows a grid spacing change without reloading or resampling the image. */
+  setGap(gap: number): void {
+    this.gap = gap;
+    this.updateSampleBlock();
+  }
+
+  private updateSampleBlock(): void {
+    if (!this.gap || this.bufferWidth === 0) return;
+    this.sampleBlockX = Math.min(8, Math.max(1, Math.round(this.gap * this.bufferWidth / this.width)));
+    this.sampleBlockY = Math.min(8, Math.max(1, Math.round(this.gap * this.bufferHeight / this.height)));
   }
 
   private applyBlur() {

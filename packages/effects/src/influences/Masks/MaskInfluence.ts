@@ -47,6 +47,11 @@ export abstract class MaskInfluence implements Influence {
     };
   }
 
+  setCenter(x: number, y: number): void {
+    this.centerX = x;
+    this.centerY = y;
+  }
+
   getBuffer(): Float32Array {
     return this.buffer;
   }

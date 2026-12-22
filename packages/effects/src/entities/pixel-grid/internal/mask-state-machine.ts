@@ -14,6 +14,8 @@ export interface MaskStateMachine {
   pause(): void;
   reset(): void;
   isPlaying(): boolean;
+  /** Call after moving or regenerating masks, so a transition in progress picks it up. */
+  refreshTransition(): void;
   getCurrentStepIndex(): number;
 }
 
@@ -36,7 +38,7 @@ export function createMaskStateMachine(
 
   let imageMask: MaskInfluence | null = null;
   let textMask: MaskInfluence | null = null;
-  let morphMask: MaskInfluence | null = null;
+  let morphMask: TimelineTransitionMaskInfluence | null = null;
   let phase: TimelinePhase = "hold";
   let currentMask: RuntimeMaskRegistryEntry | null = null;
   let transitionTargetMask: RuntimeMaskRegistryEntry | null = null;
@@ -309,6 +311,9 @@ export function createMaskStateMachine(
     play,
     pause,
     reset,
+    refreshTransition() {
+      morphMask?.refresh();
+    },
     isPlaying() {
       return playing;
     },

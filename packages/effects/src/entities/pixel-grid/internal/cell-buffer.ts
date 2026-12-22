@@ -75,6 +75,53 @@ export function createCellBuffer(
   return buffer;
 }
 
+export interface GridSize {
+  columns: number;
+  rows: number;
+}
+
+/** Maps each index of the `next` grid to the same column/row of `previous`, or -1 if it is new. */
+export function createResizeMap(previous: GridSize, next: GridSize): Int32Array {
+  const map = new Int32Array(next.columns * next.rows).fill(-1);
+  const columns = Math.min(previous.columns, next.columns);
+  const rows = Math.min(previous.rows, next.rows);
+  for (let x = 0; x < columns; x++) {
+    for (let y = 0; y < rows; y++) {
+      map[x * next.rows + y] = x * previous.rows + y;
+    }
+  }
+  return map;
+}
+
+/**
+ * Carries the state of surviving cells into a freshly created buffer. Sizes are scaled when
+ * the cell-count guard gave the two grids a different gap.
+ */
+export function copySurvivingCells(
+  previous: PixelCellBuffer,
+  next: PixelCellBuffer,
+  map: Int32Array
+): void {
+  const scale = next.maxSize / previous.maxSize;
+  for (let i = 0; i < next.count; i++) {
+    const from = map[i];
+    if (from < 0) continue;
+    next.size[i] = previous.size[from] * scale;
+    next.previousSize[i] = previous.previousSize[from] * scale;
+    next.targetSize[i] = previous.targetSize[from] * scale;
+    next.offsetX[i] = previous.offsetX[from];
+    next.previousOffsetX[i] = previous.previousOffsetX[from];
+    next.offsetY[i] = previous.offsetY[from];
+    next.previousOffsetY[i] = previous.previousOffsetY[from];
+    next.opacity[i] = previous.opacity[from];
+    next.previousOpacity[i] = previous.previousOpacity[from];
+    next.breathPhase[i] = previous.breathPhase[from];
+    next.breathOffset[i] = previous.breathOffset[from];
+    next.color[i] = previous.color[from];
+    next.baseColor[i] = previous.baseColor[from];
+  }
+}
+
 export function getBreathFactor(
   buffer: PixelCellBuffer,
   index: number,

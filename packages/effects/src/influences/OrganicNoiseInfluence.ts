@@ -40,6 +40,11 @@ export class OrganicNoiseInfluence implements Influence {
     private engine?: EnginePointerSource
   ) {}
 
+  setCenter(x: number, y: number): void {
+    this.centerX = x;
+    this.centerY = y;
+  }
+
   update(delta: number): void {
     this.time += delta * this.speed;
   }

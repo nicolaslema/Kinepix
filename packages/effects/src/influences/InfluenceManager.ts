@@ -57,6 +57,12 @@ export class InfluenceManager {
     this.smoothingRadius = options.smoothingRadius ?? 1;
   }
 
+  setGrid(gap: number, columns: number, rows: number): void {
+    this.gap = gap;
+    this.columns = columns;
+    this.rows = rows;
+  }
+
   // ----------------------------------------
   // GESTIÓN
   // ----------------------------------------
