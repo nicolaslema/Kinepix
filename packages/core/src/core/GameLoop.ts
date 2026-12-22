@@ -83,6 +83,9 @@ export class GameLoop {
       updateCount++;
     }
 
+    // Drop the backlog instead of carrying it into the next frame
+    if (this.accumulator >= this.fixedTimeStep) this.accumulator %= this.fixedTimeStep;
+
     const alpha = this.fixedTimeStep > 0
       ? Math.max(0, Math.min(1, this.accumulator / this.fixedTimeStep))
       : 1;

@@ -11,7 +11,8 @@ function makeMockRenderer(): IRenderer {
       ({
         save: () => {},
         restore: () => {},
-        setTransform: () => {}
+        setTransform: () => {},
+        transform: () => {}
       } as unknown as CanvasRenderingContext2D)
   };
 }
@@ -32,7 +33,7 @@ describe("PixelEngine runtime tuning", () => {
     expect(low.getLoopTuning()).toEqual({
       fixedTimeStep: 1000 / 45,
       maxDelta: 200,
-      maxUpdatesPerFrame: 120
+      maxUpdatesPerFrame: 3
     });
 
     low.destroy();
