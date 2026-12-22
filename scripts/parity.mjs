@@ -1,13 +1,15 @@
-// Uso: node parity.mjs <carpeta-referencia> <carpeta-candidata> [umbral %]
+// Uso: node parity.mjs <carpeta-referencia> <carpeta-candidata> [umbral %] [--interaccion]
+// --interaccion agrega capturas con puntero y pulsos; la candidata también debe exponer __t.seek(p, segundos).
 // La candidata debe exponer <canvas id="gl">, el radio #n-30 y window.__t.shot(p).
-/* global window, document */
+/* global window, document, PointerEvent */
 import { createServer } from "node:http";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { extname, join, posix } from "node:path";
 import { chromium } from "playwright-core";
 import { PNG } from "pngjs";
 
-const [refDir, candDir, limit = "0.5"] = process.argv.slice(2);
+const [refDir, candDir, limit = "0.5"] = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
+const interaction = process.argv.includes("--interaccion");
 if (!refDir || !candDir) throw new Error("Faltan las carpetas a comparar");
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".woff2": "font/woff2" };
 const serve = (root) => new Promise((done) => {
@@ -55,6 +57,22 @@ async function capture(browser, root) {
       }
       const png = await page.locator("#gl").screenshot({ style: "main,#hud{visibility:hidden!important}" });
       shots.push({ name: `${width}-${Math.round(p * 100)}`, png });
+    }
+    for (const p of interaction ? [0, 1 / 3, 2 / 3, 1] : []) {
+      const glError = await page.evaluate((q) => {
+        window.__seed(1);
+        window.__t.shot(q);
+        const send = (type, x, y) => document.body.dispatchEvent(
+          new PointerEvent(type, { bubbles: true, clientX: x * window.innerWidth, clientY: y * window.innerHeight })
+        );
+        send("pointermove", 0.3, 0.3);
+        send("pointermove", 0.4, 0.35);
+        send("pointerdown", 0.6, 0.4);
+        return window.__t.seek(q, 0.3);
+      }, p);
+      if (glError) throw new Error(`Error de WebGL ${glError} con interacción`);
+      const png = await page.locator("#gl").screenshot({ style: "main,#hud{visibility:hidden!important}" });
+      shots.push({ name: `${width}-${Math.round(p * 100)}-i`, png });
     }
     await page.close();
   }
