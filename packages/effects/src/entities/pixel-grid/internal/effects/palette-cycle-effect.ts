@@ -12,7 +12,8 @@ export class PaletteCycleEffect implements PixelGridPostEffect {
   readonly order = 30;
 
   private phase = 0;
-  private readonly baseIndices: Uint32Array;
+  private baseIndices: Uint32Array;
+  private readonly paletteIndexByColor = new Map<string, number>();
   private readonly palette: readonly string[];
 
   constructor(
@@ -20,19 +21,30 @@ export class PaletteCycleEffect implements PixelGridPostEffect {
     buffer: PixelCellBuffer
   ) {
     this.palette = options.palette;
-    this.baseIndices = new Uint32Array(buffer.count);
-
-    const paletteIndexByColor = new Map<string, number>();
     for (let i = 0; i < this.palette.length; i++) {
-      if (!paletteIndexByColor.has(this.palette[i])) {
-        paletteIndexByColor.set(this.palette[i], i);
+      if (!this.paletteIndexByColor.has(this.palette[i])) {
+        this.paletteIndexByColor.set(this.palette[i], i);
       }
     }
 
+    this.baseIndices = this.createBaseIndices(buffer);
+  }
+
+  resize(buffer: PixelCellBuffer, map: Int32Array): void {
+    const previous = this.baseIndices;
+    this.baseIndices = this.createBaseIndices(buffer);
     for (let i = 0; i < buffer.count; i++) {
-      const baseColorIndex = paletteIndexByColor.get(buffer.baseColor[i]);
-      this.baseIndices[i] = baseColorIndex ?? (i % Math.max(1, this.palette.length));
+      if (map[i] >= 0) this.baseIndices[i] = previous[map[i]];
     }
+  }
+
+  private createBaseIndices(buffer: PixelCellBuffer): Uint32Array {
+    const indices = new Uint32Array(buffer.count);
+    for (let i = 0; i < buffer.count; i++) {
+      const baseColorIndex = this.paletteIndexByColor.get(buffer.baseColor[i]);
+      indices[i] = baseColorIndex ?? (i % Math.max(1, this.palette.length));
+    }
+    return indices;
   }
 
   update(delta: number): void {

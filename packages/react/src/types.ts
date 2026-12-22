@@ -192,6 +192,11 @@ export interface UsePixelEngineOptions {
   height: number;
   /** Whether the engine starts its render loop automatically on mount, vs. waiting for a manual `engine.start()`. Default `true`. */
   autoStart?: boolean;
+  /**
+   * Stops the loop while the canvas is outside the viewport and resumes it, without a time
+   * jump, when it comes back. Only resumes an engine it paused itself. Default `true`.
+   */
+  pauseOffscreen?: boolean;
   /** Runtime scheduling profile (`fixedTimeStep`/`maxDelta`/`maxUpdatesPerFrame` defaults). Default `"medium"`. */
   quality?: QualityLevel;
   /** Explicit fixed-step tuning, overriding `quality`'s defaults for any field set here. */

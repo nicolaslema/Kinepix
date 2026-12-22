@@ -720,7 +720,7 @@ export interface PixelGridConfig {
   colors: string[];
   /** Required, must be `> 0`. Spacing between cells in px. Invalid values warn and fall back to `7`. */
   gap: number;
-  /** Required, must be `> 0`. Easing factor for a cell's size interpolating toward its target. Invalid values warn and fall back to `0.08`. */
+  /** Required, must be `> 0`. Easing factor per 1/60 s for a cell's size interpolating toward its target; the speed does not depend on `quality`. Invalid values warn and fall back to `0.08`. */
   expandEase: number;
   /** Required, must be `> 0`. Base speed for the breathing sine wave (see `breathing.speed`, which scales this). Invalid values warn and fall back to `1`. */
   breathSpeed: number;

@@ -52,8 +52,8 @@ export class TimelineTransitionMaskInfluence extends MaskInfluence {
   private sourceA: Float32Array;
   private sourceB: Float32Array;
   private dissolveThresholds: Float32Array | null;
-  private readonly sampleOriginX: number;
-  private readonly sampleOriginY: number;
+  private sampleOriginX: number;
+  private sampleOriginY: number;
   private resourcesReleased = false;
 
   constructor(
@@ -63,14 +63,7 @@ export class TimelineTransitionMaskInfluence extends MaskInfluence {
     private readonly mode: MaskTimelineTransitionMode,
     private readonly seed: number
   ) {
-    const boundsA = maskA.getBounds();
-    const boundsB = maskB.getBounds();
-    const minX = Math.min(boundsA.minX, boundsB.minX);
-    const maxX = Math.max(boundsA.maxX, boundsB.maxX);
-    const minY = Math.min(boundsA.minY, boundsB.minY);
-    const maxY = Math.max(boundsA.maxY, boundsB.maxY);
-    const width = Math.max(1, Math.ceil(maxX - minX));
-    const height = Math.max(1, Math.ceil(maxY - minY));
+    const { minX, minY, width, height } = getUnionArea(maskA, maskB);
 
     super(minX + width * 0.5, minY + height * 0.5, 1);
 
@@ -92,12 +85,48 @@ export class TimelineTransitionMaskInfluence extends MaskInfluence {
     }
   }
 
+  /** Samples both masks again after they moved or changed, keeping the transition progress. */
+  refresh(): void {
+    if (this.resourcesReleased) return;
+    const { minX, minY, width, height } = getUnionArea(this.maskA, this.maskB);
+    this.setCenter(minX + width * 0.5, minY + height * 0.5);
+    this.sampleOriginX = minX;
+    this.sampleOriginY = minY;
+    this.width = width;
+    this.height = height;
+
+    const length = width * height;
+    if (length !== this.buffer.length) {
+      releaseTransitionArray(this.buffer);
+      releaseTransitionArray(this.sourceA);
+      releaseTransitionArray(this.sourceB);
+      this.buffer = acquireTransitionArray(length);
+      this.sourceA = acquireTransitionArray(length);
+      this.sourceB = acquireTransitionArray(length);
+      if (this.dissolveThresholds) {
+        releaseTransitionArray(this.dissolveThresholds);
+        this.dissolveThresholds = acquireTransitionArray(length);
+        fillThresholds(this.dissolveThresholds, this.seed);
+      }
+    }
+    this.sampleMaskInWorldSpace(this.maskA, this.sourceA);
+    this.sampleMaskInWorldSpace(this.maskB, this.sourceB);
+    this.writeBlend();
+  }
+
   update(delta: number): void {
     if (this.finished) return;
 
     this.time += delta;
     this.t = Math.min(1, this.time / this.durationMsSafe);
+    this.writeBlend();
 
+    if (this.t >= 1) {
+      this.finished = true;
+    }
+  }
+
+  private writeBlend(): void {
     const buffer = this.buffer;
     const sourceA = this.sourceA;
     const sourceB = this.sourceB;
@@ -115,10 +144,6 @@ export class TimelineTransitionMaskInfluence extends MaskInfluence {
       for (let i = 0; i < buffer.length; i++) {
         buffer[i] = sourceA[i] * invBlend + sourceB[i] * blend;
       }
-    }
-
-    if (this.t >= 1) {
-      this.finished = true;
     }
   }
 
@@ -163,6 +188,24 @@ export class TimelineTransitionMaskInfluence extends MaskInfluence {
       }
     }
   }
+}
+
+function getUnionArea(
+  maskA: MaskInfluence,
+  maskB: MaskInfluence
+): { minX: number; minY: number; width: number; height: number } {
+  const boundsA = maskA.getBounds();
+  const boundsB = maskB.getBounds();
+  const minX = Math.min(boundsA.minX, boundsB.minX);
+  const maxX = Math.max(boundsA.maxX, boundsB.maxX);
+  const minY = Math.min(boundsA.minY, boundsB.minY);
+  const maxY = Math.max(boundsA.maxY, boundsB.maxY);
+  return {
+    minX,
+    minY,
+    width: Math.max(1, Math.ceil(maxX - minX)),
+    height: Math.max(1, Math.ceil(maxY - minY))
+  };
 }
 
 function fillThresholds(buffer: Float32Array, seed: number): void {

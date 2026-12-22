@@ -4,7 +4,7 @@ export class Camera2D {
   zoom = 1;
 
   apply(ctx: CanvasRenderingContext2D): void {
-    ctx.setTransform(
+    ctx.transform(
       this.zoom,
       0,
       0,

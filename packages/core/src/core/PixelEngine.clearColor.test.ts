@@ -11,7 +11,8 @@ function makeMockRenderer(): IRenderer {
       ({
         save: () => {},
         restore: () => {},
-        setTransform: () => {}
+        setTransform: () => {},
+        transform: () => {}
       } as unknown as CanvasRenderingContext2D)
   };
 }

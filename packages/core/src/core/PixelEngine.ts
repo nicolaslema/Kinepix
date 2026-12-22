@@ -222,20 +222,20 @@ function getQualityLoopDefaults(quality: QualityLevel): Required<PixelEngineLoop
     return {
       fixedTimeStep: 1000 / 45,
       maxDelta: 200,
-      maxUpdatesPerFrame: 120
+      maxUpdatesPerFrame: 3
     };
   }
   if (quality === "high") {
     return {
       fixedTimeStep: 1000 / 75,
       maxDelta: 250,
-      maxUpdatesPerFrame: 360
+      maxUpdatesPerFrame: 3
     };
   }
   return {
     fixedTimeStep: 1000 / 60,
     maxDelta: 250,
-    maxUpdatesPerFrame: 240
+    maxUpdatesPerFrame: 3
   };
 }
 

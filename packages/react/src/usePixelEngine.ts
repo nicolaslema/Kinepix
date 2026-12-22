@@ -19,6 +19,7 @@ export function usePixelEngine(options: UsePixelEngineOptions): UsePixelEngineRe
     width,
     height,
     autoStart = true,
+    pauseOffscreen = true,
     quality,
     loop,
     clearColor,
@@ -125,7 +126,24 @@ export function usePixelEngine(options: UsePixelEngineOptions): UsePixelEngineRe
       }
     }
 
+    let visibilityObserver: IntersectionObserver | null = null;
+    if (pauseOffscreen && typeof IntersectionObserver !== "undefined") {
+      let paused = false;
+      visibilityObserver = new IntersectionObserver((entries) => {
+        const visible = entries[entries.length - 1].isIntersecting;
+        if (!visible && engine.isRunning()) {
+          engine.stop();
+          paused = true;
+        } else if (visible && paused) {
+          paused = false;
+          engine.start();
+        }
+      });
+      visibilityObserver.observe(canvas);
+    }
+
     return () => {
+      visibilityObserver?.disconnect();
       canvas.removeEventListener("pointerenter", handlePointerEnter);
       canvas.removeEventListener("pointerleave", handlePointerLeave);
       cleanupResize?.();
@@ -144,6 +162,7 @@ export function usePixelEngine(options: UsePixelEngineOptions): UsePixelEngineRe
     fitMode,
     height,
     loop,
+    pauseOffscreen,
     quality,
     resizeMode,
     width

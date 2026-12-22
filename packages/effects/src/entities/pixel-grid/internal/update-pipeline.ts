@@ -17,6 +17,18 @@ interface UpdatePipelineParams {
   applyPostEffects: () => void;
 }
 
+const REFERENCE_STEP_MS = 1000 / 60;
+
+/**
+ * `expandEase` is defined per 60 Hz step. Converting it to the actual step makes cells grow
+ * at the same speed for every quality profile. Values above 1 (overshoot) have no
+ * equivalent for a fractional step, so they apply as they are.
+ */
+function resolveStepEase(expandEase: number, delta: number): number {
+  if (expandEase >= 1) return expandEase;
+  return 1 - Math.pow(1 - expandEase, delta / REFERENCE_STEP_MS);
+}
+
 export function runPixelGridUpdatePipeline(
   params: UpdatePipelineParams
 ): void {
@@ -49,7 +61,8 @@ export function runPixelGridUpdatePipeline(
   params.applyHoverBreathingAndRipple();
   params.applyPostEffects();
 
+  const ease = resolveStepEase(params.expandEase, params.delta);
   for (let i = 0; i < params.buffer.count; i++) {
-    updateCell(params.buffer, i, params.expandEase);
+    updateCell(params.buffer, i, ease);
   }
 }

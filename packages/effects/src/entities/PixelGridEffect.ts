@@ -119,23 +119,18 @@ export class PixelGridEffect extends Entity {
     return this.reducedMotionActive;
   }
 
+  /**
+   * Resizes the grid in place. Cells present in both grids keep their size, color and
+   * breathing phase; masks, ripples and the mask timeline carry on where they were.
+   */
   resize(width: number, height: number): void {
     const nextWidth = Math.max(1, Math.round(width));
     const nextHeight = Math.max(1, Math.round(height));
     if (nextWidth === this.width && nextHeight === this.height) return;
 
-    this.runtime?.destroy();
     this.width = nextWidth;
     this.height = nextHeight;
-    this.runtime = createPixelGridRuntimeController({
-      engine: this.engine,
-      width: this.width,
-      height: this.height,
-      config: this.sanitizedConfig,
-      influenceOptions: this.influenceOptions,
-      resolvedConfig: this.resolvedConfig,
-      onMaskError: this.events.onMaskError
-    });
+    this.runtime.resize(this.width, this.height);
     this.emitConfigWarnings(this.runtime.getWarnings());
     this.cellBuffer = this.runtime.getCellBufferForDebug();
   }

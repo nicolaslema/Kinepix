@@ -217,6 +217,7 @@ cardRef.current?.triggerRipple(100, 60);
 | `width` | `number` | Canvas width. |
 | `height` | `number` | Canvas height. |
 | `autoStart` | `boolean` | Start engine automatically on mount. |
+| `pauseOffscreen` | `boolean` | Stop the loop while the canvas is outside the viewport and resume it without a time jump. Default `true`. |
 | `quality` | `"low" \| "medium" \| "high"` | Runtime quality profile. |
 | `loop` | `{ fixedTimeStep?, maxDelta?, maxUpdatesPerFrame? }` | Explicit fixed-step tuning. |
 | `clearColor` | `string \| null` | Canvas clear color (`null` = transparent). |

@@ -9,11 +9,11 @@ export class GravityFallApartEffect implements PixelGridPostEffect {
   readonly order = 45;
 
   private delta = 0;
-  private readonly prevTargetSize: Float32Array;
-  private readonly fallElapsed: Float32Array; // -1 = not falling
-  private readonly fallVelocity: Float32Array;
-  private readonly fallDistance: Float32Array;
-  private readonly fallStartSize: Float32Array;
+  private prevTargetSize: Float32Array;
+  private fallElapsed: Float32Array; // -1 = not falling
+  private fallVelocity: Float32Array;
+  private fallDistance: Float32Array;
+  private fallStartSize: Float32Array;
 
   constructor(
     private readonly options: ResolvedGravityFallApartEffectOptions,
@@ -24,6 +24,21 @@ export class GravityFallApartEffect implements PixelGridPostEffect {
     this.fallVelocity = new Float32Array(buffer.count);
     this.fallDistance = new Float32Array(buffer.count);
     this.fallStartSize = new Float32Array(buffer.count);
+  }
+
+  resize(buffer: PixelCellBuffer, map: Int32Array): void {
+    const remap = (source: Float32Array, empty: number): Float32Array => {
+      const target = new Float32Array(buffer.count).fill(empty);
+      for (let i = 0; i < target.length; i++) {
+        if (map[i] >= 0) target[i] = source[map[i]];
+      }
+      return target;
+    };
+    this.prevTargetSize = remap(this.prevTargetSize, 0);
+    this.fallElapsed = remap(this.fallElapsed, -1);
+    this.fallVelocity = remap(this.fallVelocity, 0);
+    this.fallDistance = remap(this.fallDistance, 0);
+    this.fallStartSize = remap(this.fallStartSize, 0);
   }
 
   update(delta: number): void {

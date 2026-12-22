@@ -111,6 +111,37 @@ describe("runPixelGridUpdatePipeline", () => {
       applyPostEffects: vi.fn()
     });
 
-    expect(buffer.size[0]).toBeCloseTo(5, 10);
+    // 10 * (1 - 0.5 ** (16 / (1000 / 60))): 16 ms is slightly less than one 60 Hz step.
+    expect(buffer.size[0]).toBeCloseTo(4.8594, 4);
+  });
+
+  const sizeAfter = (expandEase: number, hz: number, ms: number): number => {
+    const buffer = createTestCellBuffer([{ x: 0, y: 0, color: "#fff", gap: 10, size: 0 }]);
+    const params = {
+      delta: 1000 / hz,
+      buffer,
+      expandEase,
+      runtime: createPixelGridRuntimeState(buffer.count),
+      influenceManager: { update: vi.fn(), apply: () => { buffer.targetSize[0] = 10; } } as any,
+      maskState: { update: vi.fn() } as any,
+      getCellIndex: (x: number) => x,
+      prepareMaskWeightRecompute: () => false,
+      writeCellMaskWeights: vi.fn(),
+      applyHoverBreathingAndRipple: vi.fn(),
+      applyPostEffects: vi.fn()
+    };
+    for (let i = 0; i < Math.round((ms * hz) / 1000); i++) runPixelGridUpdatePipeline(params);
+    return buffer.size[0];
+  };
+
+  it("grows cells at the same speed for every quality step (45, 60 and 75 Hz)", () => {
+    const reference = sizeAfter(0.08, 60, 400);
+    expect(reference).toBeCloseTo(10 * (1 - 0.92 ** 24), 4);
+    expect(sizeAfter(0.08, 45, 400)).toBeCloseTo(reference, 4);
+    expect(sizeAfter(0.08, 75, 400)).toBeCloseTo(reference, 4);
+  });
+
+  it.each([1, 1.5])("stays finite with expandEase %f", (expandEase) => {
+    expect(Number.isFinite(sizeAfter(expandEase, 75, 400))).toBe(true);
   });
 });
