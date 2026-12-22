@@ -123,7 +123,8 @@ export function createPixelGridRuntimeController(
         font: mask.font ?? "bold 160px Arial",
         strength: mask.strength ?? 0.9,
         blurRadius: mask.blurRadius ?? 2,
-        reveal: mask.reveal
+        reveal: mask.reveal,
+        onRegenerate: () => maskState.refreshTransition()
       }
     )
   }));
@@ -397,6 +398,7 @@ export function createPixelGridRuntimeController(
       runtime.activeRipples.length = 0;
       runtime.recycledRipples.length = 0;
       effectsPipeline.dispose();
+      for (const mask of textMasks) mask.influence.dispose();
     },
 
     getCellBufferForDebug(): PixelCellBuffer {

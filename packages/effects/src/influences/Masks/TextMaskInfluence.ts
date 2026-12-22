@@ -15,6 +15,8 @@ export interface TextMaskOptions {
   strength?: number;
   blurRadius?: number;
   reveal?: TextMaskRevealOptions;
+  /** Fired when the mask is drawn again because its web font finished loading. */
+  onRegenerate?: () => void;
 }
 
 export class TextMaskInfluence extends MaskInfluence {
@@ -29,6 +31,7 @@ export class TextMaskInfluence extends MaskInfluence {
   private startDelayMs: number;
   private elapsed = 0;
   private revealedChars: number;
+  private disposed = false;
 
   constructor(
     text: string,
@@ -51,6 +54,30 @@ export class TextMaskInfluence extends MaskInfluence {
     this.ctx = this.canvas.getContext("2d")!;
 
     this.generateMask();
+    this.regenerateWhenFontLoads(options.onRegenerate);
+  }
+
+  /** Cancels the pending font regeneration, if any. */
+  dispose(): void {
+    this.disposed = true;
+  }
+
+  private regenerateWhenFontLoads(onRegenerate?: () => void): void {
+    const fonts = document.fonts;
+    if (!fonts?.load || !this.text.trim()) return;
+    try {
+      if (fonts.check(this.font, this.text)) return;
+    } catch {
+      return; // not a valid CSS font shorthand
+    }
+    fonts.load(this.font, this.text).then(
+      () => {
+        if (this.disposed) return;
+        this.generateMask();
+        onRegenerate?.();
+      },
+      () => {} // keep the mask drawn with the fallback font
+    );
   }
 
   update(delta: number): void {
