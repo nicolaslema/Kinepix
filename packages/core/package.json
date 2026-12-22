@@ -5,13 +5,13 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nicolaslema/pixel-engine.git",
+    "url": "git+https://github.com/nicolaslema/Kinepix.git",
     "directory": "packages/core"
   },
   "bugs": {
-    "url": "https://github.com/nicolaslema/pixel-engine/issues"
+    "url": "https://github.com/nicolaslema/Kinepix/issues"
   },
-  "homepage": "https://github.com/nicolaslema/pixel-engine/tree/main/packages/core",
+  "homepage": "https://github.com/nicolaslema/Kinepix/tree/main/packages/core",
   "keywords": [
     "kinepix",
     "canvas",
