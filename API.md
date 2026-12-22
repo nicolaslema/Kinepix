@@ -1,6 +1,6 @@
 # Kinepix API
 
-This document focuses on the stable, vanilla `@kinepix/core`/`@kinepix/effects` public API (framework-agnostic) for the current v1 baseline plus v1.1 runtime hardening. For `@kinepix/react`, see [`packages/react/README.md`](packages/react/README.md).
+This document focuses on the stable, vanilla `@kinepix/core`/`@kinepix/effects` public API (framework-agnostic) for the current v1 baseline plus v1.1 runtime hardening. For `@kinepix/react`, see [`packages/react/README.md`](packages/react/README.md). For the WebGL2 engine, see [`packages/gpu/README.md`](packages/gpu/README.md).
 
 ## Packages
 

@@ -4,9 +4,9 @@
 
 # Kinepix
 
-High-performance 2D pixel simulation engine for browser apps and modern UI frameworks.
+Interactive pixels for the web: a 2D grid engine for cards and backgrounds, and a WebGL2 field where the same pixels travel between shapes.
 
-Kinepix gives you a production-ready runtime (`@kinepix/core`), a powerful effect layer (`@kinepix/effects`), and a React integration package (`@kinepix/react`) to build interactive pixel surfaces fast.
+Kinepix gives you a runtime (`@kinepix/core`), an effect layer (`@kinepix/effects`) and a React integration (`@kinepix/react`) for pixel grids, plus an independent GPU engine with its own React entry (`@kinepix/gpu`).
 
 ## Why Kinepix
 
@@ -22,6 +22,12 @@ Recommended split packages:
 
 ```bash
 npm install @kinepix/core @kinepix/effects @kinepix/react
+```
+
+GPU engine, which does not need the other packages:
+
+```bash
+npm install @kinepix/gpu
 ```
 
 Compatibility aggregate package:
@@ -45,13 +51,14 @@ npm run build:packages
 npm pack --pack-destination ./dist-packs -w @kinepix/core
 npm pack --pack-destination ./dist-packs -w @kinepix/effects
 npm pack --pack-destination ./dist-packs -w @kinepix/react
+npm pack --pack-destination ./dist-packs -w @kinepix/gpu
 ```
 
-This produces `./dist-packs/kinepix-core-1.0.0.tgz`, `kinepix-effects-1.0.0.tgz`, and `kinepix-react-1.0.0.tgz` (version number matches whatever `package.json` currently has).
+This produces `./dist-packs/kinepix-core-1.0.0.tgz`, `kinepix-effects-1.0.0.tgz`, `kinepix-react-1.0.0.tgz` and `kinepix-gpu-1.0.0.tgz` (version number matches whatever `package.json` currently has).
 
-### 2. Install all three tarballs together, in one command
+### 2. Install the tarballs together, in one command
 
-In the consumer project:
+In the consumer project (for the GPU engine, `kinepix-gpu-1.0.0.tgz` alone is enough):
 
 ```bash
 npm install react react-dom \
@@ -60,7 +67,7 @@ npm install react react-dom \
   /path/to/kinepix-react-1.0.0.tgz
 ```
 
-**Install all three in a single `npm install` command, not one at a time.** `@kinepix/react`'s `package.json` declares `@kinepix/core`/`@kinepix/effects` as regular `dependencies` — if you install only the React tarball by itself, npm falls back to resolving those two from the public npm registry instead of using your local build. That fallback isn't just a dead end either: `@kinepix/core` (and the unscoped `kinepix` name) are already registered on npm by unrelated third parties, so npm would silently install the wrong package instead of erroring. Listing all the tarballs explicitly in one `npm install` call avoids this — npm resolves the internal `@kinepix/*` dependency links from what you gave it, not the registry.
+**Install all three in a single `npm install` command, not one at a time.** `@kinepix/react`'s `package.json` declares `@kinepix/core`/`@kinepix/effects` as regular `dependencies` — if you install only the React tarball by itself, npm falls back to resolving those two from the public npm registry instead of using your local build. They have not been published there yet, so it would fail or, worse, pick up an unrelated package that uses the same name. Listing all the tarballs explicitly in one `npm install` call avoids this — npm resolves the internal `@kinepix/*` dependency links from what you gave it, not the registry.
 
 Only using the vanilla `@kinepix/core`/`@kinepix/effects` API (no React)? Drop the `react react-dom` and the React tarball from the command above.
 
@@ -113,15 +120,24 @@ engine.start();
 
 For the full React usage ladder (easy/medium/advanced), the complete component/hook reference, and overlay behavior notes, see the **[`@kinepix/react` guide](packages/react/README.md)**.
 
+## Which One Should I Use?
+
+- **`PixelGridEffect` / `PixelGridCanvas` / `PixelCard`**: pixels stay in a grid and react to the pointer. Canvas 2D, light, several per page. For cards and backgrounds.
+- **`PixelField`** (`@kinepix/gpu`): pixels travel in 3D between text, images and solids. WebGL2, one main scene per page, needs a fallback. For heroes and scroll stories.
+
+See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
+
 ## Package Split
 
 - `@kinepix/core`: engine lifecycle, loop, scene, renderers, input.
 - `@kinepix/effects`: `PixelGridEffect`, masks, influences, timeline runtime.
 - `@kinepix/react`: hooks/components/helpers for declarative integration.
+- `@kinepix/gpu`: WebGL2 pixel field, with React in `@kinepix/gpu/react`. Independent from the others.
 
 ## Documentation Map
 
 - Full `@kinepix/react` guide (setup, concepts, reference, cookbook, troubleshooting): `packages/react/README.md`
+- `@kinepix/gpu` guide (shapes, scroll, React, performance, accessibility): `packages/gpu/README.md`
 - Vanilla `core`/`effects` API and examples: `API.md`
 - Migration notes: `MIGRATION.md`
 - Release notes: `CHANGELOG.md`
