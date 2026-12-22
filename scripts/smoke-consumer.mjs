@@ -31,11 +31,13 @@ try {
   run(`npm pack --pack-destination "${packsDir}"`);
   run(`npm pack --pack-destination "${packsDir}" -w @kinepix/core`);
   run(`npm pack --pack-destination "${packsDir}" -w @kinepix/effects`);
+  run(`npm pack --pack-destination "${packsDir}" -w @kinepix/gpu`);
   run(`npm pack --pack-destination "${packsDir}" -w @kinepix/react`);
 
   const aggregateTgz = findPack("kinepix-");
   const coreTgz = findPack("kinepix-core-");
   const effectsTgz = findPack("kinepix-effects-");
+  const gpuTgz = findPack("kinepix-gpu-");
   const reactTgz = findPack("kinepix-react-");
 
   writeFileSync(
@@ -58,6 +60,8 @@ try {
       'import { Engine as CoreEngine } from "@kinepix/core";',
       'import { PixelGridEffect as EffectsGrid } from "@kinepix/effects";',
       'import { PixelGridCanvas, PixelCanvas, PixelCard, usePixelGridEffect } from "@kinepix/react";',
+      'import { createPixelField } from "@kinepix/gpu";',
+      'import { PixelField, useScrollProgress } from "@kinepix/gpu/react";',
       'import { Engine as AggregateEngine, PixelGridEffect as AggregateGrid } from "kinepix";',
       "",
       "const require = createRequire(import.meta.url);",
@@ -65,6 +69,10 @@ try {
       'const cjsEffects = require("@kinepix/effects");',
       'const cjsAggregate = require("kinepix");',
       "",
+      "if (typeof createPixelField !== 'function') throw new Error('Missing createPixelField export');",
+      "if (PixelField == null || typeof useScrollProgress !== 'function') throw new Error('Missing @kinepix/gpu/react exports');",
+      "if (typeof require('@kinepix/gpu').createPixelField !== 'function') throw new Error('Missing CJS createPixelField export');",
+      "if (require('@kinepix/gpu/react').PixelField == null) throw new Error('Missing CJS @kinepix/gpu/react exports');",
       "if (typeof CoreEngine !== 'function') throw new Error('Missing CoreEngine export');",
       "if (typeof EffectsGrid !== 'function') throw new Error('Missing EffectsGrid export');",
       "if (typeof AggregateEngine !== 'function') throw new Error('Missing aggregate CoreEngine export');",
@@ -89,6 +97,7 @@ try {
       "react react-dom",
       `"${coreTgz}"`,
       `"${effectsTgz}"`,
+      `"${gpuTgz}"`,
       `"${reactTgz}"`,
       `"${aggregateTgz}"`
     ].join(" "),

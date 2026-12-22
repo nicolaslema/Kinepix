@@ -8,6 +8,7 @@ This document defines the publish order and release checks for the Kinepix monor
 - root `package.json`
 - `packages/core/package.json`
 - `packages/effects/package.json`
+- `packages/gpu/package.json`
 - `packages/react/package.json`
 - Be authenticated in npm:
   - `npm whoami`
@@ -25,14 +26,24 @@ This executes:
 - tests
 - full builds (root + workspace packages)
 - typecheck
+- `"use client"` and `@kinepix/gpu` size checks
 - release docs version check (`CHANGELOG.md`, `MIGRATION.md`)
 - dry-run pack for:
   - `kinepix`
   - `@kinepix/core`
   - `@kinepix/effects`
+  - `@kinepix/gpu`
   - `@kinepix/react`
 - generated tarball verification (`npm pack` artifacts exist and are non-empty)
 - consumer smoke test from local tarballs (real install + import check)
+
+The GPU engine also needs Chrome (`CHROME_PATH` if it is not found):
+
+```bash
+npm run parity -- --interaccion
+npm run test:gpu
+npm run smoke:next
+```
 
 ## 1.1 Optional docs scaffold automation
 
@@ -58,11 +69,13 @@ Publish strictly in this order:
 
 1. `@kinepix/core`
 2. `@kinepix/effects`
-3. `@kinepix/react`
-4. `kinepix` (aggregate compatibility package)
+3. `@kinepix/gpu`
+4. `@kinepix/react`
+5. `kinepix` (aggregate compatibility package)
 
 Reason:
 - `effects` depends on `core`.
+- `gpu` does not depend on the others; it goes here so that every release uses the same order.
 - `react` depends on `core` and `effects`.
 - aggregate package should be published last to avoid broken install windows.
 
@@ -80,6 +93,7 @@ Reason:
 ```bash
 npm publish -w @kinepix/core --access public
 npm publish -w @kinepix/effects --access public
+npm publish -w @kinepix/gpu --access public
 npm publish -w @kinepix/react --access public
 npm publish --access public
 ```
@@ -89,6 +103,7 @@ For pre-release channel:
 ```bash
 npm publish -w @kinepix/core --tag next --access public
 npm publish -w @kinepix/effects --tag next --access public
+npm publish -w @kinepix/gpu --tag next --access public
 npm publish -w @kinepix/react --tag next --access public
 npm publish --tag next --access public
 ```

@@ -43,6 +43,9 @@ jobs:
       - name: Use Client Directive Check
         run: npm run check:use-client
 
+      - name: GPU Package Size
+        run: npm run check:size
+
       - name: Build (aggregate)
         run: npm run build
 
@@ -60,3 +63,37 @@ jobs:
 
       - name: Visual Baseline
         run: npm run test:visual
+
+  gpu-browser:
+    name: GPU in Chrome
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # Chrome comes with the runner image; everything is drawn by software
+      - name: Visual Parity
+        run: npm run parity -- --interaccion
+
+      - name: Upload Parity Captures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: parity-out
+          path: parity-out/
+          if-no-files-found: ignore
+
+      - name: Browser Tests
+        run: npm run test:gpu
+
+      - name: Next.js Smoke
+        run: npm run smoke:next

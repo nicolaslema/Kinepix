@@ -29,11 +29,13 @@ try {
   run(`npm pack --pack-destination "${outDir}"`);
   run(`npm pack --pack-destination "${outDir}" -w @kinepix/core`);
   run(`npm pack --pack-destination "${outDir}" -w @kinepix/effects`);
+  run(`npm pack --pack-destination "${outDir}" -w @kinepix/gpu`);
   run(`npm pack --pack-destination "${outDir}" -w @kinepix/react`);
 
   assertTarball("kinepix-");
   assertTarball("kinepix-core-");
   assertTarball("kinepix-effects-");
+  assertTarball("kinepix-gpu-");
   assertTarball("kinepix-react-");
 
   console.log("release-pack-verify: all tarballs generated successfully");

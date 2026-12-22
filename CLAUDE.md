@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Kinepix: a 2D canvas pixel-grid simulation/effects engine, split into three publishable npm packages plus an aggregate compatibility package.
+Kinepix: a 2D canvas pixel-grid simulation/effects engine and an independent WebGL2 engine, split into four publishable npm packages plus an aggregate compatibility package.
 
 - `@kinepix/core` (`packages/core`): engine lifecycle, fixed-step loop, scheduler, scene graph, renderer abstraction, input.
 - `@kinepix/effects` (`packages/effects`): `PixelGridEffect` — the actual product: an interactive grid of pixels driven by hover/ripple/mask/breathing/post-effect systems.
@@ -16,7 +16,7 @@ There is also `playground/` (Vite apps used as the manual dev/QA harness, not pu
 
 `packages/core/src` and `packages/effects/src` are the single source of truth for their respective packages — there is no mirrored/duplicated copy elsewhere. (This repo used to hand-maintain a duplicate under root `src/`, verified by a parity-check script; that was removed — root `src/` now only contains `index.ts` and playground assets.)
 
-Vitest and `tsconfig.json` alias `@kinepix/core`/`@kinepix/effects`/`@kinepix/react` to `packages/*/src/index.ts` (not `dist`), so tests and typechecking always run against source, never stale builds.
+Vitest and `tsconfig.json` alias `@kinepix/core`/`@kinepix/effects`/`@kinepix/gpu`/`@kinepix/react` to `packages/*/src/index.ts` (not `dist`), so tests and typechecking always run against source, never stale builds.
 
 ## Commands
 
@@ -33,7 +33,7 @@ npm run lint                   # ESLint (flat config, eslint.config.mjs)
 npm run format                 # Prettier --write
 npm run typecheck              # tsc --noEmit (root, aliases into packages/*/src)
 npm run build                  # tsup build of aggregate `kinepix` (src/index.ts -> dist)
-npm run build:packages         # builds @kinepix/{core,effects,react} independently
+npm run build:packages         # builds @kinepix/{core,effects,gpu,react} independently
 npm run build:all              # build:packages then build (aggregate)
 npm run verify                 # lint + test + build:all + typecheck — run this before considering work done
 npm run bench:pixelgrid        # perf benchmark suite (builds packages first, packs tarballs, runs synthetic scenarios)
@@ -42,6 +42,7 @@ npm run bench:chrome           # update + real Canvas 2D drawing in Chrome, dens
 npm run dev:gpu                # Vite page for @kinepix/gpu (examples/prototype), against the built package
 npm run dev:gpu:react          # Vite page for @kinepix/gpu/react (examples/react)
 npm run smoke:next             # installs the gpu tarball in a new Next.js App Router app, builds it and opens it in Chrome (network)
+npm run check:size             # gzip limits of @kinepix/gpu (scripts/check-gpu-size.mjs), after building
 npm run test:gpu               # @kinepix/gpu checks that need a real browser (lifecycle, context loss, images, reduced motion)
 npm run parity                 # builds gpu + example and compares it with reference/prototype (Chrome or CHROME_PATH; --interaccion adds pointer/pulse captures when calling scripts/parity.mjs directly)
 npm run release:check          # full pre-publish gate: verify + docs check + pack dry-run + tarball verify + consumer smoke test
@@ -122,11 +123,12 @@ Nearly everything follows the same shape: a `*Options` (all-optional, user-facin
 - `README.md` — install/usage/quick start, package split summary.
 - `API.md` — full prop/option tables for React + core config.
 - `MIGRATION.md` — versioned history of breaking/behavioral changes, newest first; check this before assuming an option still works as originally shipped.
-- `CHANGELOG.md`, `RELEASE.md`, `RELEASE_CHECKLIST.md` — release notes and the exact publish order/workflow (`core` → `effects` → `react` → aggregate, enforced by dependency direction).
+- `packages/gpu/README.md` — `@kinepix/gpu` guide, including when to use it instead of `PixelGridEffect`.
+- `CHANGELOG.md`, `RELEASE.md`, `RELEASE_CHECKLIST.md` — release notes and the exact publish order/workflow (`core` → `effects` → `gpu` → `react` → aggregate, enforced by dependency direction).
 - `BENCHMARKS.md` — benchmark suites and how to read results.
 
 ## Testing conventions
 
-- Tests are colocated (`Foo.ts` + `Foo.test.ts`) directly under `packages/{core,effects,react}/src`.
+- Tests are colocated (`Foo.ts` + `Foo.test.ts`) directly under `packages/{core,effects,gpu,react}/src`.
 - `vitest` environment is `jsdom` with `globals: true` (see `vite.config.ts`), and resolves `@kinepix/*` to package `src`, so tests never depend on built `dist` output.
-- CI (`.github/workflows/ci.yml`) runs, in order: `Lint` → `test:ci` → `build:packages` → `check:use-client` → aggregate `build` → `typecheck` → `release:docs:check` → `release:pack:verify` → `smoke:consumer` → `test:visual`. Reproduce locally with `npm run verify` (covers `Lint`/`test:ci`/`build:packages`/aggregate `build`/`typecheck`) plus `npm run check:use-client` (after any build that includes `packages/react`, asserts `packages/react/dist/index.js`/`index.mjs` start with `"use client";` — see `packages/react/tsup.config.ts`'s `banner` option; without it, Next.js App Router consumers get a build error importing any component) and `npm run test:visual` for the visual gate.
+- CI (`.github/workflows/ci.yml`) runs, in order: `Lint` → `test:ci` → `build:packages` → `check:use-client` → `check:size` → aggregate `build` → `typecheck` → `release:docs:check` → `release:pack:verify` → `smoke:consumer` → `test:visual`. A second job, `gpu-browser`, runs `parity` (uploads `parity-out/` if it fails), `test:gpu` and `smoke:next` in Chrome. Reproduce locally with `npm run verify` (covers `Lint`/`test:ci`/`build:packages`/aggregate `build`/`typecheck`) plus `npm run check:use-client` (after any build that includes `packages/react`, asserts `packages/react/dist/index.js`/`index.mjs` start with `"use client";` — see `packages/react/tsup.config.ts`'s `banner` option; without it, Next.js App Router consumers get a build error importing any component) and `npm run test:visual` for the visual gate.
