@@ -1,5 +1,5 @@
 import { CSSProperties, MutableRefObject, RefObject, useEffect, useMemo, useState } from "react";
-import { PixelGridEffect } from "@pixel-engine/effects";
+import { PixelGridEffect } from "@kinepix/effects";
 import { SectionTransitionOptions, SectionTransitionPresetName } from "./types";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 

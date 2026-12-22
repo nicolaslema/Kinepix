@@ -1,4 +1,4 @@
-import { IRenderer } from "@pixel-engine/core";
+import { IRenderer } from "@kinepix/core";
 import { PixelCellBuffer } from "./cell-buffer";
 
 export interface PixelRenderViewport {

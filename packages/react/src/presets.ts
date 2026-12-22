@@ -1,4 +1,4 @@
-import { PixelGridConfig } from "@pixel-engine/effects";
+import { PixelGridConfig } from "@kinepix/effects";
 import { PixelGridPresetDefinition, PixelGridPresetName } from "./types";
 import { deepMergeConfig } from "./internal/deep-merge-config";
 

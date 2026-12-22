@@ -4,7 +4,7 @@ const { join, resolve } = require("node:path");
 const { execSync } = require("node:child_process");
 
 const repoRoot = resolve(process.cwd());
-const benchRoot = mkdtempSync(join(tmpdir(), "pixel-engine-transition-bench-"));
+const benchRoot = mkdtempSync(join(tmpdir(), "kinepix-transition-bench-"));
 const packsDir = join(benchRoot, "packs");
 const appDir = join(benchRoot, "bench-app");
 const benchOptions = parseOptions(process.argv.slice(2));
@@ -60,7 +60,7 @@ function parseOptions(args) {
 
 const runnerCode = `
 const { performance } = require("node:perf_hooks");
-const { PixelGridEffect } = require("@pixel-engine/effects");
+const { PixelGridEffect } = require("@kinepix/effects");
 const benchmarkOptions = ${JSON.stringify(benchOptions)};
 
 function createFakeCanvasContext(canvas) {
@@ -569,17 +569,17 @@ for (const scenarioKey of getScenarios()) {
 `;
 
 try {
-  run(`npm pack --pack-destination "${packsDir}" -w @pixel-engine/core`);
-  run(`npm pack --pack-destination "${packsDir}" -w @pixel-engine/effects`);
+  run(`npm pack --pack-destination "${packsDir}" -w @kinepix/core`);
+  run(`npm pack --pack-destination "${packsDir}" -w @kinepix/effects`);
 
-  const coreTgz = findPack("pixel-engine-core-");
-  const effectsTgz = findPack("pixel-engine-effects-");
+  const coreTgz = findPack("kinepix-core-");
+  const effectsTgz = findPack("kinepix-effects-");
 
   writeFileSync(
     join(appDir, "package.json"),
     JSON.stringify(
       {
-        name: "pixel-engine-transition-bench-runner",
+        name: "kinepix-transition-bench-runner",
         private: true
       },
       null,

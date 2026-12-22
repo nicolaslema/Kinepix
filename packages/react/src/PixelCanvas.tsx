@@ -1,5 +1,5 @@
 import { CSSProperties, forwardRef, useEffect, useImperativeHandle } from "react";
-import { usePixelEngine } from "./usePixelEngine";
+import { useEngine } from "./useEngine";
 import { PixelCanvasHandle, PixelCanvasProps } from "./types";
 import { warnIfResponsiveCanvasStyleMismatch } from "./canvas-responsive-warning";
 
@@ -8,7 +8,7 @@ const baseStyle: CSSProperties = {
 };
 
 /**
- * Declarative wrapper around `usePixelEngine`: renders the `<canvas>` and owns the engine's
+ * Declarative wrapper around `useEngine`: renders the `<canvas>` and owns the engine's
  * lifecycle. `ref` exposes a `PixelCanvasHandle` (`getEngine()`).
  */
 export const PixelCanvas = forwardRef<PixelCanvasHandle, PixelCanvasProps>(function PixelCanvas(
@@ -25,7 +25,7 @@ export const PixelCanvas = forwardRef<PixelCanvasHandle, PixelCanvasProps>(funct
     "aria-describedby": ariaDescribedBy,
     ...engineOptions
   } = props;
-  const { canvasRef, engine } = usePixelEngine(engineOptions);
+  const { canvasRef, engine } = useEngine(engineOptions);
 
   useEffect(() => {
     warnIfResponsiveCanvasStyleMismatch(style, engineOptions.fitMode);

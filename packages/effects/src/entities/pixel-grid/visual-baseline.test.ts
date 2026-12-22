@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { PixelEngine, IRenderer } from "@pixel-engine/core";
+import { Engine, IRenderer } from "@kinepix/core";
 import { PixelGridEffect } from "../PixelGridEffect";
 import { PixelCellBuffer } from "./internal/cell-buffer";
 
@@ -68,7 +68,7 @@ describe("PixelGrid visual baseline", () => {
   it("classic hover circle baseline", () => {
     const random = vi.spyOn(Math, "random").mockImplementation(createSeededRandom(1234));
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 360,
       height: 220,
@@ -108,7 +108,7 @@ describe("PixelGrid visual baseline", () => {
   it("reactive hover + ripple baseline", () => {
     const random = vi.spyOn(Math, "random").mockImplementation(createSeededRandom(2222));
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 360,
       height: 220,
@@ -158,7 +158,7 @@ describe("PixelGrid visual baseline", () => {
   it("breathing baseline", () => {
     const random = vi.spyOn(Math, "random").mockImplementation(createSeededRandom(9876));
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 360,
       height: 220,

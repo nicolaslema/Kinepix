@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { prefersReducedMotion } from "@pixel-engine/effects";
+import { prefersReducedMotion } from "@kinepix/effects";
 
 /**
  * Reactively tracks `prefers-reduced-motion: reduce`, re-rendering when the OS/browser

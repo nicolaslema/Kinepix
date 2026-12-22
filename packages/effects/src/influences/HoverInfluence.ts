@@ -1,5 +1,5 @@
 import { Influence, BlendMode } from "./Influence";
-import { type EnginePointerSource } from "@pixel-engine/core";
+import { type EnginePointerSource } from "@kinepix/core";
 import { computeHoverFalloff } from "./HoverShape";
 
 export class HoverInfluence implements Influence {

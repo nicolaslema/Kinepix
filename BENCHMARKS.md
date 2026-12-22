@@ -20,7 +20,7 @@ npm run bench:pixelgrid:all
 
 What benchmark runner does:
 - builds aggregate + split packages
-- packs and installs local `@pixel-engine/core` + `@pixel-engine/effects` tarballs in a temporary benchmark app
+- packs and installs local `@kinepix/core` + `@kinepix/effects` tarballs in a temporary benchmark app
 - runs synthetic PixelGrid scenarios from installed packages
 - reports:
   - update/render time means
@@ -178,7 +178,7 @@ npm run bench:transition:dissolve
 
 What transition benchmark runner does:
 - builds aggregate + split packages
-- packs and installs local `@pixel-engine/core` + `@pixel-engine/effects` tarballs in a temporary benchmark app
+- packs and installs local `@kinepix/core` + `@kinepix/effects` tarballs in a temporary benchmark app
 - runs timeline transition scenarios with `maskTimeline` autoplay:
   - `text-image` (legacy 2-step)
   - `multi-mask` (native 4-step with id refs)

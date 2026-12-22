@@ -1,2 +1,2 @@
-export * from "@pixel-engine/core";
-export * from "@pixel-engine/effects";
+export * from "@kinepix/core";
+export * from "@kinepix/effects";

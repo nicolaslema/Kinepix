@@ -1,25 +1,25 @@
-# Pixel Engine API
+# Kinepix API
 
-This document focuses on the stable, vanilla `@pixel-engine/core`/`@pixel-engine/effects` public API (framework-agnostic) for the current v1 baseline plus v1.1 runtime hardening. For `@pixel-engine/react`, see [`packages/react/README.md`](packages/react/README.md).
+This document focuses on the stable, vanilla `@kinepix/core`/`@kinepix/effects` public API (framework-agnostic) for the current v1 baseline plus v1.1 runtime hardening. For `@kinepix/react`, see [`packages/react/README.md`](packages/react/README.md).
 
 ## Packages
 
-- `@pixel-engine/core`: engine lifecycle, scene, renderer, input
-- `@pixel-engine/effects`: `PixelGridEffect` + influences/masks
-- `@pixel-engine/react`: React hooks/components + presets/declarative helpers
+- `@kinepix/core`: engine lifecycle, scene, renderer, input
+- `@kinepix/effects`: `PixelGridEffect` + influences/masks
+- `@kinepix/react`: React hooks/components + presets/declarative helpers
 
 ## Package Boundary Rules
 
-- Source-of-truth implementation lives in `packages/*/src` (`@pixel-engine/core`, `@pixel-engine/effects`, `@pixel-engine/react`).
-- Root `src/index.ts` is a thin re-export used to build the aggregate `pixel-engine` compatibility package; it has no implementation of its own.
+- Source-of-truth implementation lives in `packages/*/src` (`@kinepix/core`, `@kinepix/effects`, `@kinepix/react`).
+- Root `src/index.ts` is a thin re-export used to build the aggregate `kinepix` compatibility package; it has no implementation of its own.
 
 ## Core + Effects (manual)
 
 ```ts
-import { PixelEngine } from "@pixel-engine/core";
-import { PixelGridEffect } from "@pixel-engine/effects";
+import { Engine } from "@kinepix/core";
+import { PixelGridEffect } from "@kinepix/effects";
 
-const engine = new PixelEngine({ canvas, width: 1000, height: 700 });
+const engine = new Engine({ canvas, width: 1000, height: 700 });
 const grid = new PixelGridEffect(engine, 1000, 700, {
   colors: ["#334155", "#475569", "#64748b"],
   gap: 6,
@@ -45,16 +45,16 @@ const debug = grid.getDebugSnapshot();
 
 ### `MorphMaskInfluence` (manual/advanced)
 
-`@pixel-engine/effects` exports `MorphMaskInfluence`, a standalone `Influence` that continuously interpolates between two other mask sources over a fixed duration:
+`@kinepix/effects` exports `MorphMaskInfluence`, a standalone `Influence` that continuously interpolates between two other mask sources over a fixed duration:
 
 ```ts
-import { MorphMaskInfluence, TextMaskInfluence, ImageMaskInfluence } from "@pixel-engine/effects";
+import { MorphMaskInfluence, TextMaskInfluence, ImageMaskInfluence } from "@kinepix/effects";
 
 const morph = new MorphMaskInfluence(maskA, maskB, /* durationMs */ 1200);
 // morph.isAlive() is true until the interpolation finishes (t reaches 1)
 ```
 
-This is independent of the declarative `maskTimeline` system (`PixelGridConfig.maskTimeline`, driven through React presets/`gridConfig` or direct config) — that system uses `TimelineTransitionMaskInfluence` internally, not `MorphMaskInfluence`. `MorphMaskInfluence` is for consumers building a scene manually against `@pixel-engine/core`/`@pixel-engine/effects` who want a one-off continuous blend between two mask sources without going through the timeline config.
+This is independent of the declarative `maskTimeline` system (`PixelGridConfig.maskTimeline`, driven through React presets/`gridConfig` or direct config) — that system uses `TimelineTransitionMaskInfluence` internally, not `MorphMaskInfluence`. `MorphMaskInfluence` is for consumers building a scene manually against `@kinepix/core`/`@kinepix/effects` who want a one-off continuous blend between two mask sources without going through the timeline config.
 
 ## Core Loop and Scheduler Semantics
 
@@ -64,7 +64,7 @@ This is independent of the declarative `maskTimeline` system (`PixelGridConfig.m
   - `time.simulationDelta` (fixed-step simulation delta)
   - `time.renderDelta` (raw frame render delta)
   - `time.elapsed` (simulated elapsed time)
-- `PixelEngine` exposes `getScheduler()` for deterministic phased tasks.
+- `Engine` exposes `getScheduler()` for deterministic phased tasks.
 - Engine runtime tuning is explicit:
   - `quality` defines scheduling defaults (`low` | `medium` | `high`)
   - `loop` overrides expose fixed-step tuning (`fixedTimeStep`, `maxDelta`, `maxUpdatesPerFrame`)
@@ -96,7 +96,7 @@ engine.getTime().timeScale = 0.5; // slow-motion by reducing update scheduling r
 Engine runtime tuning example:
 
 ```ts
-const engine = new PixelEngine({
+const engine = new Engine({
   canvas,
   width: 1000,
   height: 700,
@@ -114,4 +114,4 @@ console.log(engine.getLoopTuning()); // resolved runtime loop profile
 
 ## React
 
-The full `@pixel-engine/react` reference (hooks, components, prop tables, `influenceOptions`, `PixelGridConfig`, examples, compatibility notes) has moved to a dedicated guide: **[`packages/react/README.md`](packages/react/README.md)**. This document covers `core`/`effects` (vanilla, framework-agnostic usage) only, above.
+The full `@kinepix/react` reference (hooks, components, prop tables, `influenceOptions`, `PixelGridConfig`, examples, compatibility notes) has moved to a dedicated guide: **[`packages/react/README.md`](packages/react/README.md)**. This document covers `core`/`effects` (vanilla, framework-agnostic usage) only, above.

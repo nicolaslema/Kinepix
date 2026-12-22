@@ -43,7 +43,7 @@ function redispatchMouseEvent(
   canvas.dispatchEvent(new MouseEvent(type, toMouseEventInit(event)));
 }
 
-// `InputSystem` (@pixel-engine/core) listens for these exact PointerEvent types on the
+// `InputSystem` (@kinepix/core) listens for these exact PointerEvent types on the
 // canvas -- redispatching MouseEvents here would never reach it (different event types,
 // no relation), silently breaking hover/magnetic/tint through the overlay in any browser
 // with PointerEvent support (i.e. virtually all of them).

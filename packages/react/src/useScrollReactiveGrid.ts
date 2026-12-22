@@ -1,5 +1,5 @@
 import { MutableRefObject, RefObject, useEffect } from "react";
-import { PixelGridEffect } from "@pixel-engine/effects";
+import { PixelGridEffect } from "@kinepix/effects";
 import { ScrollReactiveDirection, ScrollReactiveEdge, ScrollReactiveGridOptions } from "./types";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 

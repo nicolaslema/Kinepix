@@ -1,6 +1,6 @@
-import { PixelEngine } from "@pixel-engine/core";
-import { PixelGridEffect } from "@pixel-engine/effects";
-import type { PixelGridConfig, PixelGridInfluenceOptions } from "@pixel-engine/effects";
+import { Engine } from "@kinepix/core";
+import { PixelGridEffect } from "@kinepix/effects";
+import type { PixelGridConfig, PixelGridInfluenceOptions } from "@kinepix/effects";
 
 type PlaygroundPreset = "minimal" | "card-soft" | "card-ripple" | "hero-image";
 
@@ -88,7 +88,7 @@ const engineRuntimeTuning = {
   }
 };
 
-const engine = new PixelEngine({
+const engine = new Engine({
   canvas,
   width,
   height,
@@ -1676,7 +1676,7 @@ function updateDebugHud(): void {
 
   const snapshot = effect.getDebugSnapshot();
   const loopTuning = engine.getLoopTuning();
-  const lines: string[] = ["pixel-engine hud"];
+  const lines: string[] = ["kinepix hud"];
 
   if (options.showFps) {
     lines.push(`fps: ${engine.getFPS().toFixed(1)}`);

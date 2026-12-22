@@ -5,8 +5,8 @@
     "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": {
-      "@pixel-engine/core": ["../core/src/index.ts"],
-      "@pixel-engine/effects": ["../effects/src/index.ts"]
+      "@kinepix/core": ["../core/src/index.ts"],
+      "@kinepix/effects": ["../effects/src/index.ts"]
     }
   },
   "include": ["src"],

@@ -15,11 +15,11 @@ const modules = {
   "/effects.mjs": "packages/effects/dist/index.mjs"
 };
 const html = `<!DOCTYPE html><style>body{margin:0}</style><canvas id="c"></canvas>
-<script type="importmap">{"imports":{"@pixel-engine/core":"/core.mjs","@pixel-engine/effects":"/effects.mjs"}}</script>
+<script type="importmap">{"imports":{"@kinepix/core":"/core.mjs","@kinepix/effects":"/effects.mjs"}}</script>
 <script type="module">
-import { PixelEngine } from "@pixel-engine/core";
-import { PixelGridEffect } from "@pixel-engine/effects";
-window.PE = { PixelEngine, PixelGridEffect };
+import { Engine } from "@kinepix/core";
+import { PixelGridEffect } from "@kinepix/effects";
+window.PE = { Engine, PixelGridEffect };
 </script>`;
 
 const server = createServer(async (req, res) => {
@@ -38,7 +38,7 @@ function run({ gap, dpr, frames }) {
   const [width, height] = [1920, 1080];
   const canvas = document.getElementById("c");
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  const engine = new window.PE.PixelEngine({ canvas, width, height, devicePixelRatio: dpr, clearColor: "#15183f" });
+  const engine = new window.PE.Engine({ canvas, width, height, devicePixelRatio: dpr, clearColor: "#15183f" });
   const effect = new window.PE.PixelGridEffect(engine, width, height, {
     colors: ["#5fe0e0", "#2f97b5", "#ff9452", "#5a3f8a"],
     gap,

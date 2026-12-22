@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PixelEngine } from "@pixel-engine/core";
+import { Engine } from "@kinepix/core";
 import { PixelGridEffect } from "./PixelGridEffect";
 
 function mockPrefersReducedMotion(matches: boolean): void {
@@ -37,7 +37,7 @@ describe("PixelGridEffect", () => {
 
   it("should work without imageMask and textMask", () => {
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 200,
       height: 120
@@ -58,7 +58,7 @@ describe("PixelGridEffect", () => {
 
   it("should apply canvasBackground from config and allow runtime update", () => {
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 200,
       height: 120,
@@ -83,7 +83,7 @@ describe("PixelGridEffect", () => {
 
   it("should expose mask timeline playback controls", () => {
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 200,
       height: 120
@@ -137,7 +137,7 @@ describe("PixelGridEffect", () => {
   it("should keep running with invalid timeline refs using fallback masks", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 220,
       height: 140
@@ -214,7 +214,7 @@ describe("PixelGridEffect", () => {
 
   it("should resize runtime grid without remounting effect instance", () => {
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 220,
       height: 140
@@ -237,7 +237,7 @@ describe("PixelGridEffect", () => {
   it("should sanitize an invalid gap/colors instead of producing a broken grid (direct construction safety net)", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 200,
       height: 120
@@ -264,7 +264,7 @@ describe("PixelGridEffect", () => {
   it("should clamp the effective gap and warn when width/height/gap produce an extreme cell count (item 1.1 safety net)", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 3000,
       height: 2000
@@ -295,7 +295,7 @@ describe("PixelGridEffect", () => {
   it("warns again on resize() into an extreme cell count, and stops warning once resized back down (item 1.1)", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 200,
       height: 120
@@ -342,7 +342,7 @@ describe("PixelGridEffect", () => {
     vi.stubGlobal("Image", FailingImage);
 
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 200,
       height: 120
@@ -378,7 +378,7 @@ describe("PixelGridEffect", () => {
 
   it("should expose runtime debug snapshot", () => {
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 220,
       height: 140
@@ -403,7 +403,7 @@ describe("PixelGridEffect", () => {
   it("should disable ripple/breathing/magnetic-jitter and report isReducedMotionActive() when prefers-reduced-motion matches (item 1.4)", () => {
     mockPrefersReducedMotion(true);
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 200,
       height: 120
@@ -430,7 +430,7 @@ describe("PixelGridEffect", () => {
   it("should allow an explicit respectReducedMotion:false to override the OS/browser preference", () => {
     mockPrefersReducedMotion(true);
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 200,
       height: 120
@@ -456,7 +456,7 @@ describe("PixelGridEffect", () => {
   it("should behave unaffected when the OS/browser does not prefer reduced motion", () => {
     mockPrefersReducedMotion(false);
     const canvas = document.createElement("canvas");
-    const engine = new PixelEngine({
+    const engine = new Engine({
       canvas,
       width: 200,
       height: 120

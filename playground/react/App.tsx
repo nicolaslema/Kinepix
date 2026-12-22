@@ -55,9 +55,9 @@ export function App() {
   return (
     <div style={shellStyle}>
       <div style={headerStyle}>
-        <h1 style={h1Style}>Pixel Engine — React manual test</h1>
+        <h1 style={h1Style}>Kinepix — React manual test</h1>
         <p style={subtitleStyle}>
-          Exercises @pixel-engine/react against source (workspace alias) for interactive/visual
+          Exercises @kinepix/react against source (workspace alias) for interactive/visual
           QA. For a packaging-correctness check before a release, use{" "}
           <code>npm run smoke:consumer</code> instead.
         </p>

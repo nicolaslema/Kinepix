@@ -1,4 +1,4 @@
-import { IRenderer, type EnginePointerSource } from "@pixel-engine/core";
+import { IRenderer, type EnginePointerSource } from "@kinepix/core";
 import { copySurvivingCells, createCellBuffer, createResizeMap, PixelCellBuffer } from "./cell-buffer";
 import {
   PixelGridConfig,
@@ -210,7 +210,7 @@ export function createPixelGridRuntimeController(
 
   // Pipeline dependency closures + the params object are created once (not per frame):
   // every value they close over (buffer, runtime, params.resolvedConfig/influenceOptions,
-  // params.engine.mouse -- a live reference PixelEngine mutates in place, never reassigns --
+  // params.engine.mouse -- a live reference Engine mutates in place, never reassigns --
   // inverseGap/columns/rows, maskWeightCache, effectsPipeline) only changes in resize(), which
   // reassigns the bindings read here and `pipelineParams.buffer`. Only `delta` genuinely varies
   // per frame, so it's written onto `pipelineParams`

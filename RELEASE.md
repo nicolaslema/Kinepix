@@ -1,6 +1,6 @@
 # Release Workflow
 
-This document defines the publish order and release checks for the Pixel Engine monorepo.
+This document defines the publish order and release checks for the Kinepix monorepo.
 
 ## 0. Prerequisites
 
@@ -27,10 +27,10 @@ This executes:
 - typecheck
 - release docs version check (`CHANGELOG.md`, `MIGRATION.md`)
 - dry-run pack for:
-  - `pixel-engine`
-  - `@pixel-engine/core`
-  - `@pixel-engine/effects`
-  - `@pixel-engine/react`
+  - `kinepix`
+  - `@kinepix/core`
+  - `@kinepix/effects`
+  - `@kinepix/react`
 - generated tarball verification (`npm pack` artifacts exist and are non-empty)
 - consumer smoke test from local tarballs (real install + import check)
 
@@ -56,10 +56,10 @@ This inserts templates (only if missing) in:
 
 Publish strictly in this order:
 
-1. `@pixel-engine/core`
-2. `@pixel-engine/effects`
-3. `@pixel-engine/react`
-4. `pixel-engine` (aggregate compatibility package)
+1. `@kinepix/core`
+2. `@kinepix/effects`
+3. `@kinepix/react`
+4. `kinepix` (aggregate compatibility package)
 
 Reason:
 - `effects` depends on `core`.
@@ -78,18 +78,18 @@ Reason:
 ## 4. Publish commands (example)
 
 ```bash
-npm publish -w @pixel-engine/core --access public
-npm publish -w @pixel-engine/effects --access public
-npm publish -w @pixel-engine/react --access public
+npm publish -w @kinepix/core --access public
+npm publish -w @kinepix/effects --access public
+npm publish -w @kinepix/react --access public
 npm publish --access public
 ```
 
 For pre-release channel:
 
 ```bash
-npm publish -w @pixel-engine/core --tag next --access public
-npm publish -w @pixel-engine/effects --tag next --access public
-npm publish -w @pixel-engine/react --tag next --access public
+npm publish -w @kinepix/core --tag next --access public
+npm publish -w @kinepix/effects --tag next --access public
+npm publish -w @kinepix/react --tag next --access public
 npm publish --tag next --access public
 ```
 

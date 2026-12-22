@@ -33,16 +33,16 @@ Use this checklist for every public release.
 
 ## 4. Publish Order
 
-- [ ] `npm publish -w @pixel-engine/core --access public`
-- [ ] `npm publish -w @pixel-engine/effects --access public`
-- [ ] `npm publish -w @pixel-engine/react --access public`
+- [ ] `npm publish -w @kinepix/core --access public`
+- [ ] `npm publish -w @kinepix/effects --access public`
+- [ ] `npm publish -w @kinepix/react --access public`
 - [ ] `npm publish --access public`
 
 Pre-release channel (`next`):
 
-- [ ] `npm publish -w @pixel-engine/core --tag next --access public`
-- [ ] `npm publish -w @pixel-engine/effects --tag next --access public`
-- [ ] `npm publish -w @pixel-engine/react --tag next --access public`
+- [ ] `npm publish -w @kinepix/core --tag next --access public`
+- [ ] `npm publish -w @kinepix/effects --tag next --access public`
+- [ ] `npm publish -w @kinepix/react --tag next --access public`
 - [ ] `npm publish --tag next --access public`
 
 ## 5. Post-release

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { PixelGridConfig } from "@pixel-engine/effects";
+import { PixelGridConfig } from "@kinepix/effects";
 import { StatePresetInput, StatePresetName, ThemeSyncMode, ThemeSyncOptions } from "./types";
 import { deepClone } from "./internal/deep-merge-config";
 import { mergePixelOptions } from "./presets";

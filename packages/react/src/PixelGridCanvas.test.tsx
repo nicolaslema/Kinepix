@@ -698,7 +698,7 @@ describe("PixelGridCanvas", () => {
       vi.advanceTimersByTime(60);
     });
 
-    const hud = document.querySelector("[data-pixel-engine-debug-hud='true']") as HTMLElement | null;
+    const hud = document.querySelector("[data-kinepix-debug-hud='true']") as HTMLElement | null;
     expect(hud).not.toBeNull();
     expect(hud?.textContent).toContain("fps:");
     expect(hud?.textContent).toContain("cells:");
@@ -710,7 +710,7 @@ describe("PixelGridCanvas", () => {
     expect(container.contains(hud)).toBe(false);
 
     cleanupHost(container, root);
-    expect(document.querySelector("[data-pixel-engine-debug-hud='true']")).toBeNull();
+    expect(document.querySelector("[data-kinepix-debug-hud='true']")).toBeNull();
     vi.useRealTimers();
   });
 
