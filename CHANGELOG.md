@@ -48,6 +48,7 @@ All notable changes to this project are documented in this file.
 - `Engine` and `PixelGridEffect` explain a missing canvas, engine or config, and a size that is not a number, instead of failing later.
 
 ### Added
+- `depth`: the grid tilts towards the pointer with perspective, its big cells stand out, and pixels that travel fly over it. It is applied when drawing, with both drawings, so cells still react right under the pointer.
 - `"travel"` transition for mask sequences: the lit pixels of one mask fly to the ones of the next and keep their colors. It works with hover, breathing and the post-effects, to and from steps with two masks, and with both drawings.
 - `fit` in text and image masks: the largest size that fits a share of the grid, also after a resize.
 - `Engine.redraw`, a third argument with the pixel ratio in `Engine.resize`, `InputSystem.setPointer`, and the `setStyle` option of `Canvas2DRenderer`.

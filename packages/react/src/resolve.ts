@@ -129,6 +129,7 @@ export function resolvePixelGridOptions(options: UsePixelGridOptions, systemIsDa
       hoverEffects: hoverOptions,
       rippleEffects: { ...rippleOptions, enabled: reactive },
       breathing: toEnabled(breathing),
+      depth: toEnabled(options.depth),
       effects,
       performance: options.performance
     },
@@ -148,6 +149,7 @@ export function resolvePixelGridOptions(options: UsePixelGridOptions, systemIsDa
   if (options.reducedMotion === "always") {
     influenceOptions.ripple = false;
     config.breathing = { ...config.breathing, enabled: false };
+    config.depth = { ...config.depth, tilt: 0, sway: 0 };
     for (const step of config.maskTimeline?.steps ?? []) {
       if (step.transition?.mode === "travel") step.transition.mode = "fade";
     }

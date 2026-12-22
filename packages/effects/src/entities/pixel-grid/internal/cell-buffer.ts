@@ -22,6 +22,10 @@ export interface PixelCellBuffer {
   readonly opacity: Float32Array;
   readonly previousOpacity: Float32Array;
 
+  /** Only in pixels that travel: extra height, in times the relief of a full cell. */
+  readonly lift?: Float32Array;
+  readonly previousLift?: Float32Array;
+
   readonly breathPhase: Float32Array;
   readonly breathOffset: Float32Array;
 
@@ -88,6 +92,8 @@ export interface GridSize {
   columns: number;
   rows: number;
   gap: number;
+  /** Space before the canvas, which cells keep their distance to. */
+  margin?: readonly [number, number];
 }
 
 /**
@@ -96,13 +102,16 @@ export interface GridSize {
  */
 export function createResizeMap(previous: GridSize, next: GridSize): Int32Array {
   const map = new Int32Array(next.columns * next.rows).fill(-1);
-  const scale = next.gap / previous.gap;
+  const [nextX, nextY] = next.margin ?? [0, 0];
+  const [previousX, previousY] = previous.margin ?? [0, 0];
+  const find = (index: number, from: number, to: number): number =>
+    Math.floor(((index + 0.5) * next.gap - from + to) / previous.gap);
   for (let x = 0; x < next.columns; x++) {
-    const fromX = Math.floor((x + 0.5) * scale);
-    if (fromX >= previous.columns) break;
+    const fromX = find(x, nextX, previousX);
+    if (fromX < 0 || fromX >= previous.columns) continue;
     for (let y = 0; y < next.rows; y++) {
-      const fromY = Math.floor((y + 0.5) * scale);
-      if (fromY >= previous.rows) break;
+      const fromY = find(y, nextY, previousY);
+      if (fromY < 0 || fromY >= previous.rows) continue;
       map[x * next.rows + y] = fromX * previous.rows + fromY;
     }
   }

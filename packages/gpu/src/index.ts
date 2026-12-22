@@ -11,7 +11,7 @@ export {
 export { imageShape, type ImageShapeOptions } from "./shapes/image";
 export { textShape, type TextShapeOptions } from "./shapes/text";
 export { voxelFit, voxelShape, type VoxelShapeOptions } from "./shapes/voxels";
-export { createGridDrawer, type GridCells, type GridDrawer, type GridDrawerOptions, type GridFrame } from "./grid/drawer";
+export { createGridDrawer, type GridCells, type GridDrawer, type GridDrawerOptions, type GridFrame, type GridProjection } from "./grid/drawer";
 export { CAMERA_DISTANCE } from "./camera";
 export type {
   PixelField,

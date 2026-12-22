@@ -86,6 +86,7 @@ export class PixelGridEffect extends Entity {
       resolved.breathing.enabled = false;
       resolved.hoverEffects.magnetic.enabled = false;
       resolved.hoverEffects.jitter = 0;
+      resolved.depth.tilt = resolved.depth.sway = 0; // the relief stays, because it does not move
       for (const { transition } of resolved.maskTimeline.steps) {
         if (transition.mode === "travel") transition.mode = "fade";
       }

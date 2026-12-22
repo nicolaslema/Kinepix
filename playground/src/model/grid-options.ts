@@ -151,6 +151,17 @@ export const gridGroups: Group[] = [
       toggle("grid.breathing.affectText", "Afecta al texto", true)
     ]
   },
+  {
+    id: "depth", title: "Profundidad", tab: "Ambiente", hint: "La grilla se inclina hacia el puntero y las celdas grandes sobresalen.",
+    toggle: toggle("grid.depth.enabled", "Profundidad", false),
+    options: [
+      range("grid.depth.tilt", "Inclinación", 12, 0, 45, 1, { unit: "°" }),
+      range("grid.depth.relief", "Relieve", 30, 0, 200, 5, { unit: "px" }),
+      range("grid.depth.perspective", "Distancia", 1.2, 0.6, 4, 0.1, { hint: "Más cerca se nota más." }),
+      range("grid.depth.shade", "Sombra", 0.4, 0, 1, 0.05),
+      range("grid.depth.sway", "Vaivén sin puntero", 3, 0, 20, 1, { unit: "°" })
+    ]
+  },
   { id: "noise", title: "Ruido orgánico", tab: "Ambiente", toggle: toggle("grid.organicNoise.enabled", "Ruido orgánico", false), options: noise("grid.organicNoise") },
   { id: "noise2", title: "Segunda capa de ruido", tab: "Ambiente", toggle: toggle("layer.enabled", "Segunda capa de ruido", false), options: noise("layer") },
 

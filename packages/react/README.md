@@ -37,7 +37,7 @@ Features take `true`, `false`, or an object with their values: `ripple={{ speed:
 | Look | `preset`, `theme`, `state`, `colors`, `background`, `gap`, `expandEase`, `breathSpeed` |
 | Content | `text`, `image`, `sequence`, `children` |
 | Interaction | `hover`, `magnetic`, `ripple`, `pointer` |
-| Ambient | `breathing`, `noise` |
+| Ambient | `breathing`, `noise`, `depth` |
 | Effects | `paletteCycle`, `chromaticBreathing`, `dissolve`, `waveWobble`, `scanLineReveal`, `shockwaveBurst`, `glitchRgbSplit`, `magneticTrail`, `gravityFallApart`, `constellationConnect`, `cursorSpotlight` |
 | Page | `scrollRipples`, `appear` |
 | System | `reducedMotion`, `drawing`, `quality`, `maxPixelRatio`, `performance`, `debug` |

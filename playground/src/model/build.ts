@@ -71,7 +71,7 @@ const toggled = (options: Tree): true | Tree => {
 export function buildGrid(input: Values): PixelGridProps {
   const values = cleanValues("grid", input);
   const get = (path: string) => readValue("grid", values, path);
-  const { canvasBackground, hoverEffects = {}, rippleEffects = {}, breathing, organicNoise, effects = {}, respectReducedMotion, ...base } =
+  const { canvasBackground, hoverEffects = {}, rippleEffects = {}, breathing, depth, organicNoise, effects = {}, respectReducedMotion, ...base } =
     collect(values, "grid") as Record<string, Tree | undefined>;
   const { preset, rippleTrigger, scrollRipples, appear, theme, state, debug } = collect(values, "react") as Record<string, Tree | undefined>;
   const props: Tree = { ...(preset ? { preset } : {}), ...base, background: canvasBackground ?? get("grid.canvasBackground") };
@@ -95,6 +95,7 @@ export function buildGrid(input: Values): PixelGridProps {
   else if (Object.keys(ripple).length) props.ripple = ripple;
 
   if (breathing?.enabled) props.breathing = toggled(breathing);
+  if (depth?.enabled) props.depth = toggled(depth);
   const noises = [
     ...(organicNoise?.enabled ? [{ ...organicNoise, falloff: get("grid.organicNoise.falloff") }] : []),
     ...(get("layer.enabled") ? [{ ...collect(values, "layer"), falloff: get("layer.falloff") }] : [])

@@ -55,6 +55,6 @@ Para que los efectos originales tengan la fluidez y las posibilidades del campo 
 - [x] Etapa 2: los efectos originales con el paquete GPU
 - [x] Etapa 3: React nuevo
 - [x] Etapa 5A: viaje entre máscaras
-- [ ] Etapa 5B: profundidad e inclinación
+- [x] Etapa 5B: profundidad e inclinación
 - [ ] Etapa 5C: cálculo en la placa, si las mediciones lo justifican
 - [ ] Etapa 4: cierre

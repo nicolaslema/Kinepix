@@ -71,7 +71,7 @@ export function Ajustes() {
 | Aspecto | `preset`, `theme`, `state`, `colors`, `background`, `gap`, `expandEase`, `breathSpeed` |
 | Contenido | `text`, `image`, `sequence` |
 | Interacción | `hover`, `magnetic`, `ripple`, `pointer` |
-| Ambiente | `breathing`, `noise` |
+| Ambiente | `breathing`, `noise`, `depth` |
 | Efectos | `paletteCycle`, `chromaticBreathing`, `dissolve`, `waveWobble`, `scanLineReveal`, `shockwaveBurst`, `glitchRgbSplit`, `magneticTrail`, `gravityFallApart`, `constellationConnect`, `cursorSpotlight` |
 | Página | `scrollRipples`, `appear` |
 | Sistema | `reducedMotion`, `drawing`, `quality`, `maxPixelRatio`, `performance`, `debug` |
@@ -140,7 +140,29 @@ export function Secuencia() {
 
 Para que no se repita o no empiece sola, usá `sequence={{ steps: [...], loop: false, autoplay: false }}`.
 
-## 6. Control desde tu código
+## 6. Profundidad
+
+```tsx
+import { PixelGrid } from "@kinepix/react";
+
+export function Relieve() {
+  return <PixelGrid text="HOLA" noise={{ strength: 0.4 }} depth={{ tilt: 18, relief: 60 }} />;
+}
+```
+
+La grilla se inclina hacia el puntero y las celdas grandes sobresalen, así que `noise`, `text` e `image` se vuelven un relieve. Sin puntero, se mece despacio.
+
+| Opción | Qué hace | Por defecto |
+|---|---|---|
+| `tilt` | Grados de inclinación | `12` |
+| `relief` | Cuánto sobresale una celda llena, en píxeles | `30` |
+| `perspective` | Distancia: con menos, se nota más | `1.2` |
+| `shade` | Cuánto se oscurece lo lejano, de 0 a 1 | `0.4` |
+| `sway` | Grados del vaivén sin puntero | `3` |
+
+Para cubrir el lienzo inclinada, la grilla usa celdas extra: un 33 % más con 12 grados y un 76 % más con 20.
+
+## 7. Control desde tu código
 
 `ref` da acceso a la grilla:
 
@@ -165,7 +187,7 @@ export function Control() {
 
 También tiene `stop()` y `start()` para congelar el lienzo, `getStep()`, y `getStats()` con celdas, cuadros por segundo y qué lo está dibujando.
 
-## 7. Scroll, tema y accesibilidad
+## 8. Scroll, tema y accesibilidad
 
 ```tsx
 import { PixelGrid } from "@kinepix/react";
@@ -184,11 +206,11 @@ export function Seccion() {
 }
 ```
 
-- **Movimiento reducido:** si la persona lo pidió en su sistema, se apagan la respiración, las ondas, el imán y el temblor. Se cambia con `reducedMotion`.
+- **Movimiento reducido:** si la persona lo pidió en su sistema, se apagan la respiración, las ondas, el imán, el temblor y la inclinación. Se cambia con `reducedMotion`.
 - **Lectores de pantalla:** el lienzo se ignora, salvo que tenga `aria-label`. Si el texto de los píxeles es importante, ponelo ahí.
 - **Tema propio:** `theme={{ colors, background, hoverTint, rippleTint }}`.
 
-## 8. Tu propio lienzo
+## 9. Tu propio lienzo
 
 `usePixelGrid` acepta las mismas opciones y te deja armar el marcado:
 
@@ -228,14 +250,14 @@ export function ConEntidad() {
 }
 ```
 
-## 9. Rendimiento
+## 10. Rendimiento
 
 - **Dibujo automático:** usa WebGL2 cuando conviene y Canvas 2D cuando no. `debug` muestra cuál está activo.
 - **Fuera de pantalla no trabaja**, y en reposo casi tampoco.
 - **`gap` es lo que más pesa:** la mitad de separación son cuatro veces más celdas.
 - **Si hace falta aliviar:** subí `gap`, bajá `maxPixelRatio` a `1` o usá `quality="low"`.
 
-## 10. Problemas comunes
+## 11. Problemas comunes
 
 | Qué pasa | Por qué |
 |---|---|

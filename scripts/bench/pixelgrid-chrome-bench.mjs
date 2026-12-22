@@ -1,6 +1,7 @@
 // Benchmarks update + real Canvas 2D drawing in Chrome, using the built packages.
 // Usage: npm run bench:chrome -- [--frames=40] [--shots=<dir>] [--detail [--only=<feature>] | --gpu]
 // --detail measures each feature on its own instead of the full scene at several sizes.
+// --throttle=<times> slows the CPU down, like a phone would be; --size=<width>x<height> changes the canvas.
 // --gpu compares drawing with Canvas 2D and with WebGL2, both on the graphics card.
 // Otherwise the canvas is created with willReadFrequently, so Chrome rasterizes it on the CPU: results
 // are comparable between runs and machines without a GPU, but they are not GPU frame times.
@@ -38,8 +39,8 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 
-function run({ gap, dpr, frames, config, ripples = 0, warmup = 20, drawer = null }) {
-  const [width, height] = [1920, 1080];
+function run({ size = [1920, 1080], gap, dpr, frames, config, ripples = 0, warmup = 20, drawer = null }) {
+  const [width, height] = size;
   const canvas = document.getElementById("c");
   const ctx = canvas.getContext("2d", { willReadFrequently: !drawer });
   const engine = new window.PE.Engine({ canvas, width, height, devicePixelRatio: dpr, clearColor: "#15183f" });
@@ -126,6 +127,7 @@ const features = {
     textMasks: ["PIXEL", "VIAJE"].map((text, i) => ({ id: String(i), text, font: "700 520px Arial", strength: 3 })),
     maskTimeline: { enabled: true, steps: [0, 1].map((i) => ({ maskId: String(i), holdMs: 500, transition: { mode: "travel", durationMs: 900 } })) }
   },
+  "depth": { ...noise("waves"), depth: { enabled: true } },
   "breathing": { breathing: { enabled: true, radius: 900, radiusY: 900 } },
   "reactive hover": { ...noise("waves"), hoverEffects: { mode: "reactive", radius: 300, interactionScope: "all" } },
   "6 ripples": noise("waves"),
@@ -147,7 +149,11 @@ async function measure(options) {
   page.on("pageerror", (e) => { console.error("Page error:", e.message); process.exitCode = 1; });
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(() => window.PE);
-  return { page, result: await page.evaluate(run, { gap: 6, dpr, frames, ...options }) };
+  if (args.throttle) {
+    const session = await page.context().newCDPSession(page);
+    await session.send("Emulation.setCPUThrottlingRate", { rate: Number(args.throttle) });
+  }
+  return { page, result: await page.evaluate(run, { ...(args.size ? { size: args.size.split("x").map(Number) } : {}), gap: 6, dpr, frames, ...options }) };
 }
 
 const f = (n) => n.toFixed(1);
@@ -155,11 +161,11 @@ const f = (n) => n.toFixed(1);
 async function measureFeatures() {
   console.log(`Chrome ${browser.version()}, 1920x1080, gap 6, density 1, ${frames} frames per feature, CPU raster (median ms)`);
   console.log("Effects are measured on top of the waves noise.\n");
-  console.log("| feature | update | worst update | draw |\n|---|---|---|---|");
+  console.log("| feature | cells | update | worst update | draw |\n|---|---|---|---|---|");
   for (const [name, config] of Object.entries(features)) {
     if (args.only && !name.includes(args.only)) continue;
     const { page, result } = await measure({ config, ripples: name === "6 ripples" ? 6 : 0, warmup: name === "idle" ? 400 : 20 });
-    console.log(`| ${name} | ${f(result.update)} | ${f(result.updateMax)} | ${f(result.draw)} |`);
+    console.log(`| ${name} | ${result.cells} | ${f(result.update)} | ${f(result.updateMax)} | ${f(result.draw)} |`);
     await page.close();
   }
 }
