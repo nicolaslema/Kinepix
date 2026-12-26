@@ -22,6 +22,8 @@ export interface PixelGridHandle {
   pause(): void;
   /** Takes the sequence back to its first step. */
   restart(): void;
+  /** Goes to a step with the transition of the current one, or at once with `animate: false`. */
+  goTo(step: number, options?: { animate?: boolean }): void;
   /** Index of the current step of the sequence, or -1 without one. */
   getStep(): number;
   /** Starts the animation again after `stop`. */

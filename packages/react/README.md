@@ -48,6 +48,28 @@ Features take `true`, `false`, or an object with their values: `ripple={{ speed:
 - Changing a prop updates the same grid: sizes, ripples and the sequence carry on. Only `quality` creates a new one. Inline objects are fine.
 - Drawing uses WebGL2 when it pays off and Canvas 2D otherwise.
 
+## With the scroll
+
+```tsx
+import { useRef } from "react";
+import { PixelGrid, getScrollProgress } from "@kinepix/react";
+
+const steps = [{ text: "ONE", transition: "travel" as const }, { text: "TWO" }, { text: "THREE" }];
+
+export function Story() {
+  const section = useRef<HTMLElement>(null);
+  return (
+    <section ref={section} style={{ height: "300vh" }}>
+      <div style={{ position: "sticky", top: 0, height: "100vh" }}>
+        <PixelGrid sequence={{ steps, progress: () => getScrollProgress(section.current, steps.length - 1) }} />
+      </div>
+    </section>
+  );
+}
+```
+
+`progress` is read on every frame, without rendering React. `onStep` tells when another step is reached, and `ref.current.goTo(2)` goes to one.
+
 ## Effects of your own
 
 ```tsx

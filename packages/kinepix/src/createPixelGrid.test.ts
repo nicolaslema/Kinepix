@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Engine } from "@kinepix/core";
 import { PixelGridEffect } from "@kinepix/effects";
-import { createPixelGrid, defineEffect, type PixelGridInstance } from "./index";
+import { createPixelGrid, defineEffect, type PixelGridInstance, type PixelGridOptions, type PixelGridProgress } from "./index";
 
 let observers: Array<{ kind: string; notify: (entries: unknown[]) => void; disconnected: boolean }>;
 let media: Map<string, { matches: boolean; listeners: Set<() => void> }>;
@@ -84,7 +84,7 @@ describe("createPixelGrid", () => {
     card.style.isolation = "auto";
     const grid = create(card, { text: "HI" });
     const added = card.firstElementChild as HTMLCanvasElement;
-    expect([added.tagName, added.style.zIndex, added.style.pointerEvents, added.getAttribute("aria-hidden")]).toEqual(["CANVAS", "-1", "none", "true"]);
+    expect([added.tagName, added.style.zIndex, added.style.pointerEvents, added.getAttribute("aria-label")]).toEqual(["CANVAS", "-1", "none", "HI"]);
     expect([card.style.position, card.style.isolation]).toEqual(["relative", "isolate"]);
     grid.destroy();
     expect(card.innerHTML).toBe("<button>Buy</button>");
@@ -179,5 +179,67 @@ describe("createPixelGrid", () => {
     const card = document.body.appendChild(document.createElement("div"));
     expect(() => createPixelGrid(card)).toThrow("Canvas 2D is not available");
     expect(card.childElementCount).toBe(0);
+  });
+
+  it("goes to a step of the sequence, and tells when it arrives", () => {
+    const onStep = vi.fn();
+    const grid = create(canvas, { sequence: { steps: [{ text: "A", durationMs: 100 }, { text: "B" }, { text: "C" }], autoplay: false }, onStep });
+    grid.goTo(2);
+    expect(grid.getStep()).toBe(0);
+    for (let i = 0; i < 10; i++) grid.effect.update(16);
+    expect(grid.getStep()).toBe(2);
+    grid.goTo(1, { animate: false });
+    grid.effect.update(16);
+    expect(onStep.mock.calls).toEqual([[2], [1]]);
+  });
+
+  it.each<[string, (value: { current: number }) => PixelGridProgress]>([
+    ["a function", (value) => () => value.current],
+    ["a ref", (value) => value]
+  ])("follows the progress of %s on every frame, instead of playing", (_name, source) => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
+    let now = performance.now();
+    const frame = () => frames.splice(0).forEach((callback) => callback((now += 17)));
+    const value = { current: 0 };
+    const steps = [{ text: "A", holdMs: 1 }, { text: "B", holdMs: 1 }, { text: "C" }];
+    const grid = create(canvas, { sequence: { steps, progress: source(value) } });
+    for (let i = 0; i < 20; i++) frame();
+    expect(grid.getStep()).toBe(0);
+    value.current = 1.4;
+    frame();
+    frame();
+    expect(grid.getStep()).toBe(1);
+    value.current = 0;
+    frame();
+    frame();
+    expect(grid.getStep()).toBe(0);
+
+    grid.setOptions({ sequence: { steps } });
+    expect(grid.effect.getMaskTimelineState().playing).toBe(true);
+  });
+
+  it("describes its canvas with its texts, unless it is told something else", () => {
+    const labels = (options: PixelGridOptions) => {
+      const card = document.body.appendChild(document.createElement("div"));
+      const grid = create(card, options);
+      const layer = card.firstElementChild as HTMLElement;
+      const read = () => ["role", "aria-label", "aria-hidden"].map((name) => layer.getAttribute(name));
+      return { grid, read };
+    };
+    expect(labels({}).read()).toEqual([null, null, "true"]);
+    expect(labels({ label: "Logo" }).read()).toEqual(["img", "Logo", null]);
+    const { grid, read } = labels({ text: "HELLO" });
+    expect(read()).toEqual(["img", "HELLO", null]);
+    grid.setOptions({ sequence: [{ text: "ONE" }, { image: "x.png" }, { text: { text: "TWO" } }, { text: "ONE" }] });
+    expect(read()).toEqual(["img", "ONE, TWO", null]);
+    grid.setOptions({ text: "HELLO", label: "" });
+    expect(read()).toEqual([null, null, "true"]);
+  });
+
+  it("does not change how a canvas is described if the page already does it", () => {
+    canvas.setAttribute("aria-label", "Mine");
+    create(canvas, { text: "HELLO" });
+    expect([canvas.getAttribute("role"), canvas.getAttribute("aria-label")]).toEqual([null, "Mine"]);
   });
 });

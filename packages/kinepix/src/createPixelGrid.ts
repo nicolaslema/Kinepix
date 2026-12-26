@@ -8,8 +8,9 @@ import { isEqual } from "./internal/data";
 import { followPointer, onTrigger } from "./internal/pointer";
 import { sendScrollRipples } from "./internal/scroll-ripples";
 import { watchMedia, watchPixelRatio } from "./internal/watch";
+import { getGridLabel } from "./label";
 import { resolvePixelGridOptions } from "./resolve";
-import type { PixelGridOptions } from "./types";
+import type { PixelGridOptions, PixelGridProgress } from "./types";
 
 export interface PixelGridInstance extends PixelGridHandle {
   /**
@@ -39,10 +40,26 @@ export function createPixelGrid(target: HTMLElement, options: PixelGridOptions =
   }
 }
 
+const readProgress = (source: PixelGridProgress): number =>
+  typeof source === "function" ? source() : typeof source === "object" ? source.current : source;
+
+const DESCRIPTION = ["role", "aria-label", "aria-hidden"];
+
 const isCanvas = (element: HTMLElement): element is HTMLCanvasElement => "getContext" in element;
+
+const PROGRESS_TASK = "kinepix-progress";
+
+function describeCanvas(canvas: HTMLCanvasElement, label: string): () => void {
+  const attributes = label ? { role: "img", "aria-label": label } : { "aria-hidden": "true" };
+  for (const [name, value] of Object.entries(attributes)) canvas.setAttribute(name, value);
+  return () => {
+    for (const name of Object.keys(attributes)) canvas.removeAttribute(name);
+  };
+}
 
 function startGrid(canvas: HTMLCanvasElement, initial: PixelGridOptions, onDestroy?: () => void): PixelGridInstance {
   let options = initial;
+  const isDescribed = !onDestroy && DESCRIPTION.some((name) => canvas.hasAttribute(name));
   let destroyed = false;
   let started = true;
   let inView = true;
@@ -68,6 +85,7 @@ function startGrid(canvas: HTMLCanvasElement, initial: PixelGridOptions, onDestr
     });
     effect = new PixelGridEffect(engine, width, height, applied.config, applied.influenceOptions, {
       onMaskError: ({ src, reason }) => options.onError?.(new Error(`Image "${src}": ${reason}`)),
+      onMaskStep: (step) => options.onStep?.(step),
       onEffectError({ name, error }) {
         if (options.onError) options.onError(new Error(`Effect "${name}": ${error.message}`));
         else console.error(`[kinepix] The effect "${name}" failed and is off.`, error);
@@ -101,6 +119,7 @@ function startGrid(canvas: HTMLCanvasElement, initial: PixelGridOptions, onDestr
     play: () => effect.playMaskTimeline(),
     pause: () => effect.pauseMaskTimeline(),
     restart: () => effect.resetMaskTimeline(),
+    goTo: (step, how) => effect.goToMaskStep(step, how),
     getStep: () => effect.getMaskTimelineState().stepIndex,
     start() {
       started = true;
@@ -160,6 +179,18 @@ function startGrid(canvas: HTMLCanvasElement, initial: PixelGridOptions, onDestr
     });
     const isFirst = !features.has("density");
     use("density", maxPixelRatio, () => { if (!isFirst) resize(); });
+    const progress = Array.isArray(options.sequence) ? undefined : options.sequence?.progress;
+    use("progress", progress !== undefined, () => {
+      if (progress === undefined) return undefined;
+      const follow = (): void => {
+        const source = Array.isArray(options.sequence) ? undefined : options.sequence?.progress;
+        if (source !== undefined) effect.seekMaskTimeline(readProgress(source));
+      };
+      engine.getScheduler().add(PROGRESS_TASK, follow, { phase: "preUpdate" });
+      return () => engine.getScheduler().remove(PROGRESS_TASK);
+    });
+    const label = getGridLabel(options);
+    if (!isDescribed) use("label", label, () => describeCanvas(canvas, label));
     use("pointer", pointer, () => (pointer ? followPointer(canvas, (state) => engine.getInput().setPointer(state)) : undefined));
     use("ripple", trigger, () => (trigger === "none" ? undefined : onTrigger(canvas, trigger, (point) => {
       grid.ripple(point);

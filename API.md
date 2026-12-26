@@ -38,6 +38,16 @@ grid.setOptions({ colors: ["#0ea5e9", "#f97316", "#64748b"], gap: 8, expandEase:
 - A new palette of the same length replaces each color with the one in the same place. With another length, colors are dealt again.
 - An image loads again only if its `src` changes.
 
+Control the mask sequence:
+
+```ts
+grid.goToMaskStep(2);                     // with a transition; { animate: false } to go at once
+grid.seekMaskTimeline(1.5);               // stops halfway between the second step and the third
+grid.getMaskTimelineState();              // { playing, stepIndex }
+```
+
+`onMaskStep`, in the last argument of `PixelGridEffect`, tells each new step.
+
 Draw with WebGL2, with the same result:
 
 ```ts

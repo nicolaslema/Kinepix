@@ -41,6 +41,7 @@ All notable changes to this project are documented in this file.
 - The canvas is drawn again, at its scale, when the browser takes its memory back and returns it empty.
 - Text masks are drawn again once their web font has loaded.
 - Image masks from other origins work when the server allows it (CORS). Before, they always failed.
+- Pausing a sequence during a `fade`, `morph` or `dissolve` transition freezes it. Before, the text or the image disappeared when its time ended.
 - Transparent areas of an image mask are off with every `sampleMode`. With the default one, a logo without background looked like a solid block.
 - `blurRadius` of image masks no longer freezes the page, and radii that are not whole no longer break the mask.
 - `fade`, `morph` and `dissolve` transitions start without a pause: they read the masks per cell and not per pixel. Resizing during one no longer keeps memory forever.
@@ -51,6 +52,7 @@ All notable changes to this project are documented in this file.
 - `PixelGrid` and `PixelField` stay sharp when the window moves to a screen with another density, or the page zoom changes.
 
 ### Changed
+- `PixelGrid` reads its `text`, or the texts of its `sequence`, to assistive technology when it has no `aria-label`. `aria-label=""` leaves it as decoration.
 - `Engine.removeEntity` also destroys the entity, which frees its resources. `removeEntity(entity, { keep: true })` keeps it to add it again. See `MIGRATION.md`.
 - **`@kinepix/react` was rewritten around one component, `PixelGrid`, and one hook, `usePixelGrid`.** Every feature is a prop that takes `true`, `false` or an object, the content goes inside, it fills its container, and changing a prop no longer restarts the grid. They replace `PixelGridCanvas`, `PixelCard`, `PixelSurface`, `PixelCanvas`, `usePixelGridEffect`, `useEngine` and their helpers. See `MIGRATION.md`.
 - `@kinepix/react` draws with WebGL2 when it pays off, so it now depends on `@kinepix/gpu`. It no longer needs `react-dom`.
@@ -61,6 +63,7 @@ All notable changes to this project are documented in this file.
 - `Engine` and `PixelGridEffect` explain a missing canvas, engine or config, and a size that is not a number, instead of failing later.
 
 ### Added
+- **Control of the sequence:** `goTo` a step, `onStep`, and `progress` to move it with the scroll or anything else, in both directions. `getScrollProgress` helps with the scroll. In `PixelGridEffect`: `goToMaskStep`, `seekMaskTimeline` and `onMaskStep`.
 - **`defineEffect`: effects of your own**, in the `effects` of `createPixelGrid` and `PixelGrid`, or the `customEffects` of `PixelGridEffect`. They change the size, the position, the opacity and the color of the cells, with Canvas 2D and WebGL2. One that fails is turned off without stopping the grid.
 - **`createPixelGrid`, in `kinepix`: the grid without React, with the same options as `PixelGrid` and one call.** It works on a canvas or behind the content of any element, and follows its size, the pointer and the screen. `@kinepix/react` is now a thin layer over it, with the same props.
 - `Entity.getRenderVersion`: lets your own entities rest too. Without it they are drawn every frame, as before.

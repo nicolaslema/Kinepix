@@ -140,6 +140,28 @@ export function Secuencia() {
 
 Para que no se repita o no empiece sola, usá `sequence={{ steps: [...], loop: false, autoplay: false }}`.
 
+Para ir a un paso desde tu código, usá `ref.current.goTo(2)`; con `onStep` te enterás de cada cambio. Y para que la secuencia siga el scroll, en los dos sentidos:
+
+```tsx
+import { useRef } from "react";
+import { PixelGrid, getScrollProgress } from "@kinepix/react";
+
+const pasos = [{ text: "UNO", transition: "travel" as const }, { text: "DOS" }, { text: "TRES" }];
+
+export function Historia() {
+  const seccion = useRef<HTMLElement>(null);
+  return (
+    <section ref={seccion} style={{ height: "300vh" }}>
+      <div style={{ position: "sticky", top: 0, height: "100vh" }}>
+        <PixelGrid sequence={{ steps: pasos, progress: () => getScrollProgress(seccion.current, pasos.length - 1) }} />
+      </div>
+    </section>
+  );
+}
+```
+
+El lector de pantalla lee el `text` o los textos de la secuencia. Con `aria-label` decís otra cosa, y con `aria-label=""` queda como decoración.
+
 ## 6. Profundidad
 
 ```tsx
@@ -207,7 +229,7 @@ export function Seccion() {
 ```
 
 - **Movimiento reducido:** si la persona lo pidió en su sistema, se apagan la respiración, las ondas, el imán, el temblor y la inclinación. Se cambia con `reducedMotion`.
-- **Lectores de pantalla:** el lienzo se ignora, salvo que tenga `aria-label`. Si el texto de los píxeles es importante, ponelo ahí.
+- **Lectores de pantalla:** leen el `text`, o los textos de la secuencia. Con `aria-label` decís otra cosa, y con `aria-label=""` el lienzo se ignora: usalo si el mismo texto ya está en la página.
 - **Tema propio:** `theme={{ colors, background, hoverTint, rippleTint }}`.
 
 ## 9. Tu propio lienzo

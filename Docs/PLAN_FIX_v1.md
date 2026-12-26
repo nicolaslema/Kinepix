@@ -18,7 +18,7 @@ Sale del análisis completo del 2026-12-24, sobre `develop` en `98e890e`. Contin
 - [x] Diseño de la API
 - [x] Etapa C: entrada simple sin React
 - [x] Etapa D: extensiones y peso
-- [ ] Etapa E: crecimiento
+- [x] Etapa E: crecimiento (lo previsto antes de publicar)
 - [ ] Etapa final: publicar
 
 ---
@@ -160,13 +160,13 @@ Cambia la API, así que va antes de la 1.0.
 
 ## Etapa E: crecimiento
 
-- [ ] E1. Playground publicado en la web, con galería y enlaces para compartir.
+E1 (playground en la web) pasó a la etapa final, porque es publicar.
 
 **Según lo que pida la gente**, sin compromiso:
 - E2. Contenido nuevo: texto de varias líneas, SVG, video y dibujo libre con una función.
-- E3. Secuencias controlables: ir a un paso, avanzar con el scroll y avisos al cambiar de paso.
+- [x] E3. Secuencias controlables: `goTo`, `progress` con `getScrollProgress`, y `onStep`.
 - E4. Semilla para obtener siempre el mismo resultado.
-- E5. Accesibilidad: avisar o usar `text` cuando no hay `aria-label`.
+- [x] E5. Accesibilidad: usa `text` cuando no hay `aria-label`.
 - E6. Web Component, Vue y Svelte.
 
 ---
@@ -179,6 +179,7 @@ Todo lo que tiene que ver con npm y con equipos reales, junto y al final.
 - [ ] B14. Organización en npm e imagen del README.
 - [ ] B5. Changesets con los paquetes en grupo `fixed`, y publicación desde GitHub en vez de cinco comandos a mano.
   - Preparado: `kinepix` ya está en `packages/kinepix`, porque Changesets no versiona la raíz del repo. La raíz ahora es privada.
+- [ ] E1. Playground publicado en la web, con galería y enlaces para compartir.
 - [ ] Revisar los README: instalación desde npm, sin los avisos de "todavía no publicado".
 
 **Listo cuando:** un proyecto nuevo instala desde `next` y funciona, sin avisos de empaquetado.

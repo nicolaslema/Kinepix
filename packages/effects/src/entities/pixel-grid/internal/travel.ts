@@ -55,6 +55,8 @@ export class TravelTransition extends MaskInfluence {
   private grid!: TravelGrid;
   /** Size each cell must have now, by cell. */
   private settled!: Float32Array;
+  /** The same before any pixel leaves. */
+  private initial!: Float32Array;
   private arrivalSize!: Float32Array;
   private departureSize!: Float32Array;
   private left!: Uint8Array;
@@ -111,10 +113,42 @@ export class TravelTransition extends MaskInfluence {
     this.advance(false);
   }
 
-  /** Jumps to a moment, to continue a transition that was in progress. */
-  seek(time: number): void {
+  /** Continues a transition that was in progress in another grid or with other options. */
+  resume(time: number): void {
     this.time = time;
     this.refresh();
+  }
+
+  /** Moves to another moment, in any direction. */
+  seek(time: number): void {
+    if (time === this.time) return;
+    const goesBack = time < this.time;
+    this.time = time;
+    if (goesBack) this.rewind();
+    else this.advance(true);
+  }
+
+  /** Takes pixels back to the cells they left, at an earlier moment. */
+  private rewind(): void {
+    const { buffer } = this.grid;
+    const { left, landed, source, target, travelers } = this;
+    const [hadLeft, hadLanded] = [left.slice(), landed.slice()];
+    this.settled.set(this.initial);
+    left.fill(0);
+    landed.fill(0);
+    this.done.fill(0);
+    this.advance(false);
+    for (let k = 0; k < source.length; k++) {
+      const [i, j] = [source[k], target[k]];
+      if (hadLanded[j] && !landed[j]) {
+        hadLanded[j] = 0;
+        buffer.size[j] = 0; // its pixel is in the air again
+      }
+      if (!hadLeft[i] || left[i]) continue;
+      hadLeft[i] = 0;
+      buffer.size[i] = this.departureSize[i];
+      buffer.baseColor[i] = travelers.baseColor[k];
+    }
   }
 
   override getInfluence(x: number, y: number, maxSize: number): number {
@@ -199,6 +233,7 @@ export class TravelTransition extends MaskInfluence {
       this.travelers.breathOffset[k] = buffer.breathOffset[i];
     }
     if (grows) this.departureSize.fill(0);
+    this.initial = this.settled.slice();
   }
 
   /** Size of every cell with only these masks, exactly like the grid would compute it. */

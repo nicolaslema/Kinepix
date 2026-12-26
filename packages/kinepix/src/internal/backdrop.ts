@@ -13,7 +13,6 @@ export function addBackdrop(container: HTMLElement): Backdrop {
   if (["static", ""].includes(getComputedStyle(container).position) && !position) container.style.position = "relative";
   container.style.isolation = "isolate";
   const canvas = document.createElement("canvas");
-  canvas.setAttribute("aria-hidden", "true");
   Object.assign(canvas.style, {
     position: "absolute", inset: "0", zIndex: "-1", display: "block", width: "100%", height: "100%",
     borderRadius: "inherit", pointerEvents: "none"
