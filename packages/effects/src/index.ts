@@ -1,5 +1,16 @@
 export * from "./entities/PixelGridEffect";
 export * from "./entities/pixel-grid/types";
+export { defineEffect } from "./entities/custom-effect";
+export type {
+  Cells,
+  CustomEffect,
+  CustomEffectDefinition,
+  CustomEffectParts,
+  EffectContext,
+  EffectPointer,
+  GridCells,
+  ReadonlyNumbers
+} from "./entities/custom-effect";
 export * from "./entities/pixel-grid/drawer";
 export * from "./utils/reduced-motion";
 

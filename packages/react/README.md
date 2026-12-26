@@ -48,6 +48,27 @@ Features take `true`, `false`, or an object with their values: `ripple={{ speed:
 - Changing a prop updates the same grid: sizes, ripples and the sequence carry on. Only `quality` creates a new one. Inline objects are fine.
 - Drawing uses WebGL2 when it pays off and Canvas 2D otherwise.
 
+## Effects of your own
+
+```tsx
+import { PixelGrid, defineEffect } from "@kinepix/react";
+
+const lean = defineEffect({
+  name: "lean",
+  defaults: { pixels: 6 },
+  create: ({ options }) => ({
+    apply(cells) {
+      for (let i = 0; i < cells.count; i++) cells.offsetX[i] += (cells.y[i] / 100) * options.pixels;
+    },
+    isIdle: () => true
+  })
+});
+
+export const Leaning = ({ pixels }: { pixels: number }) => <PixelGrid text="HELLO" effects={[lean({ pixels })]} />;
+```
+
+Define the effect outside of the component. The [guide of `kinepix`](../kinepix/README.md#effects-of-your-own) explains what it can change.
+
 ## Ref
 
 ```tsx

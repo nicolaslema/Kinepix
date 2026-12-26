@@ -2,6 +2,7 @@ import type { QualityLevel } from "@kinepix/core";
 import type {
   BlendMode,
   BreathingOptions,
+  CustomEffect,
   DepthOptions,
   HoverEffectsOptions,
   HoverMagneticOptions,
@@ -146,6 +147,9 @@ export interface PixelGridOptions extends EffectProps {
   /** Moving texture. A list adds several layers. */
   noise?: Toggle<Omit<OrganicNoiseOptions, "enabled">> | Array<Omit<OrganicNoiseOptions, "enabled">>;
 
+  /** Effects of your own, made with `defineEffect`. They run after the ones of the library, in this order. */
+  effects?: CustomEffect[];
+
   /** Ripples while the page scrolls. */
   scrollRipples?: Toggle<ScrollRipplesOptions>;
   /** The canvas appears as it enters the screen. */
@@ -168,6 +172,6 @@ export interface PixelGridOptions extends EffectProps {
 
   /** After a ripple from the pointer. */
   onRipple?: (point: Vec2) => void;
-  /** The grid could not start, or an image failed. The rest keeps working. */
+  /** The grid could not start, or an image or an effect of your own failed. The rest keeps working. */
   onError?: (error: Error) => void;
 }

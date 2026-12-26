@@ -77,6 +77,7 @@ Every group is off until its `enabled` is `true`, except `hoverEffects`, `ripple
 | `canvasBackground` | `string` |  | Color behind the grid, or `null` for a transparent canvas. Without it, the engine keeps its `clearColor`. |
 | `respectReducedMotion` | `boolean` | `true` | Whether breathing/ripple/magnetic-hover/jitter motion should be disabled when the user's OS/browser signals `prefers-reduced-motion: reduce`. Default true. |
 | `maskTimeline` | `MaskTimelineOptions` |  | Sequence of masks that turn into each other. See its own table. |
+| `customEffects` | `CustomEffect[]` |  | Effects of your own, made with `defineEffect`. They run after `effects`, in this order. |
 | `organicNoises` | `OrganicNoiseOptions[]` |  | Additional, independent organic-noise instances layered on top of the single `organicNoise` slot above. Each entry defaults `enabled: true` (explicit array membership already signals intent, unlike the legacy singular slot which defaults `enabled: false`). The deprecated loose `organicRadius`/`organicStrength`/`organicSpeed` fallback fields apply only to the singular `organicNoise` slot, never to entries here (there is no legacy array form to fall back from). |
 | `imageMask` | `PixelGridImageMaskConfig` |  | Singular image mask. Coexists with `imageMasks[]` -- both are registered, plural entries first. |
 | `textMask` | `PixelGridTextMaskConfig` |  | Singular text mask. Coexists with `textMasks[]` -- both are registered, plural entries first. |

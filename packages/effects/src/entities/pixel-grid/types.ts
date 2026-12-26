@@ -1,3 +1,4 @@
+import type { CustomEffect } from "../custom-effect";
 import { ImageMaskOptions } from "../../influences/Masks/ImageMaskInfluence";
 import { TextMaskRevealOptions } from "../../influences/Masks/TextMaskInfluence";
 import {
@@ -736,6 +737,12 @@ export interface PixelGridMaskErrorEvent {
   reason: string;
 }
 
+/** An effect made with `defineEffect` failed. It stays off until its options change. */
+export interface PixelGridEffectErrorEvent {
+  name: string;
+  error: Error;
+}
+
 export interface PixelGridConfig {
   /** Required, non-empty. Base palette cells are drawn from at rest. No default -- an empty/missing array warns and falls back to a neutral gray palette. */
   colors: string[];
@@ -771,6 +778,8 @@ export interface PixelGridConfig {
   performance?: PerformanceOptions;
   /** Post-processing effects layered on top of the base grid (`paletteCycle`, `dissolve`, `shockwaveBurst`, etc.). See `PixelGridEffectsOptions`. */
   effects?: PixelGridEffectsOptions;
+  /** Effects of your own, made with `defineEffect`. They run after `effects`, in this order. */
+  customEffects?: CustomEffect[];
   organicNoise?: OrganicNoiseOptions;
   /**
    * Additional, independent organic-noise instances layered on top of the single
@@ -825,6 +834,7 @@ export interface ResolvedPixelGridConfig {
   maskTimeline: ResolvedMaskTimelineOptions;
   performance: ResolvedPerformanceOptions;
   effects: ResolvedPixelGridEffectsOptions;
+  customEffects: CustomEffect[];
   initialMask: InitialMask;
   imageMasks: ResolvedPixelGridImageMaskConfig[];
   textMasks: ResolvedPixelGridTextMaskConfig[];

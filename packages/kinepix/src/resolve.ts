@@ -131,6 +131,7 @@ export function resolvePixelGridOptions(options: PixelGridOptions, systemIsDark 
       breathing: toEnabled(breathing),
       depth: toEnabled(options.depth),
       effects,
+      customEffects: options.effects,
       performance: options.performance
     },
     toNoise(options.noise),

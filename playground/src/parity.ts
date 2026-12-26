@@ -1,6 +1,6 @@
 /** Draws a scene with Canvas 2D and with WebGL2 and compares them. Used by scripts/grid-parity.mjs. */
 import { Engine } from "@kinepix/core";
-import { PixelGridEffect } from "@kinepix/effects";
+import { defineEffect, PixelGridEffect } from "@kinepix/effects";
 import { createGridDrawer } from "@kinepix/gpu";
 import { resolvePixelGridOptions } from "@kinepix/react";
 import { buildGrid } from "./model/build";
@@ -19,7 +19,29 @@ export interface Difference {
   active: number;
 }
 
-export const sceneNames = (): string[] => scenesFor("grid").map(({ name }) => name);
+/** Uses everything that an effect of one's own can change, with colors that never repeat. */
+const rainbow = defineEffect({
+  name: "rainbow",
+  defaults: { size: 9 },
+  create({ options }) {
+    let time = 0;
+    return {
+      update(delta) { time += delta; },
+      apply(cells) {
+        for (let i = 0; i < cells.count; i++) {
+          const wave = Math.sin(cells.x[i] * 0.02 + time * 0.003) + Math.cos(cells.y[i] * 0.03);
+          cells.targetSize[i] = options.size * Math.max(0, wave);
+          cells.offsetY[i] = wave * 4;
+          cells.opacity[i] = 0.7 + wave * 0.15;
+          cells.setColor(i, `hsl(${Math.round(cells.x[i] / 40) * 20 + time * 0.05} 80% 60%)`);
+        }
+      }
+    };
+  }
+});
+const CUSTOM = "An effect of one's own";
+
+export const sceneNames = (): string[] => [...scenesFor("grid").map(({ name }) => name), CUSTOM];
 
 const [WIDTH, HEIGHT] = [960, 600];
 const SAMPLES = [12, 60, 130, 210];
@@ -29,9 +51,10 @@ const SAMPLES = [12, 60, 130, 210];
  * graphics card, with other corners, and change to the CPU after a few reads.
  */
 export async function compareScene(name: string, devicePixelRatio: number, pictures = false): Promise<{ differences: Difference[]; pictures: string[] }> {
-  const scene = scenesFor("grid").find((candidate) => candidate.name === name);
+  const custom = { values: { "grid.gap": 10, "grid.canvasBackground": "#101020" } };
+  const scene = name === CUSTOM ? custom : scenesFor("grid").find((candidate) => candidate.name === name);
   if (!scene) throw new Error(`Unknown scene "${name}"`);
-  const { config, influenceOptions } = resolvePixelGridOptions(buildGrid(scene.values));
+  const { config, influenceOptions } = resolvePixelGridOptions({ ...buildGrid(scene.values), ...(name === CUSTOM ? { effects: [rainbow()] } : {}) });
 
   const [flat, gpu] = [false, true].map((webgl) => {
     const canvas = document.createElement("canvas");

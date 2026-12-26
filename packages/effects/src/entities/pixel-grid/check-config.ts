@@ -29,7 +29,8 @@ const CHECKED_LATER = new Set(["gap", "expandEase", "breathSpeed", "rippleEffect
  * their defaults apply, and explains each one.
  */
 export function dropInvalidValues(config: PixelGridConfig, warnings: string[]): PixelGridConfig {
-  return clean(config, "", warnings) as PixelGridConfig;
+  const { customEffects: _checkedLater, ...options } = config;
+  return clean(options, "", warnings) as PixelGridConfig;
 }
 
 function clean(value: unknown, path: string, warnings: string[]): unknown {

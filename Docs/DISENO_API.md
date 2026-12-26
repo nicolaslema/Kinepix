@@ -1,6 +1,6 @@
 # Diseño de la API
 
-Define cómo se usa la grilla sin React y cómo se extiende, antes de programar las etapas C y D de `PLAN_FIX_v1.md`. **Estado: aprobado el 2026-12-26.** Las secciones 1 y 2 ya están hechas; la 4 y la 5 son la etapa D. Los nombres de código van en inglés, como en la librería.
+Define cómo se usa la grilla sin React y cómo se extiende, antes de programar las etapas C y D de `PLAN_FIX_v1.md`. **Estado: aprobado el 2026-12-26.** Ya está hecho. Las guías son `packages/kinepix/README.md` y `packages/react/README.md`. Los nombres de código van en inglés, como en la librería.
 
 ## 1. Usar la grilla sin React
 
