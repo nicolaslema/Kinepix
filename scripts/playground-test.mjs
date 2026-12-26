@@ -18,7 +18,8 @@ const url = `http://localhost:${vite.httpServer.address().port}/`;
 const software = process.argv.includes("--software");
 const other = { firefox, webkit }[process.argv.find((arg) => arg.startsWith("--browser="))?.slice(10)];
 /** A browser per task: pages of the same site would share a single process. */
-const launch = () => other ? other.launch() : chromium.launch({
+// Firefox does not offer WebGL2 without a graphics card unless it is told to
+const launch = () => other ? other.launch({ firefoxUserPrefs: { "webgl.force-enabled": true } }) : chromium.launch({
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" }),
   args: [...(software ? ["--use-angle=swiftshader"] : []), "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", ...(process.env.CI ? ["--no-sandbox"] : [])]
 });
@@ -54,7 +55,25 @@ const colors = (buffer) => {
   return seen.size;
 };
 
+/** Without WebGL2 there is no field to look at, but its place must say so. */
+async function fieldWithoutWebGL2(browser) {
+  const page = await browser.newPage();
+  await page.goto(url);
+  const missing = await page.evaluate(() => !document.createElement("canvas").getContext("webgl2"));
+  if (missing) {
+    checks++;
+    await page.getByRole("button", { name: "GPU field" }).click();
+    const shown = await page.getByText("This browser does not have WebGL2.").first().waitFor({ timeout: 10_000 }).then(() => true, () => false);
+    if (!shown) fail("field without WebGL2", "the message is missing");
+    const note = "This browser has no WebGL2 here: the scenes of the field were not opened, only their message.";
+    console.log(process.env.GITHUB_ACTIONS ? `::warning title=Playground::${note}` : `NOTE  ${note}`);
+  }
+  await page.close();
+  return missing;
+}
+
 async function scenes(browser, engine) {
+  if (engine === "field" && (await fieldWithoutWebGL2(browser))) return;
   const { page, at } = await open(browser, engine);
   const buttons = page.locator(".scenes li > button:first-child");
   for (let i = 0; i < (await buttons.count()); i++) {
