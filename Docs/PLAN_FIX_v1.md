@@ -99,25 +99,31 @@ Apenas termine la etapa A, sin esperar a la B: es el mayor riesgo sin medir y pu
 ## Etapa B: listo para publicar en `next`
 
 ### Paquetes
-- [ ] B1. Tipos separados para ESM y CommonJS en `exports`, incluido `@kinepix/gpu/react`. Hoy `publint` avisa en los cuatro paquetes.
-- [ ] B2. `LICENSE` en cada paquete, y README en `core` y `effects`.
-- [ ] B3. `publint` y `attw` como control de CI.
+- [x] B1. Tipos separados para ESM y CommonJS en `exports`, incluido `@kinepix/gpu/react`. Hoy `publint` avisa en los cuatro paquetes.
+- [x] B2. `LICENSE` en cada paquete, y README en `core` y `effects`.
+- [x] B3. `publint` y `attw` como control de CI.
+  - `npm run check:packages`. Los cinco paquetes pasan sin avisos.
 
 ### Versiones
 - [ ] B4. Elegir la versión inicial (ver D3) y ordenar el changelog, que llega a 1.0.21 cuando los paquetes dicen 1.0.0.
 - [ ] B5. Changesets con los paquetes en grupo `fixed`, y publicación desde GitHub en vez de cinco comandos a mano.
+  - Encontrado: Changesets solo versiona los paquetes de `packages/`, y `kinepix` es la raíz del repo. Hay que moverlo a `packages/kinepix` o usar un script propio.
 
 ### CI y calidad
-- [ ] B6. Probar en Firefox y WebKit. WebKit ayuda, pero no reemplaza a Safari real.
-- [ ] B7. Mínimo de cobertura, y no correr las mismas pruebas dos veces.
-- [ ] B8. Alarma si el rendimiento empeora.
-- [ ] B15. Medir una página con 10 y 20 grillas visibles a la vez.
-- [ ] B9. Revisar vulnerabilidades de las dependencias.
+- [x] B6. Probar en Firefox y WebKit. WebKit ayuda, pero no reemplaza a Safari real.
+  - `npm run test:playground -- --browser=firefox` o `webkit`: 31 controles sin fallas en cada uno.
+- [x] B7. Mínimo de cobertura, y no correr las mismas pruebas dos veces.
+- [x] B8. Alarma si el rendimiento empeora.
+  - `npm run check:performance`: compara contra un bucle fijo de la misma máquina, y falla cerca del doble de lo que tarda hoy.
+- [x] B15. Medir una página con 10 y 20 grillas visibles a la vez.
+  - 20 grillas animadas: 138 cuadros por segundo con WebGL2 y 51 con Canvas 2D, a 144 Hz. En `RENDIMIENTO.md`.
+- [x] B9. Revisar vulnerabilidades de las dependencias.
+  - Lo que instalan los usuarios tiene 0 vulnerabilidades. En las herramientas quedó 1 leve, de 25.
 
 ### Documentación
 - [ ] B10. Inglés como idioma principal para npm; decidir qué queda en español.
-- [ ] B11. `CONTRIBUTING.md`, `SECURITY.md` y plantillas de issues.
-- [ ] B12. Actualizar `Docs/pixel-engine.md`, que está fuera del repo y quedó en la etapa anterior.
+- [x] B11. `CONTRIBUTING.md`, `SECURITY.md` y plantillas de issues.
+- [x] B12. Actualizar `Docs/pixel-engine.md`, que está fuera del repo y quedó en la etapa anterior.
 
 ### A cargo tuyo
 - [ ] B14. Organización en npm e imagen del README.

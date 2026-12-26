@@ -36,6 +36,7 @@ All notable changes to this project are documented in this file.
 - `usePixelGridEffect` runs the effect's `onDestroy` when the grid is recreated or unmounted.
 - `PixelGridEffect.resize` works in place: surviving cells keep size, color and breathing phase, images are not reloaded, and ripples, post-effects and the mask timeline keep their progress.
 - `expandEase` is applied per 1/60 s, so cells grow at the same speed with every `quality`. `medium` is unchanged; `low` is now faster and `high` slower than before.
+- Each package has separate types for ESM and CommonJS, so strict TypeScript setups no longer treat ESM imports as CommonJS.
 - The canvas is drawn again, at its scale, when the browser takes its memory back and returns it empty.
 - Text masks are drawn again once their web font has loaded.
 - Image masks from other origins work when the server allows it (CORS). Before, they always failed.
@@ -70,6 +71,8 @@ All notable changes to this project are documented in this file.
 - `PixelGridEffect.setOptions(config, influenceOptions?)`: changes any option live, keeping cells, ripples, noise, effects and the mask sequence.
 - Optional `Influence.getColumn` and `Influence.getVersion`, for custom influences that cover many cells or that can rest.
 - `npm run check:size` covers every package.
+- `npm run check:packages` (publint and Are the types wrong) and `npm run check:performance`, both in CI. The playground is also tested in Firefox and WebKit.
+- `CONTRIBUTING.md`, `SECURITY.md`, issue templates, and a README and license in every package.
 - New playground (`npm run dev`) for both engines, replacing the vanilla and React ones: scenes, A/B comparison, sweeps of any option, gallery, share links, saved scenes and code export. `npm run test:playground` checks all of it in Chrome.
 - CI checks the size of `@kinepix/gpu`, compares it with the visual reference in Chrome and builds a Next.js app with it.
 - `@kinepix/gpu/react`: `PixelField`, `usePixelField` and `useScrollProgress`.

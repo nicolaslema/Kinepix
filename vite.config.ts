@@ -28,6 +28,8 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "html", "lcov"],
       reportsDirectory: "./coverage",
+      // A little below what there is, so that it only fails when tests are really missing
+      thresholds: { statements: 86, branches: 82, functions: 87, lines: 88 },
       include: ["packages/*/src/**/*.{ts,tsx}"],
       exclude: [
         "**/*.test.{ts,tsx}",
