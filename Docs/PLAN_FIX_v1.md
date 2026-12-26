@@ -121,6 +121,8 @@ Rama: `feature/fix-v1`. Va aparte porque es el cambio más delicado.
 
 ## Diseño de la API
 
+Propuesta escrita en [`DISENO_API.md`](DISENO_API.md), a la espera de aprobación.
+
 Un documento corto, antes de programar C: C1 fija cómo se pasan las opciones y D-5 podría cambiarlo. Se frena hasta tener aprobación.
 
 - [ ] Cómo se pasan los efectos: por nombre o importados (D-5).
