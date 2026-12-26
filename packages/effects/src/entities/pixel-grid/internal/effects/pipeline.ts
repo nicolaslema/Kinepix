@@ -11,14 +11,16 @@ import { MagneticTrailEffect } from "./magnetic-trail-effect";
 import { GlitchRgbSplitEffect } from "./glitch-rgb-split-effect";
 import { GravityFallApartEffect } from "./gravity-fall-apart-effect";
 import { ConstellationConnectEffect } from "./constellation-connect-effect";
+import { createCustomEffects, type CustomEffectsParams } from "./custom-effects";
 import { PixelGridPostEffect } from "./types";
+import type { CustomEffect } from "../../../custom-effect";
 
 export interface PixelGridEffectsPipeline {
   update(delta: number): void;
   apply(buffer: PixelCellBuffer): void;
   resize(buffer: PixelCellBuffer, map: Int32Array): void;
   /** Applies new options. Effects that stay on keep their clocks and bursts. */
-  setOptions(effects: ResolvedPixelGridEffectsOptions, buffer: PixelCellBuffer): void;
+  setOptions(effects: ResolvedPixelGridEffectsOptions, buffer: PixelCellBuffer, customEffects?: readonly CustomEffect[]): void;
   /** Call when cells got new base colors. */
   configure(buffer: PixelCellBuffer): void;
   applyToTravelers(travelers: PixelCellBuffer): void;
@@ -35,6 +37,9 @@ interface CreatePixelGridEffectsPipelineParams {
   buffer: PixelCellBuffer;
   pointer: Pointer;
   effects: ResolvedPixelGridEffectsOptions;
+  customEffects?: readonly CustomEffect[];
+  getSize?: CustomEffectsParams["getSize"];
+  onCustomEffectError?: CustomEffectsParams["onError"];
 }
 
 const factories: {
@@ -65,6 +70,11 @@ export function createPixelGridEffectsPipeline(
   // Each effect reads its options object on every frame, so writing on it changes them live.
   const active = new Map<EffectName, { effect: PixelGridPostEffect; options: object }>();
   let pipelineEffects: PixelGridPostEffect[] = [];
+  const custom = createCustomEffects({
+    pointer: params.pointer,
+    getSize: params.getSize ?? (() => ({ columns: 0, rows: 0 })),
+    onError: params.onCustomEffectError ?? (() => {})
+  });
 
   const setOne = <Name extends EffectName>(
     name: Name,
@@ -84,12 +94,19 @@ export function createPixelGridEffectsPipeline(
     }
   };
 
-  const setOptions = (effects: ResolvedPixelGridEffectsOptions, buffer: PixelCellBuffer): void => {
+  const setOptions = (
+    effects: ResolvedPixelGridEffectsOptions,
+    buffer: PixelCellBuffer,
+    customEffects: readonly CustomEffect[] = []
+  ): void => {
     for (const name of names) setOne(name, effects[name], buffer);
-    pipelineEffects = Array.from(active.values(), ({ effect }) => effect).sort((a, b) => a.order - b.order);
+    pipelineEffects = [
+      ...Array.from(active.values(), ({ effect }) => effect).sort((a, b) => a.order - b.order),
+      ...custom.set(customEffects)
+    ];
   };
 
-  setOptions(params.effects, params.buffer);
+  setOptions(params.effects, params.buffer, params.customEffects);
 
   return {
     setOptions,
@@ -99,6 +116,7 @@ export function createPixelGridEffectsPipeline(
     },
 
     apply(buffer: PixelCellBuffer): void {
+      buffer.colors.startFrame();
       for (const effect of pipelineEffects) effect.apply(buffer);
     },
 

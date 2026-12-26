@@ -20,6 +20,7 @@ import {
   OrganicNoisePosition
 } from "../../influences/OrganicNoiseInfluence";
 import { BlendMode } from "../../influences/Influence";
+import { checkCustomEffects } from "../custom-effect";
 import { dropInvalidValues, keepDrawableColors } from "./check-config";
 import { DEFAULT_NOISE_SEED } from "../../utils/math";
 
@@ -299,6 +300,7 @@ export function resolvePixelGridConfig(
     maskTimeline,
     performance: resolvedPerformance,
     effects: resolvedEffects,
+    customEffects: checkCustomEffects(input.customEffects, warnings),
     initialMask: config.initialMask ?? "image",
     imageMasks: resolvedMasks.imageMasks,
     textMasks: resolvedMasks.textMasks,

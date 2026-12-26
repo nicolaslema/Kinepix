@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Engine } from "@kinepix/core";
 import { PixelGridEffect } from "@kinepix/effects";
-import { createPixelGrid, type PixelGridInstance } from "./index";
+import { createPixelGrid, defineEffect, type PixelGridInstance } from "./index";
 
 let observers: Array<{ kind: string; notify: (entries: unknown[]) => void; disconnected: boolean }>;
 let media: Map<string, { matches: boolean; listeners: Set<() => void> }>;
@@ -132,6 +132,19 @@ describe("createPixelGrid", () => {
     expect(setOptions.mock.calls[0][0].canvasBackground).toBe("#0b1220");
     setMedia("(prefers-reduced-motion: reduce)", true);
     expect(setOptions).toHaveBeenCalledTimes(2);
+  });
+
+  it("runs effects of its own, and reports the ones that fail", () => {
+    const onError = vi.fn();
+    const broken = defineEffect({ name: "broken", defaults: {}, create: () => ({ apply() { throw new Error("oops"); } }) });
+    const lit = defineEffect({ name: "lit", defaults: { cells: 3 }, create: ({ options }) => ({ apply: ({ targetSize }) => void targetSize.fill(5, 0, options.cells) }) });
+    const grid = create(canvas, { hover: false, effects: [broken(), lit()], onError });
+    grid.effect.update(16);
+    expect(grid.getStats().active).toBe(3);
+    grid.setOptions({ hover: false, effects: [broken(), lit({ cells: 8 })], onError });
+    grid.effect.update(16);
+    expect(grid.getStats().active).toBe(8);
+    expect(onError.mock.calls).toEqual([[new Error('Effect "broken": oops')]]);
   });
 
   it("applies a new limit of pixel density and another drawing", () => {

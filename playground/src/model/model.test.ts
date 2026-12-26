@@ -18,7 +18,7 @@ function flatten(value: unknown, path: string, out: Record<string, unknown> = {}
 
 describe("playground model", () => {
   /** Built from masks, sequences and layers, or legacy. */
-  const elsewhere = /^grid\.(autoMorph|maskTimeline|imageMasks|textMasks|initialMask|organicNoiseLayers|warnings)|^grid\.performance\.max/;
+  const elsewhere = /^grid\.(autoMorph|maskTimeline|imageMasks|textMasks|initialMask|organicNoiseLayers|customEffects|warnings)|^grid\.performance\.max/;
 
   it("offers every PixelGridConfig option, with the library's default", () => {
     const resolved = flatten(resolvePixelGridConfig(required), "grid");

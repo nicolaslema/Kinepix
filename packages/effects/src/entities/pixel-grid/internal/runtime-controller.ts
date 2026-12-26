@@ -74,6 +74,7 @@ interface CreatePixelGridRuntimeControllerParams {
   influenceOptions: PixelGridInfluenceOptions;
   resolvedConfig: ResolvedPixelGridConfig;
   onMaskError?: (event: PixelGridMaskErrorEvent) => void;
+  onEffectError?: (name: string, error: unknown) => void;
 }
 
 export function createPixelGridRuntimeController(
@@ -173,7 +174,10 @@ export function createPixelGridRuntimeController(
   const effectsPipeline = createPixelGridEffectsPipeline({
     buffer,
     pointer: pointer,
-    effects: resolvedConfig.effects
+    effects: resolvedConfig.effects,
+    customEffects: resolvedConfig.customEffects,
+    getSize: () => ({ columns, rows }),
+    onCustomEffectError: params.onEffectError
   });
 
   const setupInfluences = (previous?: BaseInfluences): BaseInfluences => setupBaseInfluences({
@@ -472,7 +476,7 @@ export function createPixelGridRuntimeController(
       const depthChanged = !isEqual(previous.depth, resolvedConfig.depth);
       if (previous.gap !== resolvedConfig.gap || capChanged || depthChanged) rebuildGrid();
       pipelineParams.expandEase = resolvedConfig.expandEase;
-      effectsPipeline.setOptions(resolvedConfig.effects, buffer);
+      effectsPipeline.setOptions(resolvedConfig.effects, buffer, resolvedConfig.customEffects);
       baseInfluences = setupInfluences(baseInfluences);
 
       const { maskTimeline } = resolvedConfig;

@@ -35,7 +35,7 @@ Features take `true`, `false`, or an object with their values: `ripple: { speed:
 | Content | `text`, `image`, `sequence` |
 | Interaction | `hover`, `magnetic`, `ripple`, `pointer` |
 | Ambient | `breathing`, `noise`, `depth` |
-| Effects | `paletteCycle`, `chromaticBreathing`, `dissolve`, `waveWobble`, `scanLineReveal`, `shockwaveBurst`, `glitchRgbSplit`, `magneticTrail`, `gravityFallApart`, `constellationConnect`, `cursorSpotlight` |
+| Effects | `effects`, for [your own](#effects-of-your-own); `paletteCycle`, `chromaticBreathing`, `dissolve`, `waveWobble`, `scanLineReveal`, `shockwaveBurst`, `glitchRgbSplit`, `magneticTrail`, `gravityFallApart`, `constellationConnect`, `cursorSpotlight` |
 | Page | `scrollRipples`, `appear` |
 | System | `reducedMotion`, `drawing`, `quality`, `maxPixelRatio`, `performance` |
 | Events | `onRipple`, `onError` |
@@ -75,6 +75,51 @@ grid.destroy();         // leaves the page as it was
 - `createPixelGrid` throws if it cannot start, for example without an element. Later problems, like an image that fails, go to `onError`.
 - Call `destroy` when you take the element out of the page.
 - Import it anywhere, also on a server, but create the grid in the browser.
+
+## Effects of your own
+
+```ts
+import { createPixelGrid, defineEffect } from "kinepix";
+
+const sparkle = defineEffect({
+  name: "sparkle",
+  defaults: { amount: 0.05, color: "#ffffff" },
+  create({ options }) {
+    let time = 0;
+    return {
+      update(delta) {
+        time += delta;
+      },
+      apply(cells) {
+        for (let i = 0; i < cells.count; i++) {
+          if (Math.sin(time * 0.004 + i * 78.2) < 1 - options.amount) continue;
+          cells.targetSize[i] = cells.gap * 0.9;
+          cells.setColor(i, options.color);
+        }
+      }
+    };
+  }
+});
+
+createPixelGrid(document.querySelector("canvas")!, { noise: true, effects: [sparkle({ amount: 0.1 })] });
+```
+
+`create` runs once per grid: keep the state in its variables. `apply` runs on every frame, and what it changes lasts only that frame.
+
+| In `cells` | |
+|---|---|
+| `count`, `columns`, `rows`, `gap`, `x`, `y`, `size` | To read. The cell in a column and a row is `column * rows + row` |
+| `targetSize` | Size the cell is going to. The grid makes it grow and shrink smoothly. `0` is off |
+| `offsetX`, `offsetY` | Displacement, in pixels |
+| `opacity` | From 0 to 1 |
+| `setColor(index, color)` | Any CSS color |
+
+- They run after the effects of the library, in the order of the list, and look the same with Canvas 2D and WebGL2.
+- Define them once, outside of functions that run many times. Then their options can change with `setOptions`, and the effect carries on: read `options` inside `apply`.
+- `pointer`, next to `options`, says where the pointer is.
+- Add `isIdle: () => true` if the effect only depends on its options, on the pointer and on the grid. It lets the grid rest. Without it, the grid is computed and drawn on every frame.
+- With `resize` you can carry over what you keep per cell, and with `applyToTravelers` you can change the pixels in the air of a `"travel"` transition.
+- An effect that fails is turned off, and `onError` tells why. The grid goes on.
 
 ## Go further
 

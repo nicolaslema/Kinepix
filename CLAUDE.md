@@ -91,6 +91,8 @@ npx vitest run packages/effects/src/entities/pixel-grid/visual-baseline.test.ts 
 
 Everything under `entities/pixel-grid/internal/` is explicitly private runtime detail, not public API (per README's Architecture section) — don't add new public exports there without updating `PixelGridEffect`'s facade surface instead.
 
+- `entities/custom-effect.ts` is public: `defineEffect` and the types of what an effect may touch (`Cells`, `GridCells`). That list is a promise; the rest of the buffer is private. `internal/effects/custom-effects.ts` runs them after the built-in ones, recognizes them by name, and turns off the ones that throw. Their colors go through `ColorTable.addTemporary`, which reuses numbers so that animated colors do not fill the table: use it only for colors that last one frame.
+
 ### GPU engine (`packages/gpu/src`)
 
 - `PixelField.ts` owns the canvas, WebGL2 context, loop, pointer, pulses and stats. JavaScript only sends uniforms: the simulation runs on the GPU through transform feedback (`gl/simulation.ts`, two alternating state buffers) and one `drawArrays(POINTS)` draws everything.

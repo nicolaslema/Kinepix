@@ -1,6 +1,7 @@
 import { Entity, IRenderer, type EnginePointerSource } from "@kinepix/core";
 import {
   PixelGridConfig,
+  PixelGridEffectErrorEvent,
   PixelGridInfluenceOptions,
   PixelGridMaskErrorEvent,
   ResolvedPixelGridConfig
@@ -22,6 +23,8 @@ export interface PixelGridDebugSnapshot {
 
 export interface PixelGridEffectEvents {
   onMaskError?: (event: PixelGridMaskErrorEvent) => void;
+  /** One of `customEffects` failed. Without it, the error goes to the console. */
+  onEffectError?: (event: PixelGridEffectErrorEvent) => void;
 }
 
 function toPixels(value: number, name: string): number {
@@ -72,7 +75,12 @@ export class PixelGridEffect extends Entity {
       height: this.height,
       influenceOptions: this.influenceOptions,
       resolvedConfig,
-      onMaskError: this.events.onMaskError
+      onMaskError: this.events.onMaskError,
+      onEffectError: (name, reason) => {
+        const error = reason instanceof Error ? reason : new Error(String(reason));
+        if (this.events.onEffectError) this.events.onEffectError({ name, error });
+        else console.error(`[PixelGridEffect] The effect "${name}" failed and is off.`, error);
+      }
     });
     this.emitConfigWarnings(this.runtime.getWarnings());
   }

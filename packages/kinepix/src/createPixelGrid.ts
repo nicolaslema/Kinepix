@@ -67,7 +67,11 @@ function startGrid(canvas: HTMLCanvasElement, initial: PixelGridOptions, onDestr
       rendererFactory: (element) => new Canvas2DRenderer(element, { setStyle: false })
     });
     effect = new PixelGridEffect(engine, width, height, applied.config, applied.influenceOptions, {
-      onMaskError: ({ src, reason }) => options.onError?.(new Error(`Image "${src}": ${reason}`))
+      onMaskError: ({ src, reason }) => options.onError?.(new Error(`Image "${src}": ${reason}`)),
+      onEffectError({ name, error }) {
+        if (options.onError) options.onError(new Error(`Effect "${name}": ${error.message}`));
+        else console.error(`[kinepix] The effect "${name}" failed and is off.`, error);
+      }
     });
     engine.addEntity(effect);
   } catch (error) {

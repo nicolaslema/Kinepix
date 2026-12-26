@@ -17,7 +17,7 @@ Sale del análisis completo del 2026-12-24, sobre `develop` en `98e890e`. Contin
 - [x] Etapa B: paquetes listos
 - [x] Diseño de la API
 - [x] Etapa C: entrada simple sin React
-- [ ] Etapa D: extensiones y peso
+- [x] Etapa D: extensiones y peso
 - [ ] Etapa E: crecimiento
 - [ ] Etapa final: publicar
 
@@ -147,14 +147,14 @@ Un documento corto, antes de programar C: C1 fija cómo se pasan las opciones y 
 
 Cambia la API, así que va antes de la 1.0.
 
-- [ ] D-1. `defineEffect`: efectos propios. Partir de la interfaz interna `PixelGridPostEffect`.
+- [x] D-1. `defineEffect`: efectos propios. Partir de la interfaz interna `PixelGridPostEffect`.
 - [ ] (en espera) D-2. Influencias propias dentro de `PixelGridEffect`. Hoy se exportan las piezas, pero no se pueden sumar.
 - [ ] (en espera) D-3. `defineTransition` y `defineNoise`.
-- [ ] D-4. Definir qué partes del buffer de celdas son públicas y estables.
-- [ ] D-5. Bajar el peso. Los efectos siguen por nombre; mirar la validación y cargar el dibujo con WebGL2 solo cuando hace falta. Hoy `PixelGrid` suma 42 KB (minificado y gzip, sin React) aunque se use uno solo. Los 11 efectos son cerca del 10% del código, y con ruido, viaje y profundidad se llega al 20%.
+- [x] D-4. Definir qué partes del buffer de celdas son públicas y estables: `Cells` y `GridCells`, en `custom-effect.ts`.
+- [x] D-5. Bajar el peso: medido, y no se cambia nada. Cargar aparte el dibujo con WebGL2 (4,3 KB de 41) retrasaría una descarga que casi todos hacen igual, y toda la validación pesa 5,5 KB. Hoy `PixelGrid` suma 42 KB (minificado y gzip, sin React) aunque se use uno solo. Los 11 efectos son cerca del 10% del código, y con ruido, viaje y profundidad se llega al 20%.
 - [ ] (en espera) D-6. Un esquema único de opciones que genere tipos, validación, documentación y controles del playground.
 
-**Listo cuando:** un efecto de ejemplo, fuera del repo, funciona con Canvas 2D y WebGL2, y una grilla sin efectos pesa menos que hoy.
+**Listo cuando:** un efecto de ejemplo, fuera del repo, funciona con Canvas 2D y WebGL2. Se descartó que una grilla sin efectos pesara menos: ver D-5.
 
 ---
 
