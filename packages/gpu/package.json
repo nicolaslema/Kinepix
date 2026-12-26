@@ -1,6 +1,6 @@
 {
   "name": "@kinepix/gpu",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "WebGL2 pixel field for Kinepix: the same pixels travel between shapes.",
   "license": "MIT",
   "repository": {

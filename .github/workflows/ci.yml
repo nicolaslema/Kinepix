@@ -42,8 +42,8 @@ jobs:
       - name: Test With Coverage
         run: npm run test:coverage
 
-      - name: Build (packages)
-        run: npm run build:packages
+      - name: Build
+        run: npm run build
 
       - name: Use Client Directive Check
         run: npm run check:use-client
@@ -53,9 +53,6 @@ jobs:
 
       - name: Performance
         run: npm run check:performance
-
-      - name: Build (aggregate)
-        run: npm run build
 
       - name: Package Files And Types
         run: npm run check:packages

@@ -1,6 +1,6 @@
 {
   "name": "@kinepix/effects",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Effects package for Kinepix (PixelGrid and influences).",
   "license": "MIT",
   "repository": {
@@ -42,7 +42,7 @@
     "dist"
   ],
   "dependencies": {
-    "@kinepix/core": "^1.0.0"
+    "@kinepix/core": "^0.1.0"
   },
   "publishConfig": {
     "access": "public"

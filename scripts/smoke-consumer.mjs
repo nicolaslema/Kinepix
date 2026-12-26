@@ -20,7 +20,7 @@ function run(command, cwd = repoRoot) {
 
 function findPack(prefix) {
   const files = readdirSync(packsDir);
-  const match = files.find((file) => file.startsWith(prefix) && file.endsWith(".tgz"));
+  const match = files.find((file) => (prefix instanceof RegExp ? prefix.test(file) : file.startsWith(prefix)) && file.endsWith(".tgz"));
   if (!match) {
     throw new Error(`Missing tarball for ${prefix}`);
   }
@@ -28,13 +28,13 @@ function findPack(prefix) {
 }
 
 try {
-  run(`npm pack --pack-destination "${packsDir}"`);
+  run(`npm pack --pack-destination "${packsDir}" -w kinepix`);
   run(`npm pack --pack-destination "${packsDir}" -w @kinepix/core`);
   run(`npm pack --pack-destination "${packsDir}" -w @kinepix/effects`);
   run(`npm pack --pack-destination "${packsDir}" -w @kinepix/gpu`);
   run(`npm pack --pack-destination "${packsDir}" -w @kinepix/react`);
 
-  const aggregateTgz = findPack("kinepix-");
+  const aggregateTgz = findPack(/^kinepix-\d/);
   const coreTgz = findPack("kinepix-core-");
   const effectsTgz = findPack("kinepix-effects-");
   const gpuTgz = findPack("kinepix-gpu-");

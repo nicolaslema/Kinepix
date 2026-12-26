@@ -5,11 +5,11 @@ This document defines the publish order and release checks for the Kinepix monor
 ## 0. Prerequisites
 
 - Confirm repository metadata is correct:
-- root `package.json`
 - `packages/core/package.json`
 - `packages/effects/package.json`
 - `packages/gpu/package.json`
 - `packages/react/package.json`
+- `packages/kinepix/package.json`
 - Be authenticated in npm:
   - `npm whoami`
 - Ensure clean git state on your release branch.
@@ -24,7 +24,7 @@ npm run release:check
 
 This executes:
 - tests
-- full builds (root + workspace packages)
+- build of every package
 - typecheck
 - `"use client"` and package size checks
 - release docs version check (`CHANGELOG.md`, `MIGRATION.md`)
@@ -85,7 +85,9 @@ Reason:
 
 - Stable releases -> `latest` tag.
 - Pre-releases -> `next` tag.
-- Use semver:
+- Every package has the same version. `npm run check:packages` fails otherwise.
+- Below 1.0, a `minor` can break the API and a `patch` cannot.
+- From 1.0 on, use semver:
   - `patch`: fixes, no API breaks
   - `minor`: additive features
   - `major`: breaking API changes
@@ -97,7 +99,7 @@ npm publish -w @kinepix/core --access public
 npm publish -w @kinepix/effects --access public
 npm publish -w @kinepix/gpu --access public
 npm publish -w @kinepix/react --access public
-npm publish --access public
+npm publish -w kinepix --access public
 ```
 
 For pre-release channel:
@@ -107,7 +109,7 @@ npm publish -w @kinepix/core --tag next --access public
 npm publish -w @kinepix/effects --tag next --access public
 npm publish -w @kinepix/gpu --tag next --access public
 npm publish -w @kinepix/react --tag next --access public
-npm publish --tag next --access public
+npm publish -w kinepix --tag next --access public
 ```
 
 ## 5. Post-release checklist

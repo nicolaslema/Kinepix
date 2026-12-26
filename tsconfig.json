@@ -23,5 +23,5 @@
       "@kinepix/react": ["packages/react/src/index.ts"]
     }
   },
-  "include": ["src"]
+  "include": ["packages/kinepix/src"]
 }

@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "baseUrl": ".",
+    "paths": {
+      "@kinepix/core": ["../core/src/index.ts"],
+      "@kinepix/effects": ["../effects/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

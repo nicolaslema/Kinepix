@@ -39,25 +39,25 @@ The fastest way to use this in another project right now is `npm pack` + install
 From this repo's root:
 
 ```bash
-npm run build:packages
+npm run build
 npm pack --pack-destination ./dist-packs -w @kinepix/core
 npm pack --pack-destination ./dist-packs -w @kinepix/effects
 npm pack --pack-destination ./dist-packs -w @kinepix/react
 npm pack --pack-destination ./dist-packs -w @kinepix/gpu
 ```
 
-This produces `./dist-packs/kinepix-core-1.0.0.tgz`, `kinepix-effects-1.0.0.tgz`, `kinepix-react-1.0.0.tgz` and `kinepix-gpu-1.0.0.tgz` (version number matches whatever `package.json` currently has).
+This produces `./dist-packs/kinepix-core-0.1.0.tgz`, `kinepix-effects-0.1.0.tgz`, `kinepix-react-0.1.0.tgz` and `kinepix-gpu-0.1.0.tgz` (version number matches whatever `package.json` currently has).
 
 ### 2. Install the tarballs together, in one command
 
-In the consumer project (for `PixelField`, `kinepix-gpu-1.0.0.tgz` alone is enough):
+In the consumer project (for `PixelField`, `kinepix-gpu-0.1.0.tgz` alone is enough):
 
 ```bash
 npm install react react-dom \
-  /path/to/kinepix-core-1.0.0.tgz \
-  /path/to/kinepix-effects-1.0.0.tgz \
-  /path/to/kinepix-gpu-1.0.0.tgz \
-  /path/to/kinepix-react-1.0.0.tgz
+  /path/to/kinepix-core-0.1.0.tgz \
+  /path/to/kinepix-effects-0.1.0.tgz \
+  /path/to/kinepix-gpu-0.1.0.tgz \
+  /path/to/kinepix-react-0.1.0.tgz
 ```
 
 **Install all four in a single `npm install` command, not one at a time.** `@kinepix/react`'s `package.json` declares the other three as regular `dependencies` — if you install only the React tarball by itself, npm falls back to resolving those from the public npm registry instead of using your local build. They have not been published there yet, so it would fail or, worse, pick up an unrelated package that uses the same name. Listing all the tarballs explicitly in one `npm install` call avoids this — npm resolves the internal `@kinepix/*` dependency links from what you gave it, not the registry.
@@ -152,9 +152,7 @@ See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
 - `npm run lint`: ESLint checks.
 - `npm run format`: apply Prettier formatting.
 - `npm run typecheck`: TypeScript, also with the types of React 18, plus the examples and the options of these guides.
-- `npm run build`: build aggregate package.
-- `npm run build:packages`: build the four packages.
-- `npm run build:all`: build packages + aggregate.
+- `npm run build`: build the five packages.
 - `npm run verify`: lint + tests + build + typecheck.
 - `npm run test:drawers`: compare the grid drawn with Canvas 2D and WebGL2, in Chrome.
 - `npm run bench:chrome`: measure the grid in Chrome. See `BENCHMARKS.md`.
