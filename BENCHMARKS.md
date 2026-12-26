@@ -2,6 +2,8 @@
 
 This file tracks reproducible baseline benchmarks for runtime-critical paths.
 
+`npm run check:performance` is not a benchmark but an alarm: it fails in CI when a frame takes about twice what it should.
+
 ## PixelGrid benchmark suites
 
 Run:

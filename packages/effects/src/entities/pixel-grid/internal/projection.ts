@@ -10,6 +10,8 @@ interface Pointer {
 /** Time in which the tilt covers most of the way to where it is going. */
 const FOLLOW_MS = 180;
 const RADIANS = Math.PI / 180;
+/** Below this angle, about a hundredth of a pixel, the tilt has arrived. */
+const ARRIVED = 1e-5;
 /** Pixels that travel rise up to this many times the relief of a full cell. */
 export const LIFT = 4;
 
@@ -96,8 +98,12 @@ export class GridTilt {
       }
     }
     const step = 1 - Math.exp(-delta / FOLLOW_MS);
-    this.now[0] += (x * RADIANS - this.now[0]) * step;
-    this.now[1] += (y * RADIANS - this.now[1]) * step;
+    this.now[0] = approach(this.now[0], x * RADIANS, step);
+    this.now[1] = approach(this.now[1], y * RADIANS, step);
+  }
+
+  isMoving(): boolean {
+    return this.now[0] !== this.previous[0] || this.now[1] !== this.previous[1];
   }
 
   /** What the drawers need, between the previous step and the current one. Null without depth. */
@@ -134,6 +140,10 @@ export class GridTilt {
     const view = this.getProjection();
     return view ? unproject(view, x, y) : [x, y];
   }
+}
+
+function approach(value: number, target: number, step: number): number {
+  return Math.abs(target - value) < ARRIVED ? target : value + (target - value) * step;
 }
 
 /** `project` with a height of 0, solved for x and y. */

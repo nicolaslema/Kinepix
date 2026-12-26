@@ -167,3 +167,16 @@ Con profundidad las celdas son más: 11.550 en el celular y 76.440 en pantalla c
 ```bash
 npm run bench:chrome -- --detail --only=travel --throttle=4 --size=400x800
 ```
+
+## Muchas grillas a la vez (2026-12-26)
+
+Grillas de 310 × 240 con separación 6, todas visibles, en Chrome con una RTX 5080 y pantalla de 144 Hz. "Animada" lleva texto, ruido y respiración. "Script" es el JavaScript de todas las grillas por cuadro.
+
+| Grillas | Celdas | Escena | WebGL2 | Script | Canvas 2D | Script |
+|---|---|---|---|---|---|---|
+| 1 | 2.080 | Animada | 144 fps | 0,3 ms | 144 fps | 0,5 ms |
+| 10 | 20.800 | Animada | 144 fps | 1,5 ms | 101 fps | 5,1 ms |
+| 20 | 41.600 | Animada | 138 fps | 2,8 ms | 51 fps | 11,5 ms |
+| 20 | 41.600 | En reposo | 144 fps | 0,4 ms | 144 fps | 0,7 ms |
+
+En reposo no se calcula ni se dibuja, así que la cantidad casi no importa. Las que están fuera de pantalla se detienen.

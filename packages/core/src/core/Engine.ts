@@ -1,4 +1,5 @@
 import { GameLoop } from "./GameLoop";
+import { DrawnFrame } from "./DrawnFrame";
 import { EngineLoopOptions, EngineOptions, QualityLevel } from "./types";
 import { Renderer } from "../renderers/Renderer";
 import { Scene, type RemoveEntityOptions } from "../scene/Scene";
@@ -10,6 +11,7 @@ import { Camera2D } from "../renderers/Camera2D";
 import { IRenderer } from "../renderers/IRenderer";
 
 export class Engine {
+  private readonly canvas: HTMLCanvasElement;
   private renderer: IRenderer;
   private loop: GameLoop;
   private scene: Scene;
@@ -23,8 +25,9 @@ export class Engine {
   private dpr: number;
   private width: number;
   private height: number;
-  /** True after a drawing error, which can leave transforms and saved states behind. */
+  /** True when the context may have lost its scale, or kept transforms from a drawing error. */
   private contextIsDirty = false;
+  private readonly drawnFrame = new DrawnFrame();
 
   // ==============================
   // Mouse State (expuesto para influences)
@@ -61,6 +64,8 @@ export class Engine {
     this.scheduler = new Scheduler();
     this.camera = new Camera2D();
     this.renderer.resize(width, height, this.dpr);
+    this.canvas = canvas;
+    canvas.addEventListener?.("contextrestored", this.handleContextRestored);
 
     this.loop = new GameLoop((deltaTime: number) => {
       this.update(deltaTime);
@@ -69,7 +74,7 @@ export class Engine {
       maxDelta: this.loopTuning.maxDelta,
       maxUpdatesPerFrame: this.loopTuning.maxUpdatesPerFrame,
       onRender: (alpha: number, renderDelta: number) => {
-        this.render(alpha, renderDelta);
+        if (this.needsDrawing()) this.render(alpha, renderDelta);
       },
       getTimeScale: () => this.time.timeScale
     });
@@ -93,6 +98,19 @@ export class Engine {
     this.scene.update(fixedSimulationDelta);
     this.scheduler.runPhase("postUpdate", fixedSimulationDelta, 1);
   }
+
+  /** False when the canvas already shows what would be drawn. */
+  private needsDrawing(): boolean {
+    const { scheduler, camera } = this;
+    const changed = this.drawnFrame.update(this.scene.getEntities(), [camera.x, camera.y, camera.zoom, this.clearColor]);
+    return changed || this.contextIsDirty ||
+      scheduler.hasTasks("preRender") || scheduler.hasTasks("render") || scheduler.hasTasks("postRender");
+  }
+
+  /** The browser took the canvas back, for example to free graphics memory, and returned it empty. */
+  private readonly handleContextRestored = (): void => {
+    this.contextIsDirty = true;
+  };
 
   private render(alpha = 1, renderDelta = 0): void {
     if (this.contextIsDirty) {
@@ -140,6 +158,7 @@ export class Engine {
 
   destroy(): void {
     this.stop();
+    this.canvas.removeEventListener?.("contextrestored", this.handleContextRestored);
     try {
       this.scene.destroy();
     } finally {
@@ -204,9 +223,13 @@ export class Engine {
     this.width = width;
     this.height = height;
     this.renderer.resize(width, height, this.dpr);
+    this.drawnFrame.forget();
   }
 
-  /** Draws the current state right away, for example after `resize`, to avoid a blank frame. */
+  /**
+   * Draws the current state right away, for example after `resize`, to avoid a blank frame.
+   * Also needed if you draw on the canvas yourself: at rest, the engine does not draw.
+   */
   redraw(): void {
     this.render(1, 0);
   }

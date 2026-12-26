@@ -1,0 +1,38 @@
+name: Bug
+description: Something does not work or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: And what you expected. A screenshot or a video helps.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: How to reproduce it
+      description: The smallest code that shows it, or the link that the playground gives you when you share.
+      render: tsx
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options: ["@kinepix/react", "@kinepix/gpu", "@kinepix/effects", "@kinepix/core", kinepix]
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Version, browser and device
+      placeholder: 0.1.0, Safari 18, iPhone 15
+    validations:
+      required: true
+  - type: textarea
+    id: console
+    attributes:
+      label: Messages in the console
+      render: text

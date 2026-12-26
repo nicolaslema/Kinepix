@@ -130,6 +130,7 @@ See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
 - Migration notes: `MIGRATION.md`
 - Release notes: `CHANGELOG.md`
 - Benchmarks: `BENCHMARKS.md`
+- Contributing: `CONTRIBUTING.md`
 - Release workflow: `RELEASE.md`
 - Release checklist: `RELEASE_CHECKLIST.md`
 
@@ -167,7 +168,7 @@ See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
 
 ## Project Status
 
-Ready to try, not published yet. Tested in Chrome, and partly in Firefox. Safari and real phones are still to be tried.
+Ready to try, not published yet. Tested in Chrome, Firefox and WebKit. Safari and real phones are still to be tried.
 
 ## License
 

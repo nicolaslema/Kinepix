@@ -36,6 +36,8 @@ All notable changes to this project are documented in this file.
 - `usePixelGridEffect` runs the effect's `onDestroy` when the grid is recreated or unmounted.
 - `PixelGridEffect.resize` works in place: surviving cells keep size, color and breathing phase, images are not reloaded, and ripples, post-effects and the mask timeline keep their progress.
 - `expandEase` is applied per 1/60 s, so cells grow at the same speed with every `quality`. `medium` is unchanged; `low` is now faster and `high` slower than before.
+- Each package has separate types for ESM and CommonJS, so strict TypeScript setups no longer treat ESM imports as CommonJS.
+- The canvas is drawn again, at its scale, when the browser takes its memory back and returns it empty.
 - Text masks are drawn again once their web font has loaded.
 - Image masks from other origins work when the server allows it (CORS). Before, they always failed.
 - Transparent areas of an image mask are off with every `sampleMode`. With the default one, a logo without background looked like a solid block.
@@ -52,12 +54,13 @@ All notable changes to this project are documented in this file.
 - **`@kinepix/react` was rewritten around one component, `PixelGrid`, and one hook, `usePixelGrid`.** Every feature is a prop that takes `true`, `false` or an object, the content goes inside, it fills its container, and changing a prop no longer restarts the grid. They replace `PixelGridCanvas`, `PixelCard`, `PixelSurface`, `PixelCanvas`, `usePixelGridEffect`, `useEngine` and their helpers. See `MIGRATION.md`.
 - `@kinepix/react` draws with WebGL2 when it pays off, so it now depends on `@kinepix/gpu`. It no longer needs `react-dom`.
 - `PixelGridEffect` computes a frame about three times faster, with the same result: noise is evaluated by column, cellular noise remembers its points, and per-frame resets work on whole arrays. See `Docs/RENDIMIENTO.md`.
-- A grid at rest stops computing until the pointer, a ripple, an effect or an option changes it.
+- A grid at rest stops computing until the pointer, a ripple, an effect or an option changes it. It also stops drawing, with Canvas 2D and with WebGL2: the engine skips frames that would look the same.
 - Cells store colors as numbers (`ColorTable`). Any CSS color still works.
 - Options that are not finite numbers, unknown values of `mode`, `scope`, `triggerMode` and similar, and colors a canvas cannot draw now fall back with a warning instead of breaking the grid. A radius or thickness of `0` no longer spreads `NaN` through the cells.
 - `Engine` and `PixelGridEffect` explain a missing canvas, engine or config, and a size that is not a number, instead of failing later.
 
 ### Added
+- `Entity.getRenderVersion`: lets your own entities rest too. Without it they are drawn every frame, as before.
 - `depth`: the grid tilts towards the pointer with perspective, its big cells stand out, and pixels that travel fly over it. It is applied when drawing, with both drawings, so cells still react right under the pointer.
 - `"travel"` transition for mask sequences: the lit pixels of one mask fly to the ones of the next and keep their colors. It works with hover, breathing and the post-effects, to and from steps with two masks, and with both drawings.
 - `fit` in text and image masks: the largest size that fits a share of the grid, also after a resize.
@@ -68,6 +71,8 @@ All notable changes to this project are documented in this file.
 - `PixelGridEffect.setOptions(config, influenceOptions?)`: changes any option live, keeping cells, ripples, noise, effects and the mask sequence.
 - Optional `Influence.getColumn` and `Influence.getVersion`, for custom influences that cover many cells or that can rest.
 - `npm run check:size` covers every package.
+- `npm run check:packages` (publint and Are the types wrong) and `npm run check:performance`, both in CI. The playground is also tested in Firefox and WebKit.
+- `CONTRIBUTING.md`, `SECURITY.md`, issue templates, and a README and license in every package.
 - New playground (`npm run dev`) for both engines, replacing the vanilla and React ones: scenes, A/B comparison, sweeps of any option, gallery, share links, saved scenes and code export. `npm run test:playground` checks all of it in Chrome.
 - CI checks the size of `@kinepix/gpu`, compares it with the visual reference in Chrome and builds a Next.js app with it.
 - `@kinepix/gpu/react`: `PixelField`, `usePixelField` and `useScrollProgress`.

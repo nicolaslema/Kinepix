@@ -1,10 +1,12 @@
 // Opens every scene and sweeps every option of the playground in Chrome, looking for errors and
-// blank canvases. Usage: npm run test:playground [-- --shots=<dir>] [-- --software]
+// blank canvases. Usage: npm run test:playground [-- --shots=<dir>] [-- --software] [-- --browser=firefox|webkit]
 // --software draws without the graphics card, like CI does.
+// --browser opens the scenes in another engine, without the sweeps. Install it first, with
+// `npx playwright-core install firefox webkit`. WebKit is close to Safari, but it is not Safari.
 /* global document */
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { chromium } from "playwright-core";
+import { chromium, firefox, webkit } from "playwright-core";
 import { PNG } from "pngjs";
 import { createServer } from "vite";
 
@@ -14,8 +16,9 @@ const vite = await createServer({ configFile: "playground/vite.config.ts", logLe
 await vite.listen();
 const url = `http://localhost:${vite.httpServer.address().port}/`;
 const software = process.argv.includes("--software");
+const other = { firefox, webkit }[process.argv.find((arg) => arg.startsWith("--browser="))?.slice(10)];
 /** A browser per task: pages of the same site would share a single process. */
-const launch = () => chromium.launch({
+const launch = () => other ? other.launch() : chromium.launch({
   ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: "chrome" }),
   args: [...(software ? ["--use-angle=swiftshader"] : []), "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", ...(process.env.CI ? ["--no-sandbox"] : [])]
 });
@@ -125,7 +128,7 @@ async function views(browser) {
   if (colors(await stage.screenshot()) < 4) fail("drawing backends", "Canvas 2D looks empty");
   await setMode("stage.drawer", "auto");
   // Without a graphics card the automatic mode stays on Canvas 2D
-  await backend.filter({ hasText: software || process.env.CI ? "Canvas 2D" : "WebGL2" }).waitFor();
+  if (!other) await backend.filter({ hasText: software || process.env.CI ? "Canvas 2D" : "WebGL2" }).waitFor();
   await page.waitForTimeout(300);
   if (colors(await stage.screenshot()) < 4) fail("drawing backends", "WebGL2 looks empty");
 
@@ -164,7 +167,7 @@ async function views(browser) {
   await page.close();
 }
 
-const tasks = [
+const tasks = other ? [(browser) => scenes(browser, "grid"), (browser) => scenes(browser, "field"), views] : [
   (browser) => scenes(browser, "grid"),
   (browser) => sweeps(browser, "grid", 0, 2),
   (browser) => sweeps(browser, "grid", 1, 2),

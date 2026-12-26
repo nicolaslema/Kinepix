@@ -8,6 +8,9 @@ on:
       - develop
       - master
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -32,10 +35,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Test
-        run: npm run test:ci
+      - name: Vulnerabilities In What Users Install
+        run: npm audit --omit=dev
 
-      - name: Coverage
+      # Also the visual baseline. Fails below the minimum of vite.config.ts
+      - name: Test With Coverage
         run: npm run test:coverage
 
       - name: Build (packages)
@@ -44,11 +48,17 @@ jobs:
       - name: Use Client Directive Check
         run: npm run check:use-client
 
-      - name: GPU Package Size
+      - name: Package Size
         run: npm run check:size
+
+      - name: Performance
+        run: npm run check:performance
 
       - name: Build (aggregate)
         run: npm run build
+
+      - name: Package Files And Types
+        run: npm run check:packages
 
       - name: Typecheck
         run: npm run typecheck
@@ -61,9 +71,6 @@ jobs:
 
       - name: Consumer Smoke
         run: npm run smoke:consumer
-
-      - name: Visual Baseline
-        run: npm run test:visual
 
   gpu-browser:
     name: GPU in Chrome
@@ -120,3 +127,29 @@ jobs:
 
       - name: Canvas 2D And WebGL2 Look The Same
         run: npm run test:drawers -- --software
+
+  browsers:
+    name: Playground in ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Install Browser
+        run: npx playwright-core install --with-deps ${{ matrix.browser }}
+
+      - name: Scenes
+        run: npm run test:playground -- --browser=${{ matrix.browser }}

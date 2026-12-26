@@ -42,6 +42,8 @@ import { createMaskSet } from "./mask-set";
 export interface PixelGridRuntimeController {
   update(delta: number): void;
   render(renderer: IRenderer, alpha: number): void;
+  /** See `Entity.getRenderVersion`. */
+  getRenderVersion(): number | null;
   /** Draws with it from the next frame, or with Canvas 2D if null. */
   setDrawer(drawer: PixelGridDrawer | null): void;
   triggerRipple(x: number, y: number): void;
@@ -158,6 +160,9 @@ export function createPixelGridRuntimeController(
     });
   let maskWeightCache = createMaskWeightCache();
   let drawer: PixelGridDrawer | null = null;
+  /** Changes with everything that is drawn, not only with the cells. */
+  let picture = 0;
+  let moving = true;
   const drawFrame: PixelGridDrawFrame = { alpha: 1, minSize: 0, version: 0, projection: null };
   const renderViewport: PixelRenderViewport = {
     minX: 0,
@@ -367,7 +372,11 @@ export function createPixelGridRuntimeController(
       readPointer();
       pipelineParams.delta = delta;
       runPixelGridUpdatePipeline(pipelineParams);
+      moving = maskState.travel !== null || tilt.isMoving() || !frameGate.isSettled();
+      if (moving) picture++;
     },
+
+    getRenderVersion: () => (moving ? null : picture),
 
     render(renderer: IRenderer, alpha: number): void {
       const { viewportCulling, cullingPadding, minRenderableSize } = resolvedConfig.performance;
@@ -398,6 +407,7 @@ export function createPixelGridRuntimeController(
       if (next === drawer) return;
       drawer?.dispose?.();
       drawer = next;
+      picture++;
     },
 
     triggerRipple(canvasX: number, canvasY: number): void {
@@ -446,6 +456,7 @@ export function createPixelGridRuntimeController(
       maskSet.setPlace(getPlace());
       maskState.refreshTransition();
       runtime.version++;
+      picture++;
       frameGate.invalidate();
     },
 
@@ -487,6 +498,7 @@ export function createPixelGridRuntimeController(
       runtime.textMaskWeightCache.fill(0);
       maskWeightCache = createMaskWeightCache();
       runtime.version++;
+      picture++;
       frameGate.invalidate();
     },
 
