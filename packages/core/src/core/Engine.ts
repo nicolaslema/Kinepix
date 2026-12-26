@@ -1,7 +1,7 @@
 import { GameLoop } from "./GameLoop";
 import { EngineLoopOptions, EngineOptions, QualityLevel } from "./types";
 import { Renderer } from "../renderers/Renderer";
-import { Scene } from "../scene/Scene";
+import { Scene, type RemoveEntityOptions } from "../scene/Scene";
 import { Entity } from "../scene/Entity";
 import { InputSystem } from "../input/InputSystem";
 import { Time } from "./Time";
@@ -23,6 +23,8 @@ export class Engine {
   private dpr: number;
   private width: number;
   private height: number;
+  /** True after a drawing error, which can leave transforms and saved states behind. */
+  private contextIsDirty = false;
 
   // ==============================
   // Mouse State (expuesto para influences)
@@ -45,7 +47,7 @@ export class Engine {
 
     this.width = width;
     this.height = height;
-    this.clearColor = options.clearColor ?? "black";
+    this.clearColor = options.clearColor === undefined ? "black" : options.clearColor;
     this.quality = options.quality ?? "medium";
     this.loopTuning = resolveLoopTuning(this.quality, loop);
     this.dpr = Math.max(1, resolvePositiveNumber(options.devicePixelRatio, window.devicePixelRatio || 1));
@@ -93,6 +95,19 @@ export class Engine {
   }
 
   private render(alpha = 1, renderDelta = 0): void {
+    if (this.contextIsDirty) {
+      this.renderer.resize(this.width, this.height, this.dpr); // gives the context back as new
+      this.contextIsDirty = false;
+    }
+    try {
+      this.draw(alpha, renderDelta);
+    } catch (error) {
+      this.contextIsDirty = true;
+      throw error;
+    }
+  }
+
+  private draw(alpha: number, renderDelta: number): void {
     this.time.updateRender(renderDelta);
     const ctx = this.renderer.getContext();
 
@@ -114,6 +129,7 @@ export class Engine {
   // Public API
   // ==============================
 
+  /** Also starts again after an error in a frame, which stops the engine. */
   start(): void {
     this.loop.start();
   }
@@ -124,9 +140,12 @@ export class Engine {
 
   destroy(): void {
     this.stop();
-    this.scene.destroy();
-    this.input.destroy();
-    this.renderer.destroy?.();
+    try {
+      this.scene.destroy();
+    } finally {
+      this.input.destroy();
+      this.renderer.destroy?.();
+    }
   }
 
   // ==============================
@@ -137,8 +156,9 @@ export class Engine {
     this.scene.add(entity);
   }
 
-  removeEntity(entity: Entity): void {
-    this.scene.remove(entity);
+  /** Also destroys the entity. With `keep`, it can be added again, and destroying it is up to you. */
+  removeEntity(entity: Entity, options?: RemoveEntityOptions): void {
+    this.scene.remove(entity, options);
   }
 
   getScene(): Scene {

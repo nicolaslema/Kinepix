@@ -2,6 +2,14 @@
 
 This guide covers migration to the formal v1 stable baseline and the new package split.
 
+## Update: Unreleased — entities and image masks (2026-12-26)
+
+- **`engine.removeEntity(entity)` destroys the entity.** If you add it again later, use `engine.removeEntity(entity, { keep: true })`, and call `entity.onDestroy()` when you no longer need it.
+- **Transparent areas of an image mask are always off**, also with `"invert"`, `"luminance"` and `"threshold"`. Opaque images look the same.
+- **Images from another origin are requested with CORS.** Without permission from the server they fail when loading, and `onError` says `image failed to load`. Before, they failed later, with `getImageData failed`.
+- **`clearColor: null` is transparent** when creating the engine. Use `"black"`, or omit it, for the previous result.
+- **An error in a frame stops the engine.** Call `start()` to continue.
+
 ## Update: Unreleased — renamed to Kinepix (2026-12-22)
 
 | Before | Now |

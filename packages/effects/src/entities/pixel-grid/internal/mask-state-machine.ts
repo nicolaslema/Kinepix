@@ -40,6 +40,8 @@ export interface MaskProgress {
 }
 
 interface CreateMaskStateMachineParams {
+  /** Distance between cells. */
+  gap?: number;
   influenceManager: InfluenceManager;
   maskTimeline: ResolvedPixelGridConfig["maskTimeline"];
   initialMask: InitialMask;
@@ -90,7 +92,6 @@ export function createMaskStateMachine(
     }
     if (morphMask) {
       influenceManager.remove(morphMask);
-      releaseMorphResources(morphMask);
     }
     setActiveTypeMasks();
   };
@@ -159,7 +160,6 @@ export function createMaskStateMachine(
   const finalizeTransition = () => {
     if (morphMask) {
       influenceManager.remove(morphMask);
-      releaseMorphResources(morphMask);
     }
     morphMask = null;
 
@@ -249,7 +249,8 @@ export function createMaskStateMachine(
       toMask,
       transition.durationMs,
       transition.mode,
-      transition.seed
+      transition.seed,
+      params.gap
     );
     influenceManager.add(morphMask);
     phase = "transition";
@@ -404,13 +405,6 @@ export function createMaskStateMachine(
       return currentStepIndex;
     }
   };
-}
-
-function releaseMorphResources(mask: MaskInfluence): void {
-  if ("releaseResources" in mask) {
-    const releasable = mask as unknown as { releaseResources?: () => void };
-    releasable.releaseResources?.();
-  }
 }
 
 function resetMaskRevealIfSupported(mask: MaskInfluence): void {

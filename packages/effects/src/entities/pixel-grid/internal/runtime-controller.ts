@@ -130,6 +130,7 @@ export function createPixelGridRuntimeController(
   const createMaskState = (resume?: MaskProgress): MaskStateMachine =>
     createMaskStateMachine({
       influenceManager,
+      gap: buffer.gap,
       maskTimeline: resolvedConfig.maskTimeline,
       initialMask: resolvedConfig.initialMask,
       imageMasks: maskSet.imageMasks,

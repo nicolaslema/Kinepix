@@ -117,8 +117,6 @@ export class TravelTransition extends MaskInfluence {
     this.refresh();
   }
 
-  releaseResources(): void {}
-
   override getInfluence(x: number, y: number, maxSize: number): number {
     const { rows, columns, buffer } = this.grid;
     const column = Math.round(x / buffer.gap);

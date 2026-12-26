@@ -5,6 +5,7 @@ import { createGridDrawer } from "@kinepix/gpu";
 import { createHandle, type GridInstance, type PixelGridHandle } from "./handle";
 import { isEqual } from "./internal/data";
 import { useMediaQuery } from "./internal/useMediaQuery";
+import { watchPixelRatio } from "./internal/watchPixelRatio";
 import { resolvePixelGridOptions, type PixelGridSetup } from "./resolve";
 import type { CanvasRef, UsePixelGridOptions, Vec2 } from "./types";
 import { useAppear } from "./useAppear";
@@ -89,9 +90,11 @@ export function usePixelGrid(options: UsePixelGridOptions = {}): UsePixelGridRes
       observers.push(new IntersectionObserver((entries) => created.setInView(entries[entries.length - 1].isIntersecting)));
     }
     for (const observer of observers) observer.observe(canvas);
+    const stopWatching = watchPixelRatio(resize);
     created.start();
 
     return () => {
+      stopWatching();
       for (const observer of observers) observer.disconnect();
       created.engine.destroy();
     };

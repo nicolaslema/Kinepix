@@ -37,8 +37,18 @@ All notable changes to this project are documented in this file.
 - `PixelGridEffect.resize` works in place: surviving cells keep size, color and breathing phase, images are not reloaded, and ripples, post-effects and the mask timeline keep their progress.
 - `expandEase` is applied per 1/60 s, so cells grow at the same speed with every `quality`. `medium` is unchanged; `low` is now faster and `high` slower than before.
 - Text masks are drawn again once their web font has loaded.
+- Image masks from other origins work when the server allows it (CORS). Before, they always failed.
+- Transparent areas of an image mask are off with every `sampleMode`. With the default one, a logo without background looked like a solid block.
+- `blurRadius` of image masks no longer freezes the page, and radii that are not whole no longer break the mask.
+- `fade`, `morph` and `dissolve` transitions start without a pause: they read the masks per cell and not per pixel. Resizing during one no longer keeps memory forever.
+- `clearColor: null` in `EngineOptions` gives a transparent canvas; it was black.
+- An error in a frame stops the engine instead of freezing it: `isRunning()` is false, the browser reports the error, and `start()` works again.
+- `engine.stop()` followed by `start()` inside a frame no longer runs two loops at once.
+- Removing an entity during `update` or `render` no longer skips the next one, and an entity that fails while it is destroyed no longer prevents freeing the rest.
+- `PixelGrid` and `PixelField` stay sharp when the window moves to a screen with another density, or the page zoom changes.
 
 ### Changed
+- `Engine.removeEntity` also destroys the entity, which frees its resources. `removeEntity(entity, { keep: true })` keeps it to add it again. See `MIGRATION.md`.
 - **`@kinepix/react` was rewritten around one component, `PixelGrid`, and one hook, `usePixelGrid`.** Every feature is a prop that takes `true`, `false` or an object, the content goes inside, it fills its container, and changing a prop no longer restarts the grid. They replace `PixelGridCanvas`, `PixelCard`, `PixelSurface`, `PixelCanvas`, `usePixelGridEffect`, `useEngine` and their helpers. See `MIGRATION.md`.
 - `@kinepix/react` draws with WebGL2 when it pays off, so it now depends on `@kinepix/gpu`. It no longer needs `react-dom`.
 - `PixelGridEffect` computes a frame about three times faster, with the same result: noise is evaluated by column, cellular noise remembers its points, and per-frame resets work on whole arrays. See `Docs/RENDIMIENTO.md`.

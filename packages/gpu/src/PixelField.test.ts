@@ -248,4 +248,23 @@ describe("createPixelField", () => {
     field.start();
     expect(tick).toBeNull();
   });
+
+  it("stays sharp when the window moves to a screen with another density", () => {
+    const listeners = new Set<() => void>();
+    vi.stubGlobal("devicePixelRatio", 1);
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      addEventListener: (_type: string, change: () => void) => query.includes("resolution") && listeners.add(change),
+      removeEventListener: (_type: string, change: () => void) => listeners.delete(change)
+    }));
+    const field = createPixelField({ canvas, shapes: [dots()], count: 10 });
+    expect(canvas.width).toBe(200);
+    for (const [ratio, width] of [[2, 400], [1.5, 300]]) {
+      vi.stubGlobal("devicePixelRatio", ratio);
+      for (const change of [...listeners]) change();
+      expect(canvas.width).toBe(width);
+    }
+    field.destroy();
+    expect(listeners.size).toBe(0);
+  });
 });

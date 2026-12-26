@@ -104,4 +104,29 @@ describe("GameLoop", () => {
 
     expect(frame).toHaveBeenCalledTimes(2);
   });
+
+  it("stops when a frame fails, reports it, and can start again", () => {
+    const broken = vi.fn().mockImplementationOnce(() => { throw new Error("broken"); });
+    const loop = new GameLoop(broken, { fixedTimeStep: 16 });
+    loop.start();
+    now = 16;
+    expect(() => rafCallback?.(16)).toThrow("broken");
+    expect(loop.isRunning()).toBe(false);
+
+    now = 100;
+    loop.start();
+    expect(loop.isRunning()).toBe(true);
+    now = 116;
+    rafCallback?.(116);
+    expect(broken).toHaveBeenCalledTimes(2); // the time it was stopped does not count
+  });
+
+  it("asks for a single frame when it is stopped and started inside one", () => {
+    const loop = new GameLoop(() => { loop.stop(); loop.start(); }, { fixedTimeStep: 16 });
+    loop.start();
+    vi.mocked(window.requestAnimationFrame).mockClear();
+    now = 16;
+    rafCallback?.(16);
+    expect(window.requestAnimationFrame).toHaveBeenCalledTimes(1);
+  });
 });
