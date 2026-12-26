@@ -1,6 +1,6 @@
 # Plan de correcciones y crecimiento, versión 1
 
-Sale del análisis completo del 2026-12-24, sobre `develop` en `98e890e`. Continúa a `PLAN.md`, que ya está terminado.
+Sale del análisis completo del 2026-12-24, sobre `develop` en `98e890e`. Continúa a `PLAN.md`, que ya está terminado. Revisado el 2026-12-26.
 
 **Objetivo:** que Kinepix se pueda publicar sin errores conocidos, y después abrirlo para que otros lo usen y lo extiendan.
 
@@ -13,7 +13,10 @@ Sale del análisis completo del 2026-12-24, sobre `develop` en `98e890e`. Contin
 
 ## Avance
 - [ ] Etapa A: errores confirmados
+- [ ] Etapa A2: reposo sin dibujo
+- [ ] Prueba en equipos reales
 - [ ] Etapa B: listo para publicar en `next`
+- [ ] Diseño de la API
 - [ ] Etapa C: entrada simple sin React
 - [ ] Etapa D: extensiones y peso
 - [ ] Etapa E: crecimiento
@@ -22,7 +25,7 @@ Sale del análisis completo del 2026-12-24, sobre `develop` en `98e890e`. Contin
 
 ## Etapa A: errores confirmados
 
-Rama: `feature/fix-v1`. Todos se reprodujeron en Chrome.
+Rama: `feature/fix-v1`. Los errores se reprodujeron en Chrome, salvo donde se aclara.
 
 ### Imágenes
 - [ ] **A1. Imágenes de otro dominio.** Fallan aunque el servidor dé permiso.
@@ -41,19 +44,23 @@ Rama: `feature/fix-v1`. Todos se reprodujeron en Chrome.
   - Listo cuando: el tiempo no depende del radio y no hay `NaN`.
 
 ### Motor
-- [ ] **A4. Memoria en transiciones.** Cambiar el tamaño durante una transición retiene arreglos para siempre.
-  - Medido: 100 cambios de tamaño dejan 297 arreglos guardados.
-  - Arreglo: poner un límite a la reserva o quitarla.
+- [ ] **A4. Transiciones por celda.** `fade`, `morph` y `dissolve` trabajan por píxel del área de las máscaras, no por celda. Eso causa un tirón al empezar, y otro en cada cambio de tamaño durante la transición, que además retiene arreglos para siempre.
+  - Medido en Node, con máscaras sintéticas de 1920 × 1080: 95 ms al empezar, 410 ms con una imagen muy detallada, y 3,8 ms por cuadro (`fade` y `morph`).
+  - Medido: 100 cambios de tamaño dejan 297 arreglos guardados. A pantalla completa, cada uno pesa unos 8 MB.
+  - Arreglo: mezclar las dos máscaras al consultar cada celda, y borrar los arreglos y su reserva.
   - Dónde: `packages/effects/src/entities/pixel-grid/internal/timeline-transition-mask.ts`.
-  - Listo cuando: lo retenido tiene un máximo fijo.
+  - Listo cuando: no quedan arreglos por píxel, se midió el tirón antes y después, y la imagen es la misma.
 - [ ] **A5. Recursos al quitar una grilla.** `removeEntity` no los libera, ni tampoco destruir el motor después.
   - Medido: el dibujante recibe 0 llamadas a `dispose`.
   - Decisión: ver D1.
+  - Visto en el código, falta reproducirlo: si una entidad falla al destruirse, las demás no se liberan; y quitar una entidad durante `update` saltea a la siguiente.
   - Dónde: `packages/core/src/scene/Scene.ts`.
 - [ ] **A6. Error en una entidad.** Congela todo y `start()` no lo recupera.
   - Medido: `isRunning()` sigue en `true` sin más cuadros.
   - Decisión: ver D2.
-  - Dónde: `packages/core/src/core/GameLoop.ts`.
+  - Visto en el código: `Engine.render` hace `ctx.save()` sin `try/finally`, y tras un error el lienzo puede quedar con transformaciones acumuladas.
+  - Dónde: `packages/core/src/core/GameLoop.ts` y `Engine.ts`.
+  - Listo cuando: después de un error, `start()` vuelve a dibujar en el lugar correcto.
 - [ ] **A7. `clearColor: null`.** Da fondo negro en vez de transparente.
   - Arreglo: usar `"black"` solo si la opción no se pasó.
   - Dónde: `packages/core/src/core/Engine.ts`.
@@ -62,14 +69,27 @@ Rama: `feature/fix-v1`. Todos se reprodujeron en Chrome.
   - Arreglo: seguir los cambios de `devicePixelRatio`. Revisar también `PixelField`, que por el código parece tener el mismo problema; falta reproducirlo.
   - Dónde: `packages/react/src/usePixelGrid.ts`.
 
-### Consumo
-- [ ] **A9. Redibujo en reposo.** Con Canvas 2D, una grilla quieta se dibuja igual en cada cuadro.
-  - Medido: unos 65.000 rectángulos por segundo con un texto quieto en 400 × 400.
-  - Arreglo: no limpiar ni dibujar si nada cambió. Cuidado con otras entidades, tareas del `Scheduler` y la cámara.
-  - Listo cuando: en reposo no hay dibujo, y todo vuelve al mover el puntero, cambiar opciones o tamaño.
-  - Es el más delicado: va último y puede pasar a otra etapa.
+**Orden:** A7, A1, A2, A3, A4, A5, A6, A8.
 
-**Orden:** A7, A1, A2, A3, A4, A5, A6, A8, A9.
+---
+
+## Etapa A2: reposo sin dibujo
+
+Rama: `feature/idle-draw`. Va aparte porque es el cambio más delicado.
+
+- [ ] **A9. Redibujo en reposo.** Una grilla quieta se dibuja igual en cada cuadro, con Canvas 2D y con WebGL2.
+  - Medido con Canvas 2D: unos 65.000 rectángulos por segundo con un texto quieto en 400 × 400.
+  - Con WebGL2 no se reenvían las celdas, pero se dibuja y se copia el resultado. En Firefox esa copia cuesta unos 15 ms a pantalla completa.
+  - Arreglo: no limpiar ni dibujar si nada cambió. Cuidado con otras entidades, tareas del `Scheduler` y la cámara.
+  - Listo cuando: en reposo no hay dibujo con ninguno de los dos, y todo vuelve al mover el puntero, cambiar opciones o tamaño.
+
+---
+
+## Prueba en equipos reales (a cargo tuyo)
+
+Apenas termine la etapa A, sin esperar a la B: es el mayor riesgo sin medir y puede cambiar las prioridades.
+
+- [ ] B13. Un Android, un iPhone, Safari y una computadora con placa integrada.
 
 ---
 
@@ -88,6 +108,7 @@ Rama: `feature/fix-v1`. Todos se reprodujeron en Chrome.
 - [ ] B6. Probar en Firefox y WebKit. WebKit ayuda, pero no reemplaza a Safari real.
 - [ ] B7. Mínimo de cobertura, y no correr las mismas pruebas dos veces.
 - [ ] B8. Alarma si el rendimiento empeora.
+- [ ] B15. Medir una página con 10 y 20 grillas visibles a la vez.
 - [ ] B9. Revisar vulnerabilidades de las dependencias.
 
 ### Documentación
@@ -95,11 +116,20 @@ Rama: `feature/fix-v1`. Todos se reprodujeron en Chrome.
 - [ ] B11. `CONTRIBUTING.md`, `SECURITY.md` y plantillas de issues.
 - [ ] B12. Actualizar `Docs/pixel-engine.md`, que está fuera del repo y quedó en la etapa anterior.
 
-### Equipos reales (a cargo tuyo)
-- [ ] B13. Un Android, un iPhone, Safari y una computadora con placa integrada.
+### A cargo tuyo
 - [ ] B14. Organización en npm e imagen del README.
 
 **Listo cuando:** un proyecto nuevo instala desde `next` y funciona, sin avisos de empaquetado.
+
+---
+
+## Diseño de la API
+
+Un documento corto, antes de programar C: C1 fija cómo se pasan las opciones y D-5 podría cambiarlo. Se frena hasta tener aprobación.
+
+- [ ] Cómo se pasan los efectos: por nombre o importados (D-5).
+- [ ] Forma de `defineEffect` y qué partes del buffer son públicas (D-1 y D-4).
+- [ ] Dónde vive `createPixelGrid` (decisión D4).
 
 ---
 
@@ -123,7 +153,7 @@ Cambia la API, así que va antes de la 1.0.
 - [ ] D-2. Influencias propias dentro de `PixelGridEffect`. Hoy se exportan las piezas, pero no se pueden sumar.
 - [ ] D-3. `defineTransition` y `defineNoise`.
 - [ ] D-4. Definir qué partes del buffer de celdas son públicas y estables.
-- [ ] D-5. Efectos importables por separado. Hoy `PixelGrid` suma 42 KB (minificado y gzip, sin React) aunque se use uno solo.
+- [ ] D-5. Efectos importables por separado. Hoy `PixelGrid` suma 42 KB (minificado y gzip, sin React) aunque se use uno solo. Los 11 efectos son cerca del 10% del código, y con ruido, viaje y profundidad se llega al 20%.
 - [ ] D-6. Un esquema único de opciones que genere tipos, validación, documentación y controles del playground.
 
 **Listo cuando:** un efecto de ejemplo, fuera del repo, funciona con Canvas 2D y WebGL2, y una grilla sin efectos pesa menos que hoy.
@@ -133,11 +163,13 @@ Cambia la API, así que va antes de la 1.0.
 ## Etapa E: crecimiento
 
 - [ ] E1. Playground publicado en la web, con galería y enlaces para compartir.
-- [ ] E2. Contenido nuevo: texto de varias líneas, SVG, video y dibujo libre con una función.
-- [ ] E3. Secuencias controlables: ir a un paso, avanzar con el scroll y avisos al cambiar de paso.
-- [ ] E4. Semilla para obtener siempre el mismo resultado.
-- [ ] E5. Accesibilidad: avisar o usar `text` cuando no hay `aria-label`.
-- [ ] E6. Web Component, Vue y Svelte, según lo que pida la gente.
+
+**Según lo que pida la gente**, sin compromiso:
+- E2. Contenido nuevo: texto de varias líneas, SVG, video y dibujo libre con una función.
+- E3. Secuencias controlables: ir a un paso, avanzar con el scroll y avisos al cambiar de paso.
+- E4. Semilla para obtener siempre el mismo resultado.
+- E5. Accesibilidad: avisar o usar `text` cuando no hay `aria-label`.
+- E6. Web Component, Vue y Svelte.
 
 ---
 
@@ -146,7 +178,7 @@ Cambia la API, así que va antes de la 1.0.
 - **D1. Qué hace `removeEntity` (A5).** Recomiendo que libere los recursos, con una opción para conservarlos si la entidad se va a volver a agregar.
 - **D2. Qué hace el motor ante un error (A6).** Recomiendo detenerse de forma limpia, informar el error y permitir `start()` de nuevo.
 - **D3. Versión inicial (B4).** Recomiendo `0.x`, con la etiqueta `next`, hasta terminar la etapa D.
-- **D4. Dónde vive `createPixelGrid` (C1).** Recomiendo un paquete propio, porque necesita `core`, `effects` y `gpu`.
+- **D4. Dónde vive `createPixelGrid` (C1).** Recomiendo un paquete propio, porque necesita `core`, `effects` y `gpu`. Se cierra en el diseño de la API.
 
 ## Fuera de este plan
 WebGPU, Web Workers y cálculo en la placa. Las mediciones de `RENDIMIENTO.md` no los justifican; se reabre si un celular real va lento.
