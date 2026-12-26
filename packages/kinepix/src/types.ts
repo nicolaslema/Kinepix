@@ -19,11 +19,6 @@ export type Toggle<Options> = boolean | Options;
 /** A point in CSS pixels, from the top left corner of the canvas. */
 export type Vec2 = readonly [number, number];
 
-/** A ref for a canvas. Written out because `RefObject` means different things in the types of React 18 and 19. */
-export interface CanvasRef {
-  current: HTMLCanvasElement | null;
-}
-
 export type PixelGridPreset = "minimal" | "card-soft" | "card-ripple" | "hero-image";
 export type PixelGridState = "idle" | "hover" | "active" | "success" | "error" | "loading";
 
@@ -39,7 +34,7 @@ export interface PixelGridTheme {
 export type HoverOptions = Omit<HoverEffectsOptions, "magnetic">;
 
 export interface RippleOptions extends Omit<RippleEffectsOptions, "enabled"> {
-  /** What sends a ripple. `"none"` leaves it to `ref.ripple()`. Default `"click"`. */
+  /** What sends a ripple. `"none"` leaves it to `ripple()`. Default `"click"`. */
   trigger?: "click" | "press" | "none";
   /** Ripples also push and tint the cells, instead of only lighting them. Default `true`. */
   reactive?: boolean;
@@ -113,7 +108,7 @@ export type EffectProps = {
   [Name in keyof PixelGridEffectsOptions]?: Toggle<Omit<NonNullable<PixelGridEffectsOptions[Name]>, "enabled">>;
 };
 
-export interface UsePixelGridOptions extends EffectProps {
+export interface PixelGridOptions extends EffectProps {
   /** A complete look to start from. The other options change it. */
   preset?: PixelGridPreset;
   /** Light or dark colors, the ones of the system, or your own. `colors` and `background` win over it. */

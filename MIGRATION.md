@@ -9,6 +9,7 @@ Changes that can affect existing code, newest first. Everything here is part of 
 - **Images from another origin are requested with CORS.** Without permission from the server they fail when loading, and `onError` says `image failed to load`. Before, they failed later, with `getImageData failed`.
 - **`clearColor: null` is transparent** when creating the engine. Use `"black"`, or omit it, for the previous result.
 - **An error in a frame stops the engine.** Call `start()` to continue.
+- **`@kinepix/react` depends on `kinepix`**, which depends on the other three. With local tarballs, install the five together.
 - **At rest, the engine does not draw.** Entities that do not implement `getRenderVersion` are drawn every frame, as before. Call `engine.redraw()` if you draw on the same canvas on your own. If you extend `PixelGridEffect` and draw something else in `render`, return `null` from `getRenderVersion` while it moves.
 
 ## Update: Unreleased — renamed to Kinepix (2026-12-22)

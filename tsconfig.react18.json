@@ -4,15 +4,40 @@
     "noEmit": true,
     "types": [],
     "paths": {
-      "@kinepix/core": ["packages/core/src/index.ts"],
-      "@kinepix/effects": ["packages/effects/src/index.ts"],
-      "@kinepix/gpu/react": ["packages/gpu/src/react/index.ts"],
-      "@kinepix/gpu": ["packages/gpu/src/index.ts"],
-      "@kinepix/react": ["packages/react/src/index.ts"],
-      "react": ["node_modules/@types/react-18"],
-      "react/jsx-runtime": ["node_modules/@types/react-18/jsx-runtime"]
+      "@kinepix/core": [
+        "packages/core/src/index.ts"
+      ],
+      "@kinepix/effects": [
+        "packages/effects/src/index.ts"
+      ],
+      "@kinepix/gpu/react": [
+        "packages/gpu/src/react/index.ts"
+      ],
+      "@kinepix/gpu": [
+        "packages/gpu/src/index.ts"
+      ],
+      "@kinepix/react": [
+        "packages/react/src/index.ts"
+      ],
+      "react": [
+        "node_modules/@types/react-18"
+      ],
+      "react/jsx-runtime": [
+        "node_modules/@types/react-18/jsx-runtime"
+      ],
+      "kinepix": [
+        "packages/kinepix/src/index.ts"
+      ]
     }
   },
-  "include": ["packages/react/src", "packages/gpu/src/react", "examples/react"],
-  "exclude": ["**/*.test.*", "**/dist", "**/vite.config.ts"]
+  "include": [
+    "packages/react/src",
+    "packages/gpu/src/react",
+    "examples/react"
+  ],
+  "exclude": [
+    "**/*.test.*",
+    "**/dist",
+    "**/vite.config.ts"
+  ]
 }

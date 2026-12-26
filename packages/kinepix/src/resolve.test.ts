@@ -3,9 +3,9 @@ import { PixelGridEffect } from "@kinepix/effects";
 import { resolvePixelGridConfig } from "../../effects/src/entities/pixel-grid/normalizeConfig";
 import { PRESETS, STATES } from "./looks";
 import { resolvePixelGridOptions } from "./resolve";
-import type { UsePixelGridOptions } from "./types";
+import type { PixelGridOptions } from "./types";
 
-const resolve = (options: UsePixelGridOptions, dark?: boolean) => resolvePixelGridOptions(options, dark);
+const resolve = (options: PixelGridOptions, dark?: boolean) => resolvePixelGridOptions(options, dark);
 
 describe("resolvePixelGridOptions", () => {
   it("starts with hover and ripples on, everything else off, and a transparent background", () => {
@@ -37,7 +37,7 @@ describe("resolvePixelGridOptions", () => {
   });
 
   it("layers preset, theme, options and state, in that order", () => {
-    const layers: UsePixelGridOptions = { preset: "hero-image", theme: { colors: ["red"], background: "blue" } };
+    const layers: PixelGridOptions = { preset: "hero-image", theme: { colors: ["red"], background: "blue" } };
     expect(resolve(layers).config).toMatchObject({ gap: 6, colors: ["red"], canvasBackground: "blue" });
     expect(resolve({ ...layers, colors: ["lime"], background: null }).config).toMatchObject({ colors: ["lime"], canvasBackground: null });
     expect(resolve({ ...layers, colors: ["lime"], state: "error" }).config.colors).toEqual(STATES.error.colors);

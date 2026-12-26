@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Engine } from "@kinepix/core";
 import { PixelGridEffect } from "@kinepix/effects";
 import { PixelGrid } from "./PixelGrid";
-import type { PixelGridHandle } from "./handle";
+import type { PixelGridHandle } from "./index";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

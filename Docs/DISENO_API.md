@@ -1,6 +1,6 @@
 # Diseño de la API
 
-Define cómo se usa la grilla sin React y cómo se extiende, antes de programar las etapas C y D de `PLAN_FIX_v1.md`. **Estado: propuesta, falta aprobarla.** Los nombres de código van en inglés, como en la librería.
+Define cómo se usa la grilla sin React y cómo se extiende, antes de programar las etapas C y D de `PLAN_FIX_v1.md`. **Estado: aprobado el 2026-12-26.** Las secciones 1 y 2 ya están hechas; la 4 y la 5 son la etapa D. Los nombres de código van en inglés, como en la librería.
 
 ## 1. Usar la grilla sin React
 
@@ -103,7 +103,7 @@ createPixelGrid(canvas, { noise: true, effects: [sparkle({ amount: 0.2 })] });
 - **`defineTransition` y `defineNoise` (D-3):** nadie los pidió, y cada uno es una promesa que después hay que mantener.
 - **Esquema único (D-6):** no hace falta para C. Las pruebas ya avisan si falta una opción en algún lado.
 
-## Decisiones para aprobar
+## Decisiones aprobadas
 
 1. `createPixelGrid` va en `kinepix`, y `react` pasa a depender de él.
 2. `setOptions` recibe todas las opciones.

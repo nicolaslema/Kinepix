@@ -1,9 +1,8 @@
 import { Component, useCallback, useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
-import { Engine as CoreEngine } from "@kinepix/core";
-import { PixelGridEffect } from "@kinepix/effects";
-import { createGridDrawer, type GridDrawer, type PixelField as FieldInstance } from "@kinepix/gpu";
+import type { PixelField as FieldInstance } from "@kinepix/gpu";
 import { PixelField } from "@kinepix/gpu/react";
-import { PixelGrid, resolvePixelGridOptions, type PixelGridHandle, type PixelGridProps } from "@kinepix/react";
+import { PixelGrid, type PixelGridHandle, type PixelGridProps } from "@kinepix/react";
+import { createPixelGrid, type PixelGridEffect, type PixelGridInstance } from "kinepix";
 import { buildField, buildGrid, readValue, zoomGrid } from "../model/build";
 import { log } from "../model/log";
 import { startSeed } from "../model/seed";
@@ -119,9 +118,11 @@ function GridStage({ values, probe, compact }: Omit<StageProps, "engine">) {
   }, [probe]);
   const onError = useCallback((error: Error) => log("error", error.message), []);
 
+  const vanillaProps = useMemo(() => ({ ...props, onError }), [props, onError]);
+
   let content: ReactNode;
   if (get("stage.api") === "vanilla") {
-    content = <VanillaGrid props={props} attach={attach} />;
+    content = <VanillaGrid props={vanillaProps} attach={attach} />;
   } else if (frame === "card") {
     content = (
       <div className="site">
@@ -146,57 +147,24 @@ function GridStage({ values, probe, compact }: Omit<StageProps, "engine">) {
   return <div className="stage"><Seed>{content}</Seed></div>;
 }
 
-/** The same grid without React: Engine and PixelGridEffect used directly. */
+/** The same grid without React. */
 function VanillaGrid({ props, attach }: { props: PixelGridProps; attach: (grid: PixelGridHandle | null) => void }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
-  const effectRef = useRef<PixelGridEffect | null>(null);
-  const drawer = useRef<GridDrawer | null>(null);
-  const { quality, drawing = "auto" } = props;
-  const setup = useMemo(() => resolvePixelGridOptions(props), [props]);
-  const latest = useRef(setup);
-  latest.current = setup;
+  const gridRef = useRef<PixelGridInstance | null>(null);
+  const latest = useRef(props);
+  latest.current = props;
 
   useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return undefined;
-    const { clientWidth: width, clientHeight: height } = canvas;
-    const engine = new CoreEngine({ canvas, width, height, quality });
-    const effect = new PixelGridEffect(engine, width, height, latest.current.config, latest.current.influenceOptions);
-    effectRef.current = effect;
-    engine.addEntity(effect);
-    engine.start();
-    attach({
-      effect,
-      getStats() {
-        const { totalCells: cells, activeCells: active, activeRipples: ripples } = effect.getDebugSnapshot();
-        return { cells, active, ripples, fps: engine.getFPS(), drawing: drawer.current?.getBackend() ?? "canvas2d" };
-      }
-    } as PixelGridHandle);
-    const ripple = (event: MouseEvent) => effect.triggerRipple(event.offsetX, event.offsetY);
-    canvas.addEventListener("click", ripple);
-    const parent = canvas.parentElement as HTMLElement;
-    const observer = new ResizeObserver(() => {
-      effect.resize(parent.clientWidth, parent.clientHeight);
-      engine.resize(parent.clientWidth, parent.clientHeight);
-      engine.redraw();
-    });
-    observer.observe(parent);
+    if (!ref.current) return undefined;
+    const grid = createPixelGrid(ref.current, latest.current);
+    gridRef.current = grid;
+    attach(grid);
     return () => {
       attach(null);
-      observer.disconnect();
-      canvas.removeEventListener("click", ripple);
-      engine.destroy();
-      effectRef.current = null;
+      grid.destroy();
     };
-  }, [quality, attach]);
-
-  useEffect(() => {
-    drawer.current = drawing === "auto" ? createGridDrawer() : null;
-    effectRef.current?.setDrawer(drawer.current);
-  }, [quality, drawing]);
-
-  // Everything else changes live, without restarting the grid
-  useEffect(() => effectRef.current?.setOptions(setup.config, setup.influenceOptions), [setup]);
+  }, [props.quality, attach]);
+  useEffect(() => gridRef.current?.setOptions(props), [props]);
 
   return <canvas ref={ref} style={{ display: "block", width: "100%", height: "100%" }} />;
 }

@@ -1,7 +1,7 @@
 {
   "name": "kinepix",
   "version": "0.1.0",
-  "description": "Interactive pixel grids for the web: @kinepix/core and @kinepix/effects in one package.",
+  "description": "Interactive pixel grids for the web, with one call. Also exports @kinepix/core and @kinepix/effects.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -44,7 +44,8 @@
   ],
   "dependencies": {
     "@kinepix/core": "^0.1.0",
-    "@kinepix/effects": "^0.1.0"
+    "@kinepix/effects": "^0.1.0",
+    "@kinepix/gpu": "^0.1.0"
   },
   "publishConfig": {
     "access": "public"

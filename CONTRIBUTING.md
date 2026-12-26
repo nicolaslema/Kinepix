@@ -25,7 +25,8 @@ Node 20 or later. The checks in the browser use the Chrome you have installed; s
 - `packages/core`: engine, loop, scene and renderer.
 - `packages/effects`: the grid. Everything in `internal/` is private.
 - `packages/gpu`: the WebGL2 field, and the WebGL2 drawing of the grid.
-- `packages/react`: the `PixelGrid` component.
+- `packages/kinepix`: `createPixelGrid`, the grid ready for a page.
+- `packages/react`: the `PixelGrid` component, a thin layer over it.
 - `playground`: its controls come from a schema, so a new option needs one line there. A test tells you if it is missing.
 
 After changing an option of the grid, run `node scripts/options-reference.mjs` to update the table of `API.md`.

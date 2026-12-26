@@ -1,5 +1,5 @@
 import { useEffect, useRef, type CSSProperties } from "react";
-import type { PixelGridHandle } from "./handle";
+import type { PixelGridHandle } from "kinepix";
 
 export type DebugPosition = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 

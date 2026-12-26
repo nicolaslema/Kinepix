@@ -1,0 +1,192 @@
+import { Canvas2DRenderer, Engine } from "@kinepix/core";
+import { PixelGridEffect } from "@kinepix/effects";
+import { createGridDrawer, type GridDrawer } from "@kinepix/gpu";
+import type { PixelGridHandle } from "./handle";
+import { appearOnScreen } from "./internal/appear";
+import { addBackdrop } from "./internal/backdrop";
+import { isEqual } from "./internal/data";
+import { followPointer, onTrigger } from "./internal/pointer";
+import { sendScrollRipples } from "./internal/scroll-ripples";
+import { watchMedia, watchPixelRatio } from "./internal/watch";
+import { resolvePixelGridOptions } from "./resolve";
+import type { PixelGridOptions } from "./types";
+
+export interface PixelGridInstance extends PixelGridHandle {
+  /**
+   * Applies new options to the same grid. They replace the previous ones: what is missing goes
+   * back to its default. Cells, ripples and the sequence carry on. `quality` cannot change.
+   */
+  setOptions(options: PixelGridOptions): void;
+  /** Stops everything and leaves the page as it was. */
+  destroy(): void;
+}
+
+/**
+ * Starts an interactive grid of pixels on a canvas, or behind the content of any other element.
+ * It takes care of the size, the pixel density, the pointer, and of stopping off screen.
+ */
+export function createPixelGrid(target: HTMLElement, options: PixelGridOptions = {}): PixelGridInstance {
+  if (typeof target?.appendChild !== "function") {
+    throw new Error("createPixelGrid needs a canvas or another element. Is it already in the page?");
+  }
+  if (isCanvas(target)) return startGrid(target, options);
+  const backdrop = addBackdrop(target);
+  try {
+    return startGrid(backdrop.canvas, options, backdrop.remove);
+  } catch (error) {
+    backdrop.remove();
+    throw error;
+  }
+}
+
+const isCanvas = (element: HTMLElement): element is HTMLCanvasElement => "getContext" in element;
+
+function startGrid(canvas: HTMLCanvasElement, initial: PixelGridOptions, onDestroy?: () => void): PixelGridInstance {
+  let options = initial;
+  let destroyed = false;
+  let started = true;
+  let inView = true;
+  let drawer: GridDrawer | null = null;
+
+  const dark = watchMedia("(prefers-color-scheme: dark)", () => apply());
+  const reduced = watchMedia("(prefers-reduced-motion: reduce)", () => apply());
+  const stops: Array<() => void> = [dark.stop, reduced.stop];
+  const resolve = () => ({
+    ...resolvePixelGridOptions(options, dark.matches),
+    reducedMotion: options.reducedMotion === "always" || (options.reducedMotion !== "never" && reduced.matches)
+  });
+  const getPixelRatio = (): number => Math.min(options.maxPixelRatio ?? 2, window.devicePixelRatio || 1);
+
+  let applied = resolve();
+  let engine: Engine;
+  let effect: PixelGridEffect;
+  try {
+    const [width, height] = [canvas.clientWidth, canvas.clientHeight];
+    engine = new Engine({
+      canvas, width, height, quality: options.quality, devicePixelRatio: getPixelRatio(), clearColor: null,
+      rendererFactory: (element) => new Canvas2DRenderer(element, { setStyle: false })
+    });
+    effect = new PixelGridEffect(engine, width, height, applied.config, applied.influenceOptions, {
+      onMaskError: ({ src, reason }) => options.onError?.(new Error(`Image "${src}": ${reason}`))
+    });
+    engine.addEntity(effect);
+  } catch (error) {
+    for (const stop of stops) stop();
+    throw error;
+  }
+
+  const sync = (): void => {
+    if (started && inView && !destroyed) engine.start();
+    else engine.stop();
+  };
+  const resize = (): void => {
+    const [width, height] = [canvas.clientWidth, canvas.clientHeight];
+    effect.resize(width, height);
+    engine.resize(width, height, getPixelRatio());
+    engine.redraw(); // resizing clears the canvas, and the next frame comes after painting
+  };
+
+  const grid: PixelGridInstance = {
+    engine,
+    effect,
+    ripple(point) {
+      const { width, height } = engine.getSize();
+      const [x, y] = point ?? [width / 2, height / 2];
+      effect.triggerRipple(x, y);
+    },
+    play: () => effect.playMaskTimeline(),
+    pause: () => effect.pauseMaskTimeline(),
+    restart: () => effect.resetMaskTimeline(),
+    getStep: () => effect.getMaskTimelineState().stepIndex,
+    start() {
+      started = true;
+      sync();
+    },
+    stop() {
+      started = false;
+      sync();
+    },
+    getStats() {
+      const { totalCells, activeCells, activeRipples } = effect.getDebugSnapshot();
+      return {
+        cells: totalCells,
+        active: activeCells,
+        ripples: activeRipples,
+        fps: engine.isRunning() ? engine.getFPS() : 0,
+        drawing: drawer?.getBackend() ?? "canvas2d"
+      };
+    },
+    setOptions(next) {
+      if (destroyed) return;
+      options = next;
+      apply();
+    },
+    destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      for (const stop of stops) stop();
+      for (const { stop } of features.values()) stop?.();
+      engine.destroy();
+      onDestroy?.();
+    }
+  };
+
+  // What an option turns on and off by itself, restarted only when its values change
+  const features = new Map<string, { values: unknown; stop: (() => void) | void }>();
+  const use = (name: string, values: unknown, start: () => (() => void) | void): void => {
+    const current = features.get(name);
+    if (current && isEqual(current.values, values)) return;
+    current?.stop?.();
+    features.set(name, { values, stop: start() });
+  };
+
+  /** Brings the grid to the current options. They are often written inline: only what changed is applied. */
+  function apply(): void {
+    const next = resolve();
+    if (!isEqual(applied, next)) {
+      applied = next;
+      effect.setOptions(next.config, next.influenceOptions);
+    }
+    const { drawing = "auto", maxPixelRatio = 2, pointer = true, ripple, scrollRipples, appear } = options;
+    const trigger = ripple === false ? "none" : ((typeof ripple === "object" ? ripple.trigger : undefined) ?? "click");
+
+    use("drawing", drawing, () => {
+      drawer = drawing === "auto" ? createGridDrawer() : null;
+      effect.setDrawer(drawer);
+    });
+    const isFirst = !features.has("density");
+    use("density", maxPixelRatio, () => { if (!isFirst) resize(); });
+    use("pointer", pointer, () => (pointer ? followPointer(canvas, (state) => engine.getInput().setPointer(state)) : undefined));
+    use("ripple", trigger, () => (trigger === "none" ? undefined : onTrigger(canvas, trigger, (point) => {
+      grid.ripple(point);
+      options.onRipple?.(point);
+    })));
+    use("scroll", scrollRipples, () => (scrollRipples ? sendScrollRipples(canvas, grid, scrollRipples === true ? {} : scrollRipples) : undefined));
+    use("appear", [appear, next.reducedMotion], () =>
+      (appear ? appearOnScreen(canvas, grid, appear === true ? {} : appear, next.reducedMotion) : undefined));
+  }
+
+  if (typeof ResizeObserver !== "undefined") {
+    let warned = false;
+    const observer = new ResizeObserver(() => {
+      resize();
+      if (warned || canvas.clientHeight > 0 || canvas.clientWidth === 0) return;
+      warned = true;
+      console.warn("[kinepix] The grid has no height, so nothing shows. Give a height to it or to its container.");
+    });
+    observer.observe(canvas);
+    stops.push(() => observer.disconnect());
+  }
+  if (typeof IntersectionObserver !== "undefined") {
+    const observer = new IntersectionObserver((entries) => {
+      inView = entries[entries.length - 1].isIntersecting;
+      sync();
+    });
+    observer.observe(canvas);
+    stops.push(() => observer.disconnect());
+  }
+  stops.push(watchPixelRatio(resize));
+  sync();
+  apply();
+  return grid;
+}

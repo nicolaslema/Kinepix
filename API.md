@@ -2,7 +2,7 @@
 
 The packages without React: `@kinepix/core` (engine, loop, scene, input) and `@kinepix/effects` (`PixelGridEffect`, masks and influences). For React see [`packages/react/README.md`](packages/react/README.md), and for the WebGL2 field [`packages/gpu/README.md`](packages/gpu/README.md).
 
-The aggregate package `kinepix` exports the same as `core` and `effects` together.
+**To put a grid in a page, use [`createPixelGrid`](packages/kinepix/README.md), from `kinepix`**: it takes care of the size, the pointer and the drawing. This guide is for building with the pieces, for example several entities on one canvas.
 
 ## Create a grid
 
@@ -62,7 +62,7 @@ const debug = grid.getDebugSnapshot();
 
 ## Options of the grid
 
-The third argument of `PixelGridEffect`, and what `setOptions` takes. In React they are props of `PixelGrid`, with shorter names: `hoverEffects` is `hover`, `rippleEffects` is `ripple`, `organicNoise` is `noise`, and each one of `effects` is a prop.
+The third argument of `PixelGridEffect`, and what `setOptions` takes. In `createPixelGrid`, and as props of `PixelGrid`, they have shorter names: `hoverEffects` is `hover`, `rippleEffects` is `ripple`, `organicNoise` is `noise`, and each one of `effects` is a prop.
 
 Every group is off until its `enabled` is `true`, except `hoverEffects`, `rippleEffects` and `performance`. Hover and ripples are turned off with the fourth argument: `{ hover: false, ripple: false }`.
 

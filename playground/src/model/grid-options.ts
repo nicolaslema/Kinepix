@@ -58,7 +58,7 @@ export const gridGroups: Group[] = [
     id: "stage", title: "Setting", tab: "Base",
     options: [
       select("stage.frame", "Shown in", "full", [["full", "Full canvas"], ["card", "Card with content"], ["page", "Scrolling page"]]),
-      select("stage.api", "Mounted with", "react", [["react", "React"], ["vanilla", "Without React"]], { hint: "Without React it uses Engine and PixelGridEffect directly, with no scroll, entrance or panel." }),
+      select("stage.api", "Mounted with", "react", [["react", "React"], ["vanilla", "Without React"]], { hint: "Without React it uses createPixelGrid, always on the full canvas." }),
       select("stage.drawer", "Drawing", "auto", [["auto", "Automatic"], ["canvas2d", "Canvas 2D"]], { hint: "Automatic uses WebGL2 with a graphics card and a large grid. It looks the same, only the cost changes." })
     ]
   },
@@ -134,7 +134,7 @@ export const gridGroups: Group[] = [
       range("grid.rippleEffects.displaceMultiplier", "Push", 1, 0, 6, 0.1),
       range("grid.rippleEffects.jitterMultiplier", "Jitter", 1, 0, 6, 0.1),
       palette("grid.rippleEffects.tintPalette", "Tint", []),
-      select("react.rippleTrigger", "Triggered", "click", [["click", "On click"], ["press", "On press"], ["none", "Only from code"]], inReact)
+      select("react.rippleTrigger", "Triggered", "click", [["click", "On click"], ["press", "On press"], ["none", "Only from code"]])
     ]
   },
   {

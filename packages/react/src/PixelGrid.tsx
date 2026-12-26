@@ -1,8 +1,7 @@
 import { forwardRef, useImperativeHandle, type CSSProperties, type ReactNode } from "react";
 import { DebugPanel, type DebugPosition } from "./DebugPanel";
-import type { PixelGridHandle } from "./handle";
-import type { UsePixelGridOptions } from "./types";
-import { usePixelGrid } from "./usePixelGrid";
+import type { PixelGridHandle } from "kinepix";
+import { usePixelGrid, type UsePixelGridOptions } from "./usePixelGrid";
 
 export interface PixelGridProps extends UsePixelGridOptions {
   /** Shown over the grid, like in any `div`. Its buttons and links keep working. */
