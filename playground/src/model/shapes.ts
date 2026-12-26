@@ -71,7 +71,7 @@ function create(entry: ShapeEntry, style: ShapeStyle): Shape {
       }, { tilt: [0.6, 0.3], spin: 0.25, pitch: 0.75 });
     default:
       return textShape({
-        lines: (entry.text?.trim() || "TEXTO").split("/").map((line) => line.trim() || " "),
+        lines: (entry.text?.trim() || "TEXT").split("/").map((line) => line.trim() || " "),
         fontFamily: '"Pixelify Sans", sans-serif',
         colors: { edge: color(0), top: color(1), bottom: color(2), side: color(3), sideFar: color(4) },
         depth: style.textDepth,

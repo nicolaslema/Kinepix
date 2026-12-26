@@ -48,7 +48,7 @@ class StageBoundary extends Component<{ children: ReactNode; setup: Values }, { 
     if (this.state.error && previous.setup !== this.props.setup) this.setState({ error: "" });
   }
   override render() {
-    return this.state.error ? <p className="stage-message">Esta configuración falló: {this.state.error}</p> : this.props.children;
+    return this.state.error ? <p className="stage-message">This setup failed: {this.state.error}</p> : this.props.children;
   }
 }
 
@@ -127,9 +127,9 @@ function GridStage({ values, probe, compact }: Omit<StageProps, "engine">) {
       <div className="site">
         <PixelGrid {...props} ref={attach} onError={onError} style={{ width: "min(420px, 88%)", height: 280, borderRadius: 16 }}>
           <div className="site-card">
-            <strong>Plan de agosto</strong>
-            <span>El texto y el botón están encima del lienzo.</span>
-            <button type="button">Reservar lugar</button>
+            <strong>August plan</strong>
+            <span>The text and the button are over the canvas.</span>
+            <button type="button">Book a place</button>
           </div>
         </PixelGrid>
       </div>
@@ -137,9 +137,9 @@ function GridStage({ values, probe, compact }: Omit<StageProps, "engine">) {
   } else if (frame === "page") {
     content = (
       <div className="site-page">
-        <section><h2>Bajá para ver el lienzo</h2></section>
+        <section><h2>Scroll down to see the canvas</h2></section>
         <div className="site-band"><PixelGrid {...props} ref={attach} onError={onError} /></div>
-        <section><h2>Y volvé a subir</h2></section>
+        <section><h2>And back up again</h2></section>
       </div>
     );
   } else content = <PixelGrid {...props} ref={attach} onError={onError} />;
@@ -240,11 +240,11 @@ function FieldStage({ values, probe, compact }: Omit<StageProps, "engine">) {
         adaptive={compact ? false : options.adaptive}
         progress={progress}
         onError={(error) => log("error", error.message)}
-        onQualityChange={(count) => log("info", `La cantidad se ajustó a ${count.toLocaleString("es-AR")} píxeles para mantener la fluidez.`)}
-        fallback={<p className="stage-message">Este navegador no tiene WebGL2.</p>}
+        onQualityChange={(count) => log("info", `The amount was set to ${count.toLocaleString("en-US")} pixels to keep it smooth.`)}
+        fallback={<p className="stage-message">This browser does not have WebGL2.</p>}
       />
       {mode === "scroll" && !compact && (
-        <div ref={scroller} className="field-scroll" tabIndex={0} aria-label="Zona de scroll"><div style={{ height: `${(last + 1) * 100}%` }} /></div>
+        <div ref={scroller} className="field-scroll" tabIndex={0} aria-label="Scroll area"><div style={{ height: `${(last + 1) * 100}%` }} /></div>
       )}
     </div>
   );

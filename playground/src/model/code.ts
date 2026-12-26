@@ -83,7 +83,7 @@ function fieldParts(values: Values) {
     if (entry.kind === "text") {
       used.add("textShape");
       return `textShape({
-    lines: ${literal((entry.text ?? "TEXTO").split("/").map((line) => line.trim()))},
+    lines: ${literal((entry.text ?? "TEXT").split("/").map((line) => line.trim()))},
     fontFamily: "sans-serif",
     colors: { ${["edge", "top", "bottom", "side", "sideFar"].map((key, i) => `${key}: ${literal(colors[i % colors.length])}`).join(", ")} },
     depth: ${Number(get("shapes.textDepth"))}
@@ -99,7 +99,7 @@ function fieldParts(values: Values) {
   const { shapes: _shapes, ...options } = buildField(values);
   return {
     imports: [...used],
-    setup: `${custom.size ? `// Definidas en playground/src/model/shapes.ts: ${[...custom].join(", ")}\n` : ""}const shapes = [\n  ${shapes.join(",\n  ")}\n];`,
+    setup: `${custom.size ? `// Defined in playground/src/model/shapes.ts: ${[...custom].join(", ")}\n` : ""}const shapes = [\n  ${shapes.join(",\n  ")}\n];`,
     options,
     count: list.length
   };
@@ -140,7 +140,7 @@ ${pointer ? `canvas.addEventListener("pointermove", (event) => field.setPointer(
 canvas.addEventListener("pointerleave", () => field.setPointer(null));
 ` : ""}${pulseOnPress ? `canvas.addEventListener("pointerdown", (event) => field.pulse([event.offsetX, event.offsetY]));
 ` : ""}
-// De 0 a shapes.length - 1
+// From 0 to shapes.length - 1
 field.setProgress(1);
 `;
 }
@@ -157,7 +157,7 @@ export function generateCode(engine: Engine, input: Values, format: CodeFormat):
 export function parseSetup(text: string): { engine: Engine; values: Values } {
   const data = JSON.parse(text) as { engine?: unknown; values?: Values };
   if ((data.engine !== "grid" && data.engine !== "field") || typeof data.values !== "object") {
-    throw new Error("Falta \"engine\" (grid o field) o \"values\".");
+    throw new Error("\"engine\" (grid or field) or \"values\" is missing.");
   }
   return { engine: data.engine, values: cleanValues(data.engine, data.values ?? {}) };
 }

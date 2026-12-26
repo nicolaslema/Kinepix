@@ -1,18 +1,18 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><title>Kinepix GPU</title>
+<html lang="en"><head><meta charset="utf-8"><title>Kinepix GPU</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500&display=swap">
 <link rel="stylesheet" href="./style.css">
 </head><body>
 <canvas id="gl" aria-hidden="true"></canvas>
 <main>
-<section><h1>Los mismos píxeles, de punta a punta</h1><p>Mové el cursor, hacé clic y bajá. Ningún píxel aparece ni desaparece: viaja.</p></section>
-<section><h2>Se ordenan en volumen</h2><p>El título es una pila de vóxeles con profundidad, no una máscara plana.</p></section>
-<section><h2>Arman la máquina</h2><p>La ilustración de tu README, reconstruida en 3D con la misma simulación.</p></section>
-<section><h2>Y vuelven a ser campo</h2><p>El scroll controla cada transformación, en los dos sentidos.</p></section>
+<section><h1>The same pixels, from end to end</h1><p>Move the pointer, click and scroll down. No pixel appears or disappears: they travel.</p></section>
+<section><h2>They take on volume</h2><p>The title is a stack of voxels with depth, not a flat mask.</p></section>
+<section><h2>They build the machine</h2><p>The illustration of the README, rebuilt in 3D with the same simulation.</p></section>
+<section><h2>And become a field again</h2><p>The scroll controls every transformation, both ways.</p></section>
 </main>
 <div id="hud">
-<fieldset id="mode"><legend class="sr">Animación</legend><label><input type="radio" name="m" value="on" checked><span>En movimiento</span></label><label><input type="radio" name="m" value="off"><span>En pausa</span></label></fieldset>
-<fieldset id="count"><legend class="sr">Cantidad de píxeles</legend><label><input type="radio" name="n" id="n-30" value="30000"><span>30 mil</span></label><label><input type="radio" name="n" id="n-80" value="80000" checked><span>80 mil</span></label><label><input type="radio" name="n" id="n-200" value="200000"><span>200 mil</span></label></fieldset>
-<output id="stat" aria-live="off"><b>80.000</b> píxeles, midiendo la velocidad</output><p id="msg" hidden></p></div>
+<fieldset id="mode"><legend class="sr">Animation</legend><label><input type="radio" name="m" value="on" checked><span>Moving</span></label><label><input type="radio" name="m" value="off"><span>Paused</span></label></fieldset>
+<fieldset id="count"><legend class="sr">Number of pixels</legend><label><input type="radio" name="n" id="n-30" value="30000"><span>30,000</span></label><label><input type="radio" name="n" id="n-80" value="80000" checked><span>80,000</span></label><label><input type="radio" name="n" id="n-200" value="200000"><span>200,000</span></label></fieldset>
+<output id="stat" aria-live="off"><b>80,000</b> pixels, measuring the speed</output><p id="msg" hidden></p></div>
 <script type="module" src="./main.ts"></script></body></html>

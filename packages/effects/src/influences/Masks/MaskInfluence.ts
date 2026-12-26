@@ -38,10 +38,10 @@ export abstract class MaskInfluence implements Influence {
     protected strength: number = 1
   ) {}
 
-  // 🔥 UPDATE FINAL (no abstract)
+  // 🔥 Final update, not abstract
   update(delta: number): void {
     this.onUpdate(delta);
-    this.generateMask(); // siempre regeneramos
+    this.generateMask(); // always drawn again
   }
 
   protected abstract onUpdate(delta: number): void;

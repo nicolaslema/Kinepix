@@ -38,7 +38,7 @@ describe("GameLoop", () => {
 
     loop.start();
 
-    now = 1000;   // simulamos salto enorme
+    now = 1000;   // a huge jump
     rafCallback?.(1000);
 
     expect(frame).toHaveBeenCalled();

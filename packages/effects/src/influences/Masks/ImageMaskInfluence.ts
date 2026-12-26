@@ -119,7 +119,7 @@ export class ImageMaskInfluence extends MaskInfluence {
   }
 
   override update(_: number): void {
-    // máscara estática
+    // the mask does not move
   }
 
   override isAlive(): boolean {

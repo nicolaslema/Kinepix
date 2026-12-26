@@ -30,7 +30,7 @@ export class Engine {
   private readonly drawnFrame = new DrawnFrame();
 
   // ==============================
-  // Mouse State (expuesto para influences)
+  // Mouse State (read by the influences)
   // ==============================
 
   public mouse = {

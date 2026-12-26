@@ -8,8 +8,8 @@ import { Panel } from "./ui/Panel";
 import { Stage, type Stats } from "./ui/Stage";
 import { CodeDialog, Gallery, StatusBar, Sweep } from "./ui/views";
 
-const ENGINES = [["grid", "Grilla 2D"], ["field", "Campo GPU"]] as const;
-const VIEWS = [["scene", "Escena"], ["compare", "Comparar"], ["sweep", "Barrido"], ["gallery", "Galería"]] as const;
+const ENGINES = [["grid", "2D grid"], ["field", "GPU field"]] as const;
+const VIEWS = [["scene", "Scene"], ["compare", "Compare"], ["sweep", "Sweep"], ["gallery", "Gallery"]] as const;
 
 export function App() {
   const [history, dispatch] = useReducer(reduceHistory, null, () => ({
@@ -66,36 +66,36 @@ export function App() {
     storeSaved(next);
   };
   const save = () => {
-    const name = `Mi escena ${saved.length + 1}`;
-    const scene: Scene = { id: `own-${Date.now()}`, name, engine: state.engine, about: "Guardada en este navegador.", values: setup.values };
+    const name = `My scene ${saved.length + 1}`;
+    const scene: Scene = { id: `own-${Date.now()}`, name, engine: state.engine, about: "Saved in this browser.", values: setup.values };
     store([...saved, scene]);
     dispatch({ type: "scene", scene });
-    setNotice(`Guardada como “${name}”.`);
+    setNotice(`Saved as “${name}”.`);
   };
   const share = () => {
     const url = `${location.origin}${location.pathname}#${encode(state)}`;
-    navigator.clipboard.writeText(url).then(() => setNotice("Enlace copiado."), () => setNotice("Copiá el enlace desde la barra de direcciones."));
+    navigator.clipboard.writeText(url).then(() => setNotice("Link copied."), () => setNotice("Copy the link from the address bar."));
   };
   const origin = findScene(setup.scene, saved);
   const edited = !origin || JSON.stringify(origin.values) !== JSON.stringify(setup.values);
-  const sideName = (key: "a" | "b") => findScene(state[key].scene, saved)?.name ?? "Sin título";
+  const sideName = (key: "a" | "b") => findScene(state[key].scene, saved)?.name ?? "Untitled";
 
   return (
     <div className="app" data-view={state.view}>
       <header className="top">
         <h1>Kinepix</h1>
-        <Segmented<Engine> label="Motor" value={state.engine} options={ENGINES} onChange={(engine) => { clearLog(); dispatch({ type: "engine", engine }); }} />
-        <Segmented<View> label="Vista" value={state.view} options={VIEWS} onChange={(view) => { clearLog(); dispatch({ type: "view", view }); }} />
+        <Segmented<Engine> label="Engine" value={state.engine} options={ENGINES} onChange={(engine) => { clearLog(); dispatch({ type: "engine", engine }); }} />
+        <Segmented<View> label="View" value={state.view} options={VIEWS} onChange={(view) => { clearLog(); dispatch({ type: "view", view }); }} />
         <div className="actions">
           <span role="status" className="notice">{notice}</span>
-          <button type="button" disabled={!history.past.length} onClick={() => dispatch({ type: "undo" })}>Deshacer</button>
-          <button type="button" disabled={!history.future.length} onClick={() => dispatch({ type: "redo" })}>Rehacer</button>
-          <button type="button" onClick={share}>Copiar enlace</button>
-          <button type="button" className="primary" onClick={() => setShowCode(true)}>Ver código</button>
+          <button type="button" disabled={!history.past.length} onClick={() => dispatch({ type: "undo" })}>Undo</button>
+          <button type="button" disabled={!history.future.length} onClick={() => dispatch({ type: "redo" })}>Redo</button>
+          <button type="button" onClick={share}>Copy link</button>
+          <button type="button" className="primary" onClick={() => setShowCode(true)}>View code</button>
         </div>
       </header>
 
-      <nav className="scenes" aria-label="Escenas">
+      <nav className="scenes" aria-label="Scenes">
         <ul>
           {all.map((scene) => (
             <li key={scene.id}>
@@ -105,13 +105,13 @@ export function App() {
                 </span>
                 {scene.name}
               </button>
-              {own.includes(scene) && <button type="button" className="quiet" aria-label={`Borrar ${scene.name}`} onClick={() => store(saved.filter((other) => other !== scene))}>×</button>}
+              {own.includes(scene) && <button type="button" className="quiet" aria-label={`Delete ${scene.name}`} onClick={() => store(saved.filter((other) => other !== scene))}>×</button>}
             </li>
           ))}
         </ul>
         <div className="scene-actions">
-          <button type="button" disabled={!edited} onClick={save}>Guardar como escena</button>
-          <button type="button" disabled={!edited || !origin} onClick={() => origin && open(origin)}>Descartar cambios</button>
+          <button type="button" disabled={!edited} onClick={save}>Save as scene</button>
+          <button type="button" disabled={!edited || !origin} onClick={() => origin && open(origin)}>Discard changes</button>
         </div>
       </nav>
 
@@ -123,9 +123,9 @@ export function App() {
               <figure key={key} className={key === side ? "is-current" : undefined}>
                 <Stage engine={state.engine} values={key === "a" ? a : b} probe={key === side ? probe : undefined} />
                 <figcaption>
-                  <button type="button" aria-pressed={key === side} onClick={() => dispatch({ type: "side", side: key })}>Editar {key.toUpperCase()}</button>
+                  <button type="button" aria-pressed={key === side} onClick={() => dispatch({ type: "side", side: key })}>Edit {key.toUpperCase()}</button>
                   <span>{sideName(key)}</span>
-                  <button type="button" onClick={() => dispatch({ type: "copy", from: key })}>Copiar en {key === "a" ? "B" : "A"}</button>
+                  <button type="button" onClick={() => dispatch({ type: "copy", from: key })}>Copy to {key === "a" ? "B" : "A"}</button>
                 </figcaption>
               </figure>
             ))}

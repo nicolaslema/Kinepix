@@ -40,7 +40,7 @@ This executes:
 The GPU engine also needs Chrome (`CHROME_PATH` if it is not found):
 
 ```bash
-npm run parity -- --interaccion
+npm run parity -- --interaction
 npm run test:gpu
 npm run test:drawers
 npm run test:playground

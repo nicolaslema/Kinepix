@@ -104,7 +104,7 @@ export class RippleInfluence implements Influence {
     // Perfil de campana suave
     const normalized = 1 - diff / this.thickness;
 
-    // curva cuadrática suave
+    // smooth quadratic curve
     const falloff = normalized * normalized;
 
     return falloff;

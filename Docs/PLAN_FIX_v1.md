@@ -14,12 +14,12 @@ Sale del análisis completo del 2026-12-24, sobre `develop` en `98e890e`. Contin
 ## Avance
 - [x] Etapa A: errores confirmados
 - [x] Etapa A2: reposo sin dibujo
-- [ ] Prueba en equipos reales
-- [ ] Etapa B: listo para publicar en `next`
+- [x] Etapa B: paquetes listos
 - [ ] Diseño de la API
 - [ ] Etapa C: entrada simple sin React
 - [ ] Etapa D: extensiones y peso
 - [ ] Etapa E: crecimiento
+- [ ] Etapa final: publicar
 
 ---
 
@@ -88,15 +88,7 @@ Rama: `feature/fix-v1`. Va aparte porque es el cambio más delicado.
 
 ---
 
-## Prueba en equipos reales (a cargo tuyo)
-
-Apenas termine la etapa A, sin esperar a la B: es el mayor riesgo sin medir y puede cambiar las prioridades.
-
-- [ ] B13. Un Android, un iPhone, Safari y una computadora con placa integrada.
-
----
-
-## Etapa B: listo para publicar en `next`
+## Etapa B: paquetes listos
 
 ### Paquetes
 - [x] B1. Tipos separados para ESM y CommonJS en `exports`, incluido `@kinepix/gpu/react`. Hoy `publint` avisa en los cuatro paquetes.
@@ -107,8 +99,6 @@ Apenas termine la etapa A, sin esperar a la B: es el mayor riesgo sin medir y pu
 ### Versiones
 - [x] B4. Elegir la versión inicial (ver D3) y ordenar el changelog, que llega a 1.0.21 cuando los paquetes dicen 1.0.0.
   - Los cinco paquetes están en `0.1.0`, y `check:packages` falla si no coinciden. El historial de Pixel Engine pasó a `Docs/history/`.
-- [ ] B5. Changesets con los paquetes en grupo `fixed`, y publicación desde GitHub en vez de cinco comandos a mano.
-  - Preparado: `kinepix` ya está en `packages/kinepix`, porque Changesets no versiona la raíz del repo. La raíz ahora es privada.
 
 ### CI y calidad
 - [x] B6. Probar en Firefox y WebKit. WebKit ayuda, pero no reemplaza a Safari real.
@@ -122,14 +112,10 @@ Apenas termine la etapa A, sin esperar a la B: es el mayor riesgo sin medir y pu
   - Lo que instalan los usuarios tiene 0 vulnerabilidades. En las herramientas quedó 1 leve, de 25.
 
 ### Documentación
-- [ ] B10. Inglés como idioma principal para npm; decidir qué queda en español.
+- [x] B10. Inglés en todo el repo, menos en `Docs/`. También el playground y los ejemplos.
 - [x] B11. `CONTRIBUTING.md`, `SECURITY.md` y plantillas de issues.
 - [x] B12. Actualizar `Docs/pixel-engine.md`, que está fuera del repo y quedó en la etapa anterior.
 
-### A cargo tuyo
-- [ ] B14. Organización en npm e imagen del README.
-
-**Listo cuando:** un proyecto nuevo instala desde `next` y funciona, sin avisos de empaquetado.
 
 ---
 
@@ -180,6 +166,20 @@ Cambia la API, así que va antes de la 1.0.
 - E4. Semilla para obtener siempre el mismo resultado.
 - E5. Accesibilidad: avisar o usar `text` cuando no hay `aria-label`.
 - E6. Web Component, Vue y Svelte.
+
+---
+
+## Etapa final: publicar
+
+Todo lo que tiene que ver con npm y con equipos reales, junto y al final.
+
+- [ ] B13. Probar en un Android, un iPhone, Safari y una computadora con placa integrada.
+- [ ] B14. Organización en npm e imagen del README.
+- [ ] B5. Changesets con los paquetes en grupo `fixed`, y publicación desde GitHub en vez de cinco comandos a mano.
+  - Preparado: `kinepix` ya está en `packages/kinepix`, porque Changesets no versiona la raíz del repo. La raíz ahora es privada.
+- [ ] Revisar los README: instalación desde npm, sin los avisos de "todavía no publicado".
+
+**Listo cuando:** un proyecto nuevo instala desde `next` y funciona, sin avisos de empaquetado.
 
 ---
 
