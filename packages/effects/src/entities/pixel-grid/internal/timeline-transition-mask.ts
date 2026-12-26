@@ -1,193 +1,100 @@
 import { MaskInfluence } from "../../../influences/Masks/MaskInfluence";
 import { MaskTimelineTransitionMode } from "../types";
 
-const transitionArrayPool = new Map<number, Float32Array[]>();
-let transitionArrayAllocations = 0;
-
-function acquireTransitionArray(size: number): Float32Array {
-  const bucket = transitionArrayPool.get(size);
-  if (bucket && bucket.length > 0) {
-    return bucket.pop() as Float32Array;
-  }
-  transitionArrayAllocations++;
-  return new Float32Array(size);
-}
-
-function releaseTransitionArray(buffer: Float32Array): void {
-  const size = buffer.length;
-  let bucket = transitionArrayPool.get(size);
-  if (!bucket) {
-    bucket = [];
-    transitionArrayPool.set(size, bucket);
-  }
-  bucket.push(buffer);
-}
-
-export function resetTimelineTransitionArrayPoolForTests(): void {
-  transitionArrayPool.clear();
-  transitionArrayAllocations = 0;
-}
-
-export function getTimelineTransitionArrayPoolStats(): {
-  allocations: number;
-  cachedArrays: number;
-  buckets: number;
-} {
-  let cachedArrays = 0;
-  for (const bucket of transitionArrayPool.values()) {
-    cachedArrays += bucket.length;
-  }
-  return {
-    allocations: transitionArrayAllocations,
-    cachedArrays,
-    buckets: transitionArrayPool.size
-  };
-}
-
+/**
+ * Goes from one mask to another. It mixes them where a cell asks, so its cost depends on the
+ * cells and not on the size of the masks. Reading a detailed image is slow, and masks do not
+ * change during a transition, so what each cell reads is kept until `refresh`.
+ */
 export class TimelineTransitionMaskInfluence extends MaskInfluence {
   private time = 0;
-  private t = 0;
-  private finished = false;
-  private readonly durationMsSafe: number;
-  private sourceA: Float32Array;
-  private sourceB: Float32Array;
-  private dissolveThresholds: Float32Array | null;
-  private sampleOriginX: number;
-  private sampleOriginY: number;
-  private resourcesReleased = false;
+  private readonly durationMs: number;
+  private minX = 0;
+  private minY = 0;
+  private firstColumn = 0;
+  private firstRow = 0;
+  private rows = 0;
+  /** What each cell read from each mask, at size 1. NaN until it is read. */
+  private readsA = new Float32Array(0);
+  private readsB = new Float32Array(0);
 
   constructor(
     private readonly maskA: MaskInfluence,
     private readonly maskB: MaskInfluence,
     durationMs: number,
     private readonly mode: MaskTimelineTransitionMode,
-    private readonly seed: number
+    private readonly seed: number,
+    private readonly gap = 1
   ) {
-    const { minX, minY, width, height } = getUnionArea(maskA, maskB);
-
-    super(minX + width * 0.5, minY + height * 0.5, 1);
-
-    this.width = width;
-    this.height = height;
-    this.sampleOriginX = minX;
-    this.sampleOriginY = minY;
-    this.buffer = acquireTransitionArray(this.width * this.height);
-    this.durationMsSafe = Math.max(1, durationMs);
-    this.sourceA = acquireTransitionArray(this.buffer.length);
-    this.sourceB = acquireTransitionArray(this.buffer.length);
-    this.sampleMaskInWorldSpace(this.maskA, this.sourceA);
-    this.sampleMaskInWorldSpace(this.maskB, this.sourceB);
-    this.dissolveThresholds = this.mode === "dissolve"
-      ? acquireTransitionArray(this.buffer.length)
-      : null;
-    if (this.dissolveThresholds) {
-      fillThresholds(this.dissolveThresholds, this.seed);
-    }
+    super(0, 0, 1);
+    this.durationMs = Math.max(1, durationMs);
+    this.refresh();
   }
 
-  /** Samples both masks again after they moved or changed, keeping the transition progress. */
+  /** Follows both masks after they moved or changed, keeping the transition progress. */
   refresh(): void {
-    if (this.resourcesReleased) return;
     const { minX, minY, width, height } = getUnionArea(this.maskA, this.maskB);
-    this.setCenter(minX + width * 0.5, minY + height * 0.5);
-    this.sampleOriginX = minX;
-    this.sampleOriginY = minY;
+    this.minX = minX;
+    this.minY = minY;
     this.width = width;
     this.height = height;
+    this.setCenter(minX + width * 0.5, minY + height * 0.5);
 
-    const length = width * height;
-    if (length !== this.buffer.length) {
-      releaseTransitionArray(this.buffer);
-      releaseTransitionArray(this.sourceA);
-      releaseTransitionArray(this.sourceB);
-      this.buffer = acquireTransitionArray(length);
-      this.sourceA = acquireTransitionArray(length);
-      this.sourceB = acquireTransitionArray(length);
-      if (this.dissolveThresholds) {
-        releaseTransitionArray(this.dissolveThresholds);
-        this.dissolveThresholds = acquireTransitionArray(length);
-        fillThresholds(this.dissolveThresholds, this.seed);
-      }
-    }
-    this.sampleMaskInWorldSpace(this.maskA, this.sourceA);
-    this.sampleMaskInWorldSpace(this.maskB, this.sourceB);
-    this.writeBlend();
+    this.firstColumn = Math.floor(minX / this.gap);
+    this.firstRow = Math.floor(minY / this.gap);
+    this.rows = Math.ceil((minY + height) / this.gap) - this.firstRow + 1;
+    const columns = Math.ceil((minX + width) / this.gap) - this.firstColumn + 1;
+    this.readsA = new Float32Array(columns * this.rows).fill(NaN);
+    this.readsB = new Float32Array(columns * this.rows).fill(NaN);
   }
 
   override update(delta: number): void {
-    if (this.finished) return;
-
     this.time += delta;
-    this.t = Math.min(1, this.time / this.durationMsSafe);
-    this.writeBlend();
-
-    if (this.t >= 1) {
-      this.finished = true;
-    }
   }
 
-  private writeBlend(): void {
-    const buffer = this.buffer;
-    const sourceA = this.sourceA;
-    const sourceB = this.sourceB;
-
-    if (this.mode === "dissolve" && this.dissolveThresholds) {
-      const thresholds = this.dissolveThresholds;
-      for (let i = 0; i < buffer.length; i++) {
-        buffer[i] = thresholds[i] <= this.t ? sourceB[i] : sourceA[i];
-      }
-    } else {
-      const blend = this.mode === "morph"
-        ? this.t * this.t * (3 - 2 * this.t)
-        : this.t;
-      const invBlend = 1 - blend;
-      for (let i = 0; i < buffer.length; i++) {
-        buffer[i] = sourceA[i] * invBlend + sourceB[i] * blend;
-      }
-    }
-  }
-
-  protected onUpdate(delta: number): void {
-    void delta;
-  }
+  protected onUpdate(): void {}
 
   protected generateMask(): void {}
 
   override isAlive(): boolean {
-    return !this.finished;
+    return this.time < this.durationMs;
   }
 
-  releaseResources(): void {
-    if (this.resourcesReleased) return;
-    releaseTransitionArray(this.buffer);
-    releaseTransitionArray(this.sourceA);
-    releaseTransitionArray(this.sourceB);
-    if (this.dissolveThresholds) {
-      releaseTransitionArray(this.dissolveThresholds);
-      this.dissolveThresholds = null;
+  override getInfluence(x: number, y: number, maxSize: number): number {
+    const column = Math.floor(x - this.minX);
+    const row = Math.floor(y - this.minY);
+    if (column < 0 || row < 0 || column >= this.width || row >= this.height) return 0;
+
+    const t = Math.min(1, this.time / this.durationMs);
+    const cell = this.getCell(x, y);
+    const pixelX = this.minX + column + 0.5;
+    const pixelY = this.minY + row + 0.5;
+    if (this.mode === "dissolve") {
+      const changed = hash01(row * this.width + column, this.seed) <= t;
+      return maxSize * (changed
+        ? read(this.maskB, this.readsB, cell, pixelX, pixelY)
+        : read(this.maskA, this.readsA, cell, pixelX, pixelY));
     }
-    this.resourcesReleased = true;
+    const blend = this.mode === "morph" ? t * t * (3 - 2 * t) : t;
+    return maxSize * (
+      read(this.maskA, this.readsA, cell, pixelX, pixelY) * (1 - blend) +
+      read(this.maskB, this.readsB, cell, pixelX, pixelY) * blend
+    );
   }
 
-  private sampleMaskInWorldSpace(mask: MaskInfluence, target: Float32Array): void {
-    const source = mask.getBuffer();
-    const sourceWidth = mask.getWidth();
-    const sourceHeight = mask.getHeight();
-
-    if (sourceWidth <= 0 || sourceHeight <= 0 || source.length === 0) {
-      target.fill(0);
-      return;
-    }
-
-    let write = 0;
-    for (let y = 0; y < this.height; y++) {
-      const worldY = this.sampleOriginY + y + 0.5;
-      for (let x = 0; x < this.width; x++) {
-        const worldX = this.sampleOriginX + x + 0.5;
-        target[write++] = mask.getInfluence(worldX, worldY, 1);
-      }
-    }
+  /** Place of a cell in what was read, or -1 for a point that is not the corner of one. */
+  private getCell(x: number, y: number): number {
+    const column = Math.round(x / this.gap);
+    const row = Math.round(y / this.gap);
+    if (Math.abs(x - column * this.gap) > 0.001 || Math.abs(y - row * this.gap) > 0.001) return -1;
+    return (column - this.firstColumn) * this.rows + row - this.firstRow;
   }
+}
+
+function read(mask: MaskInfluence, reads: Float32Array, cell: number, x: number, y: number): number {
+  if (cell < 0) return mask.getInfluence(x, y, 1);
+  if (Number.isNaN(reads[cell])) reads[cell] = mask.getInfluence(x, y, 1);
+  return reads[cell];
 }
 
 function getUnionArea(
@@ -206,12 +113,6 @@ function getUnionArea(
     width: Math.max(1, Math.ceil(maxX - minX)),
     height: Math.max(1, Math.ceil(maxY - minY))
   };
-}
-
-function fillThresholds(buffer: Float32Array, seed: number): void {
-  for (let i = 0; i < buffer.length; i++) {
-    buffer[i] = hash01(i, seed);
-  }
 }
 
 function hash01(index: number, seed: number): number {

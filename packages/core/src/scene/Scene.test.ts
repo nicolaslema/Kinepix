@@ -72,4 +72,48 @@ describe("Scene", () => {
     expect(b.onRemove).toHaveBeenCalledTimes(1);
     expect(b.onDestroy).toHaveBeenCalledTimes(1);
   });
+
+  it("destroys what it removes, unless it is kept", () => {
+    const scene = new Scene();
+    const [removed, kept] = [new TestEntity(), new TestEntity()];
+    scene.add(removed);
+    scene.add(kept);
+    scene.remove(removed);
+    scene.remove(kept, { keep: true });
+    expect(removed.onDestroy).toHaveBeenCalledTimes(1);
+    expect(kept.onRemove).toHaveBeenCalledTimes(1);
+    expect(kept.onDestroy).not.toHaveBeenCalled();
+  });
+
+  it("updates every other entity when one is removed during the update", () => {
+    const scene = new Scene();
+    const [first, second, third] = [new TestEntity(), new TestEntity(), new TestEntity()];
+    for (const entity of [first, second, third]) scene.add(entity);
+    first.update.mockImplementation(() => scene.remove(first));
+    scene.update(16);
+    expect(second.update).toHaveBeenCalledTimes(1);
+    expect(third.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not update an entity that another one has just removed", () => {
+    const scene = new Scene();
+    const [first, second] = [new TestEntity(), new TestEntity()];
+    scene.add(first);
+    scene.add(second);
+    first.update.mockImplementation(() => scene.remove(second));
+    scene.update(16);
+    expect(second.update).not.toHaveBeenCalled();
+  });
+
+  it("destroys the rest when one entity fails, and then reports it", () => {
+    const scene = new Scene();
+    const [broken, other] = [new TestEntity(), new TestEntity()];
+    broken.onRemove.mockImplementation(() => { throw new Error("broken"); });
+    scene.add(broken);
+    scene.add(other);
+    expect(() => scene.destroy()).toThrow("broken");
+    expect(broken.onDestroy).toHaveBeenCalledTimes(1);
+    expect(other.onDestroy).toHaveBeenCalledTimes(1);
+    expect(scene.getEntities()).toHaveLength(0);
+  });
 });

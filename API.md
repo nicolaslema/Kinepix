@@ -343,7 +343,7 @@ Glows active cells near the pointer proportionally to how many nearby candidate 
 | `fit` | `number` |  | Share of the grid the image may take, from 0 to 1, keeping its proportions. Replaces `scale`. |
 | `scale` | `number` |  | Canvas pixels per image pixel. In a grid, default `3`. |
 | `strength` | `number` |  | How big the cells of the image get. In a grid, default `1.5`. |
-| `sampleMode` | `"alpha" \| "luminance" \| "threshold" \| "invert"` |  | What lights a cell: dark areas (`"invert"`, the default in a grid), light ones (`"luminance"`), opaque ones (`"alpha"`), or light ones over a `"threshold"`. |
+| `sampleMode` | `"alpha" \| "luminance" \| "threshold" \| "invert"` |  | What lights a cell: dark areas (`"invert"`, the default in a grid), light ones (`"luminance"`), opaque ones (`"alpha"`), or light ones over a `"threshold"`. Transparent areas are always off. |
 | `threshold` | `number` |  | Only with `sampleMode: "threshold"`, from 0 to 1. Default `0.5`. |
 | `blurRadius` | `number` |  | Softens the image, in px. Default `0`. |
 | `dithering` | `boolean` |  | Adds a slight noise that hides bands of color. Default `false`. |

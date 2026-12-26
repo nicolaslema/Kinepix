@@ -274,4 +274,29 @@ describe("PixelGrid", () => {
     expect(panel.textContent).toMatch(/cells .*\/ \d+[\s\S]*step +1/);
     expect([panel.style.bottom, panel.style.right]).toEqual(["10px", "10px"]);
   });
+
+  it("stays sharp when the window moves to a screen with another density", () => {
+    const queries: Array<{ query: string; change: () => void }> = [];
+    vi.stubGlobal("devicePixelRatio", 1);
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: false,
+      addEventListener: (_type: string, change: () => void) => queries.push({ query, change }),
+      removeEventListener: (_type: string, change: () => void) => {
+        queries.splice(queries.findIndex((entry) => entry.change === change), 1);
+      }
+    }));
+    const moveTo = (ratio: number) => {
+      vi.stubGlobal("devicePixelRatio", ratio);
+      act(() => queries.find(({ query }) => query.includes("resolution"))?.change());
+    };
+    create();
+    const canvas = host.querySelector("canvas") as HTMLCanvasElement;
+    expect(canvas.width).toBe(300);
+    moveTo(2);
+    expect([canvas.width, canvas.height]).toEqual([600, 400]);
+    moveTo(1.5);
+    expect(canvas.width).toBe(450);
+    render(null);
+    expect(queries).toHaveLength(0);
+  });
 });

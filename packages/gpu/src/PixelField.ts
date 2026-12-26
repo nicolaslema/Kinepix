@@ -5,6 +5,7 @@ import { Simulation, STATE_FLOATS } from "./gl/simulation";
 import { DRAW_FRAGMENT, DRAW_VERTEX } from "./gl/shaders/draw";
 import { SIMULATE_FRAGMENT, SIMULATE_VERTEX } from "./gl/shaders/simulate";
 import { resolvePair, resolveProgress } from "./progress";
+import { watchPixelRatio } from "./pixel-ratio";
 import { QualityController } from "./quality";
 import { shapeFromFunction } from "./shapes/fromFunction";
 import { drain } from "./shapes/pack";
@@ -87,6 +88,7 @@ class WebGLPixelField implements PixelField {
   private reducedMotion = false;
   private readonly motionQuery: MediaQueryList | null;
   private readonly viewObserver: IntersectionObserver | null = null;
+  private readonly stopWatchingRatio: () => void;
 
   private readonly pointer = new Float32Array(4); // position and velocity
   private pointerOn = 0;
@@ -133,6 +135,7 @@ class WebGLPixelField implements PixelField {
     this.canvas.addEventListener("webglcontextrestored", this.handleContextRestored);
     document.addEventListener("visibilitychange", this.syncLoop);
     this.motionQuery?.addEventListener?.("change", this.handleMotionChange);
+    this.stopWatchingRatio = watchPixelRatio(() => this.resize(this.width, this.height));
     if (typeof IntersectionObserver !== "undefined") {
       this.viewObserver = new IntersectionObserver((entries) => {
         this.inView = entries[entries.length - 1].isIntersecting;
@@ -217,6 +220,7 @@ class WebGLPixelField implements PixelField {
     this.stop();
     clearTimeout(this.buildTimer);
     this.viewObserver?.disconnect();
+    this.stopWatchingRatio();
     this.motionQuery?.removeEventListener?.("change", this.handleMotionChange);
     document.removeEventListener("visibilitychange", this.syncLoop);
     this.canvas.removeEventListener("webglcontextlost", this.handleContextLost);

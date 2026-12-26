@@ -60,7 +60,22 @@ export class GameLoop {
 
   private loop = (currentTime: number): void => {
     if (!this.running) return;
+    this.frameId = null;
 
+    try {
+      this.advance(currentTime);
+    } catch (error) {
+      // Stopped, not frozen: the browser reports the error, and `start` works again
+      this.stop();
+      this.accumulator = 0;
+      throw error;
+    }
+
+    // Stopping and starting inside the frame has already asked for the next one
+    if (this.running && this.frameId === null) this.frameId = requestAnimationFrame(this.loop);
+  };
+
+  private advance(currentTime: number): void {
     let delta = currentTime - this.lastTime;
     this.lastTime = currentTime;
 
@@ -92,9 +107,7 @@ export class GameLoop {
     this.onRender?.(alpha, delta);
 
     this.calculateFPS(currentTime);
-
-    this.frameId = requestAnimationFrame(this.loop);
-  };
+  }
 
   private calculateFPS(currentTime: number): void {
     this.frames++;

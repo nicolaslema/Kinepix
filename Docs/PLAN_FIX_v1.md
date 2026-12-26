@@ -12,7 +12,7 @@ Sale del análisis completo del 2026-12-24, sobre `develop` en `98e890e`. Contin
 - Nada se publica en npm ni se sube a `main` sin aprobación.
 
 ## Avance
-- [ ] Etapa A: errores confirmados
+- [x] Etapa A: errores confirmados
 - [ ] Etapa A2: reposo sin dibujo
 - [ ] Prueba en equipos reales
 - [ ] Etapa B: listo para publicar en `next`
@@ -28,45 +28,47 @@ Sale del análisis completo del 2026-12-24, sobre `develop` en `98e890e`. Contin
 Rama: `feature/fix-v1`. Los errores se reprodujeron en Chrome, salvo donde se aclara.
 
 ### Imágenes
-- [ ] **A1. Imágenes de otro dominio.** Fallan aunque el servidor dé permiso.
+- [x] **A1. Imágenes de otro dominio.** Fallan aunque el servidor dé permiso.
   - Medido: `getImageData failed`, 0 celdas.
   - Arreglo: `crossOrigin = "anonymous"` antes de `src`, como ya hace `imageShape` en `gpu`.
   - Dónde: `packages/effects/src/influences/Masks/ImageMaskInfluence.ts`.
   - Listo cuando: una imagen con permiso CORS se dibuja, y sin permiso avisa por `onError`.
-- [ ] **A2. Logos con fondo transparente.** Con el modo por defecto (`invert`) se ven como un bloque lleno.
+- [x] **A2. Logos con fondo transparente.** Con el modo por defecto (`invert`) se ven como un bloque lleno.
   - Medido: 2500 de 2500 celdas encendidas; con `alpha` son 637.
   - Arreglo: multiplicar por la opacidad en `invert`, `luminance` y `threshold`.
   - Dónde: mismo archivo, `generateMask`.
   - Listo cuando: lo transparente queda apagado y las imágenes opacas dan lo mismo que hoy.
-- [ ] **A3. Desenfoque de imagen.** Congela la página y, con radios decimales, arruina la máscara.
+- [x] **A3. Desenfoque de imagen.** Congela la página y, con radios decimales, arruina la máscara.
   - Medido en 1024 × 1024: 2,7 s con radio 8; con 1,5 tarda 3,9 s y todos los valores son `NaN`.
   - Arreglo: usar `boxBlur`, que ya usa el texto, y borrar `applyBlur`.
   - Listo cuando: el tiempo no depende del radio y no hay `NaN`.
 
 ### Motor
-- [ ] **A4. Transiciones por celda.** `fade`, `morph` y `dissolve` trabajan por píxel del área de las máscaras, no por celda. Eso causa un tirón al empezar, y otro en cada cambio de tamaño durante la transición, que además retiene arreglos para siempre.
+- [x] **A4. Transiciones por celda.** `fade`, `morph` y `dissolve` trabajan por píxel del área de las máscaras, no por celda. Eso causa un tirón al empezar, y otro en cada cambio de tamaño durante la transición, que además retiene arreglos para siempre.
   - Medido en Node, con máscaras sintéticas de 1920 × 1080: 95 ms al empezar, 410 ms con una imagen muy detallada, y 3,8 ms por cuadro (`fade` y `morph`).
   - Medido: 100 cambios de tamaño dejan 297 arreglos guardados. A pantalla completa, cada uno pesa unos 8 MB.
   - Arreglo: mezclar las dos máscaras al consultar cada celda, y borrar los arreglos y su reserva.
   - Dónde: `packages/effects/src/entities/pixel-grid/internal/timeline-transition-mask.ts`.
   - Listo cuando: no quedan arreglos por píxel, se midió el tirón antes y después, y la imagen es la misma.
-- [ ] **A5. Recursos al quitar una grilla.** `removeEntity` no los libera, ni tampoco destruir el motor después.
+  - Resultado a 1920 × 1080: el arranque baja de 117 a 9 ms, y de 640 a 34 ms con imágenes detalladas; cada cuadro, de 7 a 2,6 ms. Lo que lee cada celda se guarda, porque leerlo siempre llevaba el cuadro a 32 ms. La diferencia de imagen es de 0,000002 como máximo.
+- [x] **A5. Recursos al quitar una grilla.** `removeEntity` no los libera, ni tampoco destruir el motor después.
   - Medido: el dibujante recibe 0 llamadas a `dispose`.
   - Decisión: ver D1.
   - Visto en el código, falta reproducirlo: si una entidad falla al destruirse, las demás no se liberan; y quitar una entidad durante `update` saltea a la siguiente.
   - Dónde: `packages/core/src/scene/Scene.ts`.
-- [ ] **A6. Error en una entidad.** Congela todo y `start()` no lo recupera.
+- [x] **A6. Error en una entidad.** Congela todo y `start()` no lo recupera.
   - Medido: `isRunning()` sigue en `true` sin más cuadros.
   - Decisión: ver D2.
   - Visto en el código: `Engine.render` hace `ctx.save()` sin `try/finally`, y tras un error el lienzo puede quedar con transformaciones acumuladas.
   - Dónde: `packages/core/src/core/GameLoop.ts` y `Engine.ts`.
   - Listo cuando: después de un error, `start()` vuelve a dibujar en el lugar correcto.
-- [ ] **A7. `clearColor: null`.** Da fondo negro en vez de transparente.
+- [x] **A7. `clearColor: null`.** Da fondo negro en vez de transparente.
   - Arreglo: usar `"black"` solo si la opción no se pasó.
   - Dónde: `packages/core/src/core/Engine.ts`.
-- [ ] **A8. Cambio de densidad de pantalla.** Al pasar a otro monitor, la grilla queda borrosa.
+- [x] **A8. Cambio de densidad de pantalla.** Al pasar a otro monitor, la grilla queda borrosa.
   - Medido: lienzo de 400 px; deberían ser 800.
   - Arreglo: seguir los cambios de `devicePixelRatio`. Revisar también `PixelField`, que por el código parece tener el mismo problema; falta reproducirlo.
+  - Resultado: `PixelField` tenía el mismo problema. Los dos se probaron con el zoom real del navegador.
   - Dónde: `packages/react/src/usePixelGrid.ts`.
 
 **Orden:** A7, A1, A2, A3, A4, A5, A6, A8.
@@ -175,8 +177,8 @@ Cambia la API, así que va antes de la 1.0.
 
 ## Decisiones pendientes
 
-- **D1. Qué hace `removeEntity` (A5).** Recomiendo que libere los recursos, con una opción para conservarlos si la entidad se va a volver a agregar.
-- **D2. Qué hace el motor ante un error (A6).** Recomiendo detenerse de forma limpia, informar el error y permitir `start()` de nuevo.
+- **D1. Qué hace `removeEntity` (A5).** Aplicada: libera los recursos, con `{ keep: true }` para conservarlos si la entidad se va a volver a agregar.
+- **D2. Qué hace el motor ante un error (A6).** Aplicada: se detiene de forma limpia, informa el error y permite `start()` de nuevo.
 - **D3. Versión inicial (B4).** Recomiendo `0.x`, con la etiqueta `next`, hasta terminar la etapa D.
 - **D4. Dónde vive `createPixelGrid` (C1).** Recomiendo un paquete propio, porque necesita `core`, `effects` y `gpu`. Se cierra en el diseño de la API.
 
