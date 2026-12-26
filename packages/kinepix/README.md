@@ -31,7 +31,7 @@ Features take `true`, `false`, or an object with their values: `ripple: { speed:
 
 | Group | Options |
 |---|---|
-| Look | `preset`, `theme`, `state`, `colors`, `background`, `gap`, `expandEase`, `breathSpeed` |
+| Look | `preset`, `theme`, `state`, `colors`, `background`, `gap`, `legibleText`, `expandEase`, `breathSpeed` |
 | Content | `text`, `image`, `sequence` |
 | Interaction | `hover`, `magnetic`, `ripple`, `pointer` |
 | Ambient | `breathing`, `noise`, `depth` |
@@ -42,6 +42,8 @@ Features take `true`, `false`, or an object with their values: `ripple: { speed:
 | Events | `onRipple`, `onStep`, `onError` |
 
 Every option is documented in its type, with its default, and [`API.md`](../../API.md#options-of-the-grid) lists them all. To try them, run the playground of the repository: it writes this code for you.
+
+On a phone, a text needs small cells to be read. If the canvas is narrower than 600 pixels, the grid uses a smaller `gap` than yours when its texts need it, down to `4`. `legibleText: false` keeps yours. A text of more than ten letters will not be clear on a phone anyway: split it into the steps of a [sequence](#sequences).
 
 ## Change options
 

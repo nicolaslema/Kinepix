@@ -242,4 +242,20 @@ describe("createPixelGrid", () => {
     create(canvas, { text: "HELLO" });
     expect([canvas.getAttribute("role"), canvas.getAttribute("aria-label")]).toEqual([null, "Mine"]);
   });
+
+  it("makes the cells smaller while a text would not be readable, and puts them back", () => {
+    // The text of this test is 240 px wide on a canvas of 300
+    const gapOf = (grid: PixelGridInstance) => Math.ceil(size.width / Math.sqrt((grid.getStats().cells * size.width) / size.height));
+    const text = "HELLO!";
+    const grid = create(canvas, { gap: 10, text, drawing: "canvas2d" });
+    expect(gapOf(grid)).toBe(4);
+    Object.assign(size, { width: 900, height: 600 });
+    observers.find(({ kind }) => kind === "resize")?.notify([]);
+    expect(grid.getStats().cells).toBe(90 * 60);
+    Object.assign(size, { width: 300, height: 200 });
+    observers.find(({ kind }) => kind === "resize")?.notify([]);
+    expect(gapOf(grid)).toBe(4);
+    grid.setOptions({ gap: 10, text, legibleText: false, drawing: "canvas2d" });
+    expect(grid.getStats().cells).toBe(30 * 20);
+  });
 });

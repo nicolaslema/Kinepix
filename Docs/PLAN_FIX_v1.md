@@ -176,6 +176,7 @@ E1 (playground en la web) pasó a la etapa final, porque es publicar.
 Todo lo que tiene que ver con npm y con equipos reales, junto y al final.
 
 - [ ] B13. Probar en un Android, un iPhone, Safari y una computadora con placa integrada.
+  - 2026-12-26: en un celular real anda a 50-60 fps. El texto no se leía con separación 8: ahora se adapta solo en lienzos angostos (`legibleText`).
 - [ ] B14. Organización en npm e imagen del README.
 - [ ] B5. Changesets con los paquetes en grupo `fixed`, y publicación desde GitHub en vez de cinco comandos a mano.
   - Preparado: `kinepix` ya está en `packages/kinepix`, porque Changesets no versiona la raíz del repo. La raíz ahora es privada.

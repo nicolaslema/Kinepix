@@ -137,7 +137,8 @@ export function buildGrid(input: Values): PixelGridProps {
     props.sequence = autoplay && loop ? steps : { steps, autoplay, loop };
   }
 
-  const { quality, maxPixelRatio } = collect(values, "canvas");
+  const { quality, maxPixelRatio, legibleText } = collect(values, "canvas");
+  if (legibleText === false) props.legibleText = false;
   if (quality) props.quality = quality;
   if (maxPixelRatio) props.maxPixelRatio = Number(maxPixelRatio);
   if (get("stage.drawer") === "canvas2d") props.drawing = "canvas2d";

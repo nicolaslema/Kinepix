@@ -276,6 +276,7 @@ export function ConEntidad() {
 
 - **Dibujo automático:** usa WebGL2 cuando conviene y Canvas 2D cuando no. `debug` muestra cuál está activo.
 - **Fuera de pantalla no trabaja**, y en reposo casi tampoco.
+- **En el celular, el texto se adapta solo:** si el lienzo mide menos de 600 px de ancho, la grilla achica `gap` hasta que se lea, sin bajar de 4. Con `legibleText={false}` respeta el tuyo.
 - **`gap` es lo que más pesa:** la mitad de separación son cuatro veces más celdas.
 - **Si hace falta aliviar:** subí `gap`, bajá `maxPixelRatio` a `1` o usá `quality="low"`.
 

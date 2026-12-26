@@ -97,7 +97,8 @@ function OnMount({ run }: { run: () => void }) {
 }
 
 function GridStage({ values, probe, compact }: Omit<StageProps, "engine">) {
-  const props = useMemo(() => buildGrid(compact ? zoomGrid(values, PREVIEW_ZOOM) : values), [values, compact]);
+  // Previews are narrow, but they must show the gap of the scene
+  const props = useMemo(() => (compact ? { ...buildGrid(zoomGrid(values, PREVIEW_ZOOM)), legibleText: false } : buildGrid(values)), [values, compact]);
   const get = (path: string) => readValue("grid", values, path);
   const frame = compact ? "full" : get("stage.frame");
 

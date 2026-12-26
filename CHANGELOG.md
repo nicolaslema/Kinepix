@@ -63,6 +63,7 @@ All notable changes to this project are documented in this file.
 - `Engine` and `PixelGridEffect` explain a missing canvas, engine or config, and a size that is not a number, instead of failing later.
 
 ### Added
+- **Texts that can be read on a phone:** on canvases narrower than 600 pixels, `PixelGrid` and `createPixelGrid` use a smaller `gap` when their texts need it, down to `4`. `legibleText` turns it off.
 - **Control of the sequence:** `goTo` a step, `onStep`, and `progress` to move it with the scroll or anything else, in both directions. `getScrollProgress` helps with the scroll. In `PixelGridEffect`: `goToMaskStep`, `seekMaskTimeline` and `onMaskStep`.
 - **`defineEffect`: effects of your own**, in the `effects` of `createPixelGrid` and `PixelGrid`, or the `customEffects` of `PixelGridEffect`. They change the size, the position, the opacity and the color of the cells, with Canvas 2D and WebGL2. One that fails is turned off without stopping the grid.
 - **`createPixelGrid`, in `kinepix`: the grid without React, with the same options as `PixelGrid` and one call.** It works on a canvas or behind the content of any element, and follows its size, the pointer and the screen. `@kinepix/react` is now a thin layer over it, with the same props.
