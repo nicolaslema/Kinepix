@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
 
-const guides = ["Docs/REACT.md", "README.md", ...["core", "effects", "react"].map((name) => `packages/${name}/README.md`)];
+const guides = ["Docs/REACT.md", "README.md", ...["core", "effects", "react", "kinepix"].map((name) => `packages/${name}/README.md`)];
 const { options } = ts.parseJsonConfigFileContent(ts.readConfigFile("tsconfig.json", ts.sys.readFile).config, ts.sys, process.cwd());
 
 const examples = new Map();

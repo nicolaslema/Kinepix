@@ -7,11 +7,11 @@ Use this checklist for every public release.
 - [ ] `npm whoami` returns the expected npm account.
 - [ ] Branch is up to date and clean (`git status` with no pending changes).
 - [ ] Version is set correctly in:
-  - [ ] root `package.json`
   - [ ] `packages/core/package.json`
   - [ ] `packages/effects/package.json`
   - [ ] `packages/gpu/package.json`
   - [ ] `packages/react/package.json`
+  - [ ] `packages/kinepix/package.json`
 
 ## 2. Release Docs
 
@@ -26,7 +26,7 @@ Use this checklist for every public release.
 - [ ] Run `npm run release:check`.
 - [ ] Confirm all validations pass:
   - [ ] tests (`test` / `test:ci` / `test:visual`)
-  - [ ] aggregate + package builds
+  - [ ] build of every package
   - [ ] typecheck
   - [ ] pack dry-run
   - [ ] generated tarballs verification (`release:pack:verify`)
@@ -40,7 +40,7 @@ Use this checklist for every public release.
 - [ ] `npm publish -w @kinepix/effects --access public`
 - [ ] `npm publish -w @kinepix/gpu --access public`
 - [ ] `npm publish -w @kinepix/react --access public`
-- [ ] `npm publish --access public`
+- [ ] `npm publish -w kinepix --access public`
 
 Pre-release channel (`next`):
 
@@ -48,7 +48,7 @@ Pre-release channel (`next`):
 - [ ] `npm publish -w @kinepix/effects --tag next --access public`
 - [ ] `npm publish -w @kinepix/gpu --tag next --access public`
 - [ ] `npm publish -w @kinepix/react --tag next --access public`
-- [ ] `npm publish --tag next --access public`
+- [ ] `npm publish -w kinepix --tag next --access public`
 
 ## 5. Post-release
 

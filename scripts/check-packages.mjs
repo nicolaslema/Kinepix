@@ -5,7 +5,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
-const packages = [".", "packages/core", "packages/effects", "packages/gpu", "packages/react"];
+const packages = ["core", "effects", "gpu", "react", "kinepix"].map((name) => `packages/${name}`);
+const versions = new Set(packages.map((dir) => JSON.parse(readFileSync(`${dir}/package.json`, "utf8")).version));
 const tools = {
   publint: (dir) => ["node_modules/publint/src/cli.js", dir, "--strict"],
   // The old resolution of Node 10 does not matter: every package needs Node 18
@@ -13,7 +14,7 @@ const tools = {
 };
 const license = readFileSync("LICENSE", "utf8");
 
-const problems = [];
+const problems = versions.size > 1 ? [`every package must have the same version, got ${[...versions].join(", ")}`] : [];
 await Promise.all(packages.map(async (dir) => {
   for (const file of ["README.md", "LICENSE"]) if (!existsSync(`${dir}/${file}`)) problems.push(`${dir}: ${file} is missing`);
   if (existsSync(`${dir}/LICENSE`) && readFileSync(`${dir}/LICENSE`, "utf8") !== license) problems.push(`${dir}: LICENSE is not the one of the repository`);

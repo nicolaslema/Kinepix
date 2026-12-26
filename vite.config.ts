@@ -11,16 +11,6 @@ export default defineConfig({
       "@kinepix/react": resolve(__dirname, "packages/react/src/index.ts")
     }
   },
-  build: {
-    lib: {
-      entry: resolve(__dirname, "src/index.ts"),
-      name: "Kinepix",
-      fileName: "kinepix"
-    },
-    rollupOptions: {
-      external: []
-    }
-  },
   test: {
     environment: "jsdom",
     globals: true,

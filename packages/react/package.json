@@ -1,6 +1,6 @@
 {
   "name": "@kinepix/react",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "React integration layer for Kinepix.",
   "license": "MIT",
   "repository": {
@@ -42,9 +42,9 @@
     "dist"
   ],
   "dependencies": {
-    "@kinepix/core": "^1.0.0",
-    "@kinepix/effects": "^1.0.0",
-    "@kinepix/gpu": "^1.0.0"
+    "@kinepix/core": "^0.1.0",
+    "@kinepix/effects": "^0.1.0",
+    "@kinepix/gpu": "^0.1.0"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0"

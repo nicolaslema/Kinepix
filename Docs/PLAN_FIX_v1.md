@@ -105,9 +105,10 @@ Apenas termine la etapa A, sin esperar a la B: es el mayor riesgo sin medir y pu
   - `npm run check:packages`. Los cinco paquetes pasan sin avisos.
 
 ### Versiones
-- [ ] B4. Elegir la versión inicial (ver D3) y ordenar el changelog, que llega a 1.0.21 cuando los paquetes dicen 1.0.0.
+- [x] B4. Elegir la versión inicial (ver D3) y ordenar el changelog, que llega a 1.0.21 cuando los paquetes dicen 1.0.0.
+  - Los cinco paquetes están en `0.1.0`, y `check:packages` falla si no coinciden. El historial de Pixel Engine pasó a `Docs/history/`.
 - [ ] B5. Changesets con los paquetes en grupo `fixed`, y publicación desde GitHub en vez de cinco comandos a mano.
-  - Encontrado: Changesets solo versiona los paquetes de `packages/`, y `kinepix` es la raíz del repo. Hay que moverlo a `packages/kinepix` o usar un script propio.
+  - Preparado: `kinepix` ya está en `packages/kinepix`, porque Changesets no versiona la raíz del repo. La raíz ahora es privada.
 
 ### CI y calidad
 - [x] B6. Probar en Firefox y WebKit. WebKit ayuda, pero no reemplaza a Safari real.
@@ -186,7 +187,7 @@ Cambia la API, así que va antes de la 1.0.
 
 - **D1. Qué hace `removeEntity` (A5).** Aplicada: libera los recursos, con `{ keep: true }` para conservarlos si la entidad se va a volver a agregar.
 - **D2. Qué hace el motor ante un error (A6).** Aplicada: se detiene de forma limpia, informa el error y permite `start()` de nuevo.
-- **D3. Versión inicial (B4).** Recomiendo `0.x`, con la etiqueta `next`, hasta terminar la etapa D.
+- **D3. Versión inicial (B4).** Aplicada: `0.1.0`, con la etiqueta `next`, hasta terminar la etapa D.
 - **D4. Dónde vive `createPixelGrid` (C1).** Recomiendo un paquete propio, porque necesita `core`, `effects` y `gpu`. Se cierra en el diseño de la API.
 
 ## Fuera de este plan

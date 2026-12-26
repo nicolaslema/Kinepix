@@ -1,6 +1,6 @@
 {
   "name": "@kinepix/core",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Core runtime package for Kinepix.",
   "license": "MIT",
   "repository": {
