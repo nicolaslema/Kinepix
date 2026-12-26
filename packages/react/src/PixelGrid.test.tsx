@@ -299,4 +299,15 @@ describe("PixelGrid", () => {
     render(null);
     expect(queries).toHaveLength(0);
   });
+
+  it("reads its text to assistive technology, also from the server, unless it is decorative", () => {
+    const read = () => ["role", "aria-label", "aria-hidden"].map((name) => host.querySelector("canvas")?.getAttribute(name) ?? null);
+    render(<PixelGrid text="HELLO" />);
+    expect(read()).toEqual(["img", "HELLO", null]);
+    render(<PixelGrid text="HELLO" aria-label="" />);
+    expect(read()).toEqual([null, null, "true"]);
+    render(<PixelGrid sequence={[{ text: "ONE" }, { text: "TWO" }]} />);
+    expect(read()).toEqual(["img", "ONE, TWO", null]);
+    expect(renderToString(<PixelGrid text="HELLO" />)).toContain('aria-label="HELLO"');
+  });
 });

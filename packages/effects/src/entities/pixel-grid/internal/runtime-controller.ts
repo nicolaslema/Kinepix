@@ -63,6 +63,8 @@ export interface PixelGridRuntimeController {
   playMaskTimeline(): void;
   pauseMaskTimeline(): void;
   resetMaskTimeline(): void;
+  goToMaskStep(stepIndex: number, animate: boolean): void;
+  seekMaskTimeline(position: number): void;
   getMaskTimelineState(): { playing: boolean; stepIndex: number };
   getWarnings(): string[];
 }
@@ -75,6 +77,7 @@ interface CreatePixelGridRuntimeControllerParams {
   resolvedConfig: ResolvedPixelGridConfig;
   onMaskError?: (event: PixelGridMaskErrorEvent) => void;
   onEffectError?: (name: string, error: unknown) => void;
+  onMaskStep?: (stepIndex: number) => void;
 }
 
 export function createPixelGridRuntimeController(
@@ -149,6 +152,7 @@ export function createPixelGridRuntimeController(
       })
     });
   let maskState = createMaskState();
+  let shownStep = maskState.getCurrentStepIndex();
   const createMaskWeightCache = () =>
     createMaskWeightCacheCoordinator({
       buffer,
@@ -378,6 +382,10 @@ export function createPixelGridRuntimeController(
       runPixelGridUpdatePipeline(pipelineParams);
       moving = maskState.travel !== null || tilt.isMoving() || !frameGate.isSettled();
       if (moving) picture++;
+      const step = maskState.getCurrentStepIndex();
+      if (step === shownStep) return;
+      shownStep = step;
+      if (step >= 0) params.onMaskStep?.(step);
     },
 
     getRenderVersion: () => (moving ? null : picture),
@@ -553,6 +561,9 @@ export function createPixelGridRuntimeController(
     pauseMaskTimeline(): void {
       maskState.pause();
     },
+
+    goToMaskStep: (stepIndex, animate) => maskState.goTo(stepIndex, animate),
+    seekMaskTimeline: (position) => maskState.seek(position),
 
     resetMaskTimeline(): void {
       maskState.reset();

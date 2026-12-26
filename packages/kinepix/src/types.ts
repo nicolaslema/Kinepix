@@ -69,8 +69,16 @@ export interface PixelGridStep {
   blend?: BlendMode;
 }
 
+/** A number, or a function or ref that is read on every frame. */
+export type PixelGridProgress = number | (() => number) | { readonly current: number };
+
 export interface SequenceOptions {
   steps: PixelGridStep[];
+  /**
+   * Moves the sequence instead of the time, in both directions: `0` is the first step, `1` the
+   * second one, and `0.5` is halfway between them. For the scroll, see `getScrollProgress`.
+   */
+  progress?: PixelGridProgress;
   /** Default `true`. */
   autoplay?: boolean;
   /** Default `true`. */
@@ -155,6 +163,11 @@ export interface PixelGridOptions extends EffectProps {
   /** The canvas appears as it enters the screen. */
   appear?: Toggle<AppearOptions>;
 
+  /**
+   * Describes the canvas to assistive technology. By default it is the `text`, or the texts of
+   * the `sequence`. Use `""` if they are only decoration, or already are in the page.
+   */
+  label?: string;
   /** Follow the pointer, even with content over the canvas. Default `true`. */
   pointer?: boolean;
   /**
@@ -170,6 +183,8 @@ export interface PixelGridOptions extends EffectProps {
   maxPixelRatio?: number;
   performance?: PerformanceOptions;
 
+  /** The sequence arrived at another step. */
+  onStep?: (step: number) => void;
   /** After a ripple from the pointer. */
   onRipple?: (point: Vec2) => void;
   /** The grid could not start, or an image or an effect of your own failed. The rest keeps working. */

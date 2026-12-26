@@ -7,6 +7,8 @@ import { TimelineTransitionMaskInfluence } from "./timeline-transition-mask";
 import { TravelMask, TravelTransition } from "./travel";
 /** Enough for one part of the preparation per frame, also at 45 steps per second. */
 const PREPARE_MS = 200;
+/** Closer than this to a step, a position is that step. */
+const STEP_MARGIN = 1e-4;
 
 type TimelinePhase = "hold" | "transition";
 
@@ -24,6 +26,10 @@ export interface MaskStateMachine {
   /** Call after moving or regenerating masks, so a transition in progress picks it up. */
   refreshTransition(): void;
   getCurrentStepIndex(): number;
+  /** Goes to a step, with the transition of the current one unless `animate` is false. */
+  goTo(stepIndex: number, animate: boolean): void;
+  /** Stops at a position: 1.5 is halfway between the second step and the third. */
+  seek(position: number): void;
   /** Where the sequence is, to continue it in another state machine through `resume`. */
   getProgress(): MaskProgress;
   /** Takes every mask out of the influence manager. */
@@ -71,6 +77,8 @@ export function createMaskStateMachine(
   let currentStepIndex = -1;
   let stateTimer = 0;
   let playing = false;
+  /** A transition asked for by hand runs also while the sequence is stopped. */
+  let running = false;
 
   const setActiveTypeMasks = (...entries: Array<RuntimeMaskRegistryEntry | null>) => {
     imageMask = null;
@@ -125,6 +133,12 @@ export function createMaskStateMachine(
     return 0;
   };
 
+  const removeMorph = () => {
+    if (morphMask) influenceManager.remove(morphMask);
+    morphMask = null;
+    running = false;
+  };
+
   const isComboStep = (stepIndex: number): boolean =>
     (params.maskTimeline.steps[stepIndex]?.maskRefs?.length ?? 0) > 0;
 
@@ -158,10 +172,7 @@ export function createMaskStateMachine(
   };
 
   const finalizeTransition = () => {
-    if (morphMask) {
-      influenceManager.remove(morphMask);
-    }
-    morphMask = null;
+    removeMorph();
 
     currentMask = transitionTargetMasks[0] ?? null;
     currentStepIndex = transitionTargetStepIndex;
@@ -252,6 +263,7 @@ export function createMaskStateMachine(
       transition.seed,
       params.gap
     );
+    morphMask.isRunning = () => playing || running;
     influenceManager.add(morphMask);
     phase = "transition";
     transitionTargetMasks = [nextMask];
@@ -271,6 +283,7 @@ export function createMaskStateMachine(
     currentStepIndex = -1;
     currentMask = null;
     morphMask = null;
+    running = false;
 
     if (params.maskTimeline.enabled && params.maskTimeline.steps.length > 0) {
       currentStepIndex = params.maskTimeline.initialStep;
@@ -311,8 +324,8 @@ export function createMaskStateMachine(
     } else if (target < steps.length) {
       startTransitionToStep(target);
       if (morphMask) {
-        if (morphMask instanceof TravelTransition) morphMask.seek(progress.elapsedMs);
-        else morphMask.update(progress.elapsedMs);
+        if (morphMask instanceof TravelTransition) morphMask.resume(progress.elapsedMs);
+        else morphMask.seek(progress.elapsedMs);
         stateTimer = progress.elapsedMs;
       }
     }
@@ -326,11 +339,91 @@ export function createMaskStateMachine(
 
   const pause = () => {
     playing = false;
+    running = false;
+  };
+
+  /** Without a transition, or from the middle of one. */
+  const showStep = (stepIndex: number) => {
+    removeMorph();
+    upcoming = null;
+    phase = "hold";
+    transitionTargetMasks = [];
+    transitionTargetStepIndex = -1;
+    const masks = resolveMasksForStep(stepIndex);
+    currentStepIndex = stepIndex;
+    currentMask = masks[0] ?? null;
+    setActiveMasks(masks);
+    stateTimer = 0;
+  };
+
+  /** False when the change between both steps is a cut. */
+  const canBlend = (from: number, to: number): boolean => {
+    const { steps } = params.maskTimeline;
+    if (steps[from]?.transition?.mode === "travel" && params.createTravel) return true;
+    if (!steps[from]?.transition || isComboStep(from) || isComboStep(to)) return false;
+    const [a, b] = [from, to].map(readMasksForStep);
+    return a.length === 1 && b.length === 1 && a[0].entry.id !== b[0].entry.id;
+  };
+
+  const goTo = (stepIndex: number, animate: boolean) => {
+    const { enabled, steps } = params.maskTimeline;
+    if (!enabled || !Number.isInteger(stepIndex) || stepIndex < 0 || stepIndex >= steps.length) return;
+    if (phase === "transition") finalizeTransition();
+    if (stepIndex === currentStepIndex) return;
+    if (!animate || !canBlend(currentStepIndex, stepIndex)) {
+      showStep(stepIndex);
+      return;
+    }
+    upcoming = null;
+    startTransitionToStep(stepIndex);
+    running = true;
+  };
+
+  const settleAt = (stepIndex: number) => {
+    if (phase === "transition") {
+      if (transitionTargetStepIndex === stepIndex) {
+        morphMask?.seek(getCurrentStepTransition()?.durationMs ?? 0);
+        finalizeTransition();
+        return;
+      }
+      if (currentStepIndex === stepIndex) morphMask?.seek(0);
+      showStep(stepIndex);
+    } else if (currentStepIndex !== stepIndex) showStep(stepIndex);
+  };
+
+  const seek = (position: number) => {
+    const { enabled, steps } = params.maskTimeline;
+    if (!enabled || steps.length === 0 || !Number.isFinite(position)) return;
+    pause();
+    const place = Math.max(0, Math.min(steps.length - 1, position));
+    const from = Math.floor(place + STEP_MARGIN);
+    const share = place - from;
+    if (share <= STEP_MARGIN) {
+      settleAt(from);
+      return;
+    }
+    if (!canBlend(from, from + 1)) {
+      settleAt(Math.round(place));
+      return;
+    }
+    const { durationMs } = steps[from].transition;
+    const time = share * durationMs;
+    if (phase !== "transition" || currentStepIndex !== from || transitionTargetStepIndex !== from + 1) {
+      const shown = phase === "hold" ? currentStepIndex : -1;
+      settleAt(from);
+      startTransitionToStep(from + 1);
+      // The pixels leave from what is on screen, unless it is another step
+      if (shown !== from && morphMask instanceof TravelTransition) {
+        morphMask.resume(shown === from + 1 ? durationMs : time);
+      }
+    }
+    stateTimer = time;
+    morphMask?.seek(time);
   };
 
   const update = (delta: number) => {
     if (!params.maskTimeline.enabled) return;
-    if (!playing) return;
+    if (!playing && !running) return;
     if (params.maskTimeline.steps.length === 0) return;
 
     if (phase === "transition") {
@@ -384,6 +477,8 @@ export function createMaskStateMachine(
     update,
     play,
     pause,
+    goTo,
+    seek,
     reset: () => reset(),
     refreshTransition() {
       upcoming = null;

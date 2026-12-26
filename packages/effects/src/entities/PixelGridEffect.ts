@@ -23,6 +23,8 @@ export interface PixelGridDebugSnapshot {
 
 export interface PixelGridEffectEvents {
   onMaskError?: (event: PixelGridMaskErrorEvent) => void;
+  /** The sequence arrived at another step. */
+  onMaskStep?: (stepIndex: number) => void;
   /** One of `customEffects` failed. Without it, the error goes to the console. */
   onEffectError?: (event: PixelGridEffectErrorEvent) => void;
 }
@@ -76,6 +78,7 @@ export class PixelGridEffect extends Entity {
       influenceOptions: this.influenceOptions,
       resolvedConfig,
       onMaskError: this.events.onMaskError,
+      onMaskStep: this.events.onMaskStep,
       onEffectError: (name, reason) => {
         const error = reason instanceof Error ? reason : new Error(String(reason));
         if (this.events.onEffectError) this.events.onEffectError({ name, error });
@@ -193,6 +196,22 @@ export class PixelGridEffect extends Entity {
 
   pauseMaskTimeline(): void {
     this.runtime.pauseMaskTimeline();
+  }
+
+  /**
+   * Goes to a step of the sequence with the transition of the current step, or at once with
+   * `animate: false`. A sequence that was playing goes on from there, and one that was not stays.
+   */
+  goToMaskStep(stepIndex: number, { animate = true }: { animate?: boolean } = {}): void {
+    this.runtime.goToMaskStep(stepIndex, animate);
+  }
+
+  /**
+   * Stops the sequence at a position, in any direction: `0` is the first step, `1` the second
+   * one, and `0.5` is halfway through the transition between them. For example, with the scroll.
+   */
+  seekMaskTimeline(position: number): void {
+    this.runtime.seekMaskTimeline(position);
   }
 
   resetMaskTimeline(): void {

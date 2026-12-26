@@ -11,7 +11,7 @@ import type {
 } from "@kinepix/effects";
 import { isPlainObject, merge } from "./internal/data";
 import { BASE, PRESETS, STATES, THEMES } from "./looks";
-import type { EffectProps, ImageOptions, PixelGridStep, PixelGridTheme, TextOptions, Toggle, PixelGridOptions } from "./types";
+import type { EffectProps, ImageOptions, PixelGridStep, PixelGridTheme, SequenceOptions, TextOptions, Toggle, PixelGridOptions } from "./types";
 
 export interface PixelGridSetup {
   config: PixelGridConfig;
@@ -73,8 +73,8 @@ function toTimeline(steps: PixelGridStep[], autoplay = true, loop = true): Pixel
 }
 
 function toMasks({ text, image, sequence }: PixelGridOptions): Partial<PixelGridConfig> {
-  const { steps, autoplay, loop } = Array.isArray(sequence) ? { steps: sequence } : (sequence ?? { steps: [] });
-  if (steps?.length) return { maskTimeline: toTimeline(steps, autoplay, loop) };
+  const { steps, autoplay, loop, progress }: SequenceOptions = Array.isArray(sequence) ? { steps: sequence } : (sequence ?? { steps: [] });
+  if (steps?.length) return { maskTimeline: toTimeline(steps, progress === undefined && autoplay, loop) };
   if (text && image) return { maskTimeline: toTimeline([{ text, image }], false, false) };
   if (text) return { textMask: toText(text), initialMask: "text" };
   if (image) return { imageMask: toImage(image), initialMask: "image" };

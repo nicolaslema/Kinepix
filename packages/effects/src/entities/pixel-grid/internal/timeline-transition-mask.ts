@@ -1,3 +1,4 @@
+import { nextInfluenceVersion } from "../../../influences/Influence";
 import { MaskInfluence } from "../../../influences/Masks/MaskInfluence";
 import { MaskTimelineTransitionMode } from "../types";
 
@@ -7,6 +8,9 @@ import { MaskTimelineTransitionMode } from "../types";
  * change during a transition, so what each cell reads is kept until `refresh`.
  */
 export class TimelineTransitionMaskInfluence extends MaskInfluence {
+  /** Whether time passes. The state machine stops it when the sequence is paused. */
+  isRunning: () => boolean = () => true;
+
   private time = 0;
   private readonly durationMs: number;
   private minX = 0;
@@ -49,7 +53,19 @@ export class TimelineTransitionMaskInfluence extends MaskInfluence {
   }
 
   override update(delta: number): void {
-    this.time += delta;
+    if (this.isRunning()) this.time += delta;
+  }
+
+  /** Jumps to a moment, in any direction. */
+  seek(time: number): void {
+    if (time === this.time) return;
+    this.time = time;
+    this.touch();
+  }
+
+  /** Stopped, it only changes when something moves it. */
+  getVersion(): number {
+    return this.isRunning() ? nextInfluenceVersion() : this.version;
   }
 
   protected onUpdate(): void {}

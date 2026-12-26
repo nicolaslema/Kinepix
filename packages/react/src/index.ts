@@ -1,6 +1,6 @@
 export { PixelGrid, type PixelGridProps } from "./PixelGrid";
 export { usePixelGrid, type UsePixelGridOptions, type UsePixelGridResult } from "./usePixelGrid";
-export { defineEffect, resolvePixelGridOptions, type PixelGridSetup } from "kinepix";
+export { defineEffect, getScrollProgress, resolvePixelGridOptions, type PixelGridSetup } from "kinepix";
 export type { PixelGridHandle, PixelGridStats } from "kinepix";
 export type { DebugPosition } from "./DebugPanel";
 export type {
@@ -16,6 +16,7 @@ export type {
   HoverOptions,
   ImageOptions,
   PixelGridPreset,
+  PixelGridProgress,
   PixelGridState,
   PixelGridStep,
   PixelGridTheme,

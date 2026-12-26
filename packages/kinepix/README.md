@@ -38,7 +38,8 @@ Features take `true`, `false`, or an object with their values: `ripple: { speed:
 | Effects | `effects`, for [your own](#effects-of-your-own); `paletteCycle`, `chromaticBreathing`, `dissolve`, `waveWobble`, `scanLineReveal`, `shockwaveBurst`, `glitchRgbSplit`, `magneticTrail`, `gravityFallApart`, `constellationConnect`, `cursorSpotlight` |
 | Page | `scrollRipples`, `appear` |
 | System | `reducedMotion`, `drawing`, `quality`, `maxPixelRatio`, `performance` |
-| Events | `onRipple`, `onError` |
+| Accessibility | `label` |
+| Events | `onRipple`, `onStep`, `onError` |
 
 Every option is documented in its type, with its default, and [`API.md`](../../API.md#options-of-the-grid) lists them all. To try them, run the playground of the repository: it writes this code for you.
 
@@ -75,6 +76,32 @@ grid.destroy();         // leaves the page as it was
 - `createPixelGrid` throws if it cannot start, for example without an element. Later problems, like an image that fails, go to `onError`.
 - Call `destroy` when you take the element out of the page.
 - Import it anywhere, also on a server, but create the grid in the browser.
+
+## Sequences
+
+```ts
+import { createPixelGrid, getScrollProgress } from "kinepix";
+
+const story = document.querySelector("#story");
+createPixelGrid(document.querySelector<HTMLElement>("#stage")!, {
+  sequence: {
+    steps: [{ text: "ONE", transition: "travel" }, { text: "TWO" }, { image: "/logo.png" }],
+    progress: () => getScrollProgress(story, 2)
+  },
+  onStep: (step) => console.log("step", step)
+});
+```
+
+- On its own, a sequence plays: each step stays for `holdMs` and then turns into the next one.
+- With `progress` it follows a position instead, in both directions: `0` is the first step, `1` the second one, and `0.5` is halfway between them. It can be a number, a function or a ref. `getScrollProgress(element, end)` gives the scroll through an element, where `end` is the number of steps minus one.
+- `grid.goTo(2)` goes to a step with a transition, and `grid.goTo(2, { animate: false })` at once.
+- Steps with both `text` and `image` only blend with `"travel"`. The other transitions cut.
+
+## Accessibility
+
+The canvas says its `text`, or the texts of the `sequence`, to screen readers. Use `label` to say something else, and `label: ""` if it is only decoration or the same text is already in the page. If you pass a canvas of your own that has a `role`, `aria-label` or `aria-hidden`, it is left as it is.
+
+With the reduced motion setting of the system, breathing, ripples, magnetic, jitter and tilt are off.
 
 ## Effects of your own
 
