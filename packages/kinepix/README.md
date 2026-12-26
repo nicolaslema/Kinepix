@@ -1,25 +1,84 @@
 # kinepix
 
-[`@kinepix/core`](../core/README.md) and [`@kinepix/effects`](../effects/README.md) in a single package: an interactive grid of pixels for the web, without React.
+An interactive grid of pixels for the web, with one call and no framework. It reacts to the pointer, sends ripples, draws texts and images, and turns one into another.
 
 > **Not yet published to npm.** See [Local Usage](../../README.md#local-usage-before-publishing).
+
+In React, use [`@kinepix/react`](../react/README.md): it takes the same options as props. For pixels that travel in 3D between shapes, [`@kinepix/gpu`](../gpu/README.md).
+
+## Install
 
 ```bash
 npm install kinepix
 ```
 
-```ts
-import { Engine, PixelGridEffect } from "kinepix";
+## Minimal example
 
-const canvas = document.querySelector("canvas") as HTMLCanvasElement;
-const engine = new Engine({ canvas, width: 800, height: 400 });
-engine.addEntity(new PixelGridEffect(engine, 800, 400, {
-  colors: ["#5fe0e0", "#2f97b5", "#ff9452"], gap: 8, expandEase: 0.08, breathSpeed: 1
-}));
-engine.start();
+```ts
+import { createPixelGrid } from "kinepix";
+
+const card = document.querySelector<HTMLElement>("#card")!;
+createPixelGrid(card, { preset: "card-soft", text: "HELLO" });
 ```
 
-It has no code of its own, so it can be mixed with the separate packages. In React, use [`@kinepix/react`](../react/README.md). For pixels that travel between shapes, [`@kinepix/gpu`](../gpu/README.md).
+The grid goes behind the content of the element, which keeps working. Give the element a height with CSS. You can also pass a `<canvas>` of your own.
+
+It follows the size of the element, the pointer and the pixel density of the screen, and stops while it is off screen. It draws with WebGL2 when it pays off, and with Canvas 2D otherwise.
+
+## Options
+
+Features take `true`, `false`, or an object with their values: `ripple: { speed: 0.4 }`, `waveWobble: true`, `breathing: false`. `hover` and `ripple` are on by default, and everything else is off.
+
+| Group | Options |
+|---|---|
+| Look | `preset`, `theme`, `state`, `colors`, `background`, `gap`, `expandEase`, `breathSpeed` |
+| Content | `text`, `image`, `sequence` |
+| Interaction | `hover`, `magnetic`, `ripple`, `pointer` |
+| Ambient | `breathing`, `noise`, `depth` |
+| Effects | `paletteCycle`, `chromaticBreathing`, `dissolve`, `waveWobble`, `scanLineReveal`, `shockwaveBurst`, `glitchRgbSplit`, `magneticTrail`, `gravityFallApart`, `constellationConnect`, `cursorSpotlight` |
+| Page | `scrollRipples`, `appear` |
+| System | `reducedMotion`, `drawing`, `quality`, `maxPixelRatio`, `performance` |
+| Events | `onRipple`, `onError` |
+
+Every option is documented in its type, with its default, and [`API.md`](../../API.md#options-of-the-grid) lists them all. To try them, run the playground of the repository: it writes this code for you.
+
+## Change options
+
+```ts
+import { createPixelGrid, type PixelGridOptions } from "kinepix";
+
+const options: PixelGridOptions = { text: "HELLO", noise: true };
+const grid = createPixelGrid(document.querySelector("canvas")!, options);
+
+grid.setOptions({ ...options, gap: 10 });
+```
+
+`setOptions` replaces all the options: what you leave out goes back to its default. The cells, the ripples and the sequence carry on where they were. Only `quality` cannot change.
+
+## Control it
+
+```ts
+import { createPixelGrid } from "kinepix";
+
+const grid = createPixelGrid(document.querySelector("canvas")!, {
+  sequence: [{ text: "ONE" }, { text: "TWO", transition: "travel" }],
+  onError: (error) => console.warn(error.message)
+});
+
+grid.ripple([120, 80]); // from a point, in CSS pixels, or from the center without one
+grid.pause();           // the sequence; `play` and `restart` continue it
+grid.stop();            // everything; `start` continues
+grid.getStats();        // cells, ripples, fps and what draws
+grid.destroy();         // leaves the page as it was
+```
+
+- `createPixelGrid` throws if it cannot start, for example without an element. Later problems, like an image that fails, go to `onError`.
+- Call `destroy` when you take the element out of the page.
+- Import it anywhere, also on a server, but create the grid in the browser.
+
+## Go further
+
+The package also exports everything in [`@kinepix/core`](../core/README.md) and [`@kinepix/effects`](../effects/README.md). `grid.engine` and `grid.effect` give access to them, for example to add your own entities with `grid.engine.addEntity`.
 
 ## License
 

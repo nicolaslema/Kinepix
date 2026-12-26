@@ -25,7 +25,7 @@ const freePort = () => new Promise((done) => {
 let server;
 let browser;
 try {
-  npm(`pack --pack-destination "${app}" ${["core", "effects", "gpu", "react"].map((name) => `-w @kinepix/${name}`).join(" ")}`, process.cwd());
+  npm(`pack --pack-destination "${app}" ${["@kinepix/core", "@kinepix/effects", "@kinepix/gpu", "kinepix", "@kinepix/react"].map((name) => `-w ${name}`).join(" ")}`, process.cwd());
   const tarballs = readdirSync(app).filter((file) => file.endsWith(".tgz")).map((file) => `./${file}`).join(" ");
   mkdirSync(join(app, "app"));
   write("package.json", JSON.stringify({ name: "smoke-next", private: true }));

@@ -4,15 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Kinepix: a 2D canvas pixel-grid simulation/effects engine and an independent WebGL2 engine, split into four publishable npm packages plus an aggregate compatibility package.
+Kinepix: a 2D canvas pixel-grid simulation/effects engine and an independent WebGL2 engine, split into five publishable npm packages.
 
 - `@kinepix/core` (`packages/core`): engine lifecycle, fixed-step loop, scheduler, scene graph, renderer abstraction, input.
 - `@kinepix/effects` (`packages/effects`): `PixelGridEffect` — the actual product: an interactive grid of pixels driven by hover/ripple/mask/breathing/post-effect systems.
-- `@kinepix/react` (`packages/react`): the `PixelGrid` component and the `usePixelGrid` hook. Depends on the other three.
+- `@kinepix/react` (`packages/react`): the `PixelGrid` component and the `usePixelGrid` hook. A thin layer over `kinepix`.
 - `@kinepix/gpu` (`packages/gpu`): `createPixelField` — a WebGL2 field where the same pixels travel between shapes. Independent from `core` (own canvas, context and loop).
-- `kinepix` (`packages/kinepix`): `core` and `effects` in one package. It has no implementation of its own, only a re-export; both stay external, resolved through its `dependencies`. The root `package.json` is private and is not published. All packages share one version.
+- `kinepix` (`packages/kinepix`): `createPixelGrid`, the grid ready for a page, without React. Depends on `core`, `effects` and `gpu`, and re-exports the first two. The root `package.json` is private and is not published. All packages share one version.
 
-There is also `playground/` (`npm run dev`, not published): a Vite + React test bench for both engines, running against package source. Its UI is in Spanish. Everything derives from a schema: `playground/src/model/grid-options.ts` and `field-options.ts` declare each option once (path, type, range, default), and controls, exported code, share links, sweeps and tests come from it. `model.test.ts` fails when a `PixelGridConfig` option is missing from the schema or its default differs from the library's, so **adding an option to the library means adding one line there**. `scenes.ts` holds the starting points; between them they must turn on every effect. For new GPU shapes, see `shapes.ts` and `SHAPE_KINDS`. `examples/` has the two small pages for `@kinepix/gpu` (the parity port and a React one). None of these check packaging: that is `npm run smoke:consumer` and `smoke:next`. Root `tsconfig.json` sets `"jsx": "react-jsx"` so that Vite picks the automatic JSX runtime for `playground/` and `examples/`.
+There is also `playground/` (`npm run dev`, not published): a Vite + React test bench for both engines, running against package source. Everything derives from a schema: `playground/src/model/grid-options.ts` and `field-options.ts` declare each option once (path, type, range, default), and controls, exported code, share links, sweeps and tests come from it. `model.test.ts` fails when a `PixelGridConfig` option is missing from the schema or its default differs from the library's, so **adding an option to the library means adding one line there**. `scenes.ts` holds the starting points; between them they must turn on every effect. For new GPU shapes, see `shapes.ts` and `SHAPE_KINDS`. `examples/` has the two small pages for `@kinepix/gpu` (the parity port and a React one). None of these check packaging: that is `npm run smoke:consumer` and `smoke:next`. Root `tsconfig.json` sets `"jsx": "react-jsx"` so that Vite picks the automatic JSX runtime for `playground/` and `examples/`.
 
 `packages/core/src` and `packages/effects/src` are the single source of truth for their respective packages — there is no mirrored/duplicated copy elsewhere. 
 
@@ -45,7 +45,7 @@ npm run check:packages         # publint and attw on every package, after buildi
 npm run check:performance      # alarm for large losses of speed, after building
 npm run test:drawers           # draws every grid scene with Canvas 2D and WebGL2 and compares them, in Chrome
 npm run test:gpu               # @kinepix/gpu checks that need a real browser (lifecycle, context loss, images, reduced motion)
-npm run parity                 # builds gpu + example and compares it with reference/prototype (Chrome or CHROME_PATH; --interaccion adds pointer/pulse captures when calling scripts/parity.mjs directly)
+npm run parity                 # builds gpu + example and compares it with reference/prototype (Chrome or CHROME_PATH; --interaction adds pointer/pulse captures when calling scripts/parity.mjs directly)
 npm run release:check          # full pre-publish gate: verify + docs check + pack dry-run + tarball verify + consumer smoke test
 ```
 
@@ -103,14 +103,14 @@ Everything under `entities/pixel-grid/internal/` is explicitly private runtime d
 
 - `src/react` is a second entry, `@kinepix/gpu/react` (`PixelField`, `usePixelField`, `useScrollProgress`), with React as an optional peer. It imports `@kinepix/gpu` as external so both entries share one engine. `progress` can be a function or ref read on every frame; the canvas has `pointer-events: none` and the pointer is read from the window.
 
-### React layer (`packages/react/src`)
+### Page layer (`packages/kinepix/src`) and React (`packages/react/src`)
 
-- `resolve.ts` is the heart: a pure function from the props of `PixelGrid` to the `config` and `influenceOptions` of `PixelGridEffect`. Layers, weakest first: preset, theme, props, state (`looks.ts` holds the data). It also chooses defaults that differ from the library because they work better in a page: masks fit, noise covers the canvas, reactive hover when an option needs it, transparent background.
-- `usePixelGrid.ts` creates the engine and the effect once and calls `effect.setOptions` when the resolved setup changes by value, so inline objects are fine. Only `quality` recreates. The pointer is read on the window and passed with `engine.getInput().setPointer`, because the canvas has `pointer-events: none`.
-- `PixelGrid.tsx` puts the canvas behind the content with a negative `z-index` inside an isolated container: no wrapper around `children`.
-- `handle.ts` is what `ref` exposes. `useScrollRipples.ts` and `useAppear.ts` are the page features.
-- A new effect or option of the library needs its prop in `types.ts` (and `EFFECTS` in `resolve.ts`). The playground test "every grid option reaches the library" fails if it gets lost.
-- Examples in `Docs/REACT.md` and the READMEs are compiled by `scripts/check-doc-examples.mjs`, part of `npm run typecheck`.
+- `resolve.ts` is the heart: a pure function from the options to the `config` and `influenceOptions` of `PixelGridEffect`. Layers, weakest first: preset, theme, options, state (`looks.ts` holds the data). It also chooses defaults that differ from the library because they work better in a page: masks fit, noise covers the canvas, reactive hover when an option needs it, transparent background.
+- `createPixelGrid.ts` creates the engine and the effect, and `apply()` brings them to the current options: `effect.setOptions` when the resolved setup changes by value, and `use(name, values, start)` for what is turned on and off by itself (pointer, ripples, scroll, `appear`, drawing). Options written inline are fine. Anything new that listens or observes must be undone in `destroy`.
+- The pointer is read on the window and passed with `engine.getInput().setPointer`, because the canvas is usually behind the content (`internal/backdrop.ts`, or `PixelGrid.tsx` in React: a negative `z-index` inside an isolated container).
+- In React, `usePixelGrid` only creates the grid, calls `setOptions` on every render and destroys it. Changing `quality` creates a new one.
+- A new effect or option of the library needs its entry in `types.ts` (and `EFFECTS` in `resolve.ts`). The playground test "every grid option reaches the library" fails if it gets lost.
+- The `ts` and `tsx` examples of the READMEs, and those of `Docs/REACT.md`, are compiled by `scripts/check-doc-examples.mjs`, part of `npm run typecheck`. `packages/gpu/README.md` is not.
 
 ### Config resolution pattern
 
@@ -135,7 +135,7 @@ Nearly everything follows the same shape: a `*Options` (all-optional, user-facin
 - `MIGRATION.md` — versioned history of breaking/behavioral changes, newest first; check this before assuming an option still works as originally shipped.
 - `Docs/REACT.md` — guide of `PixelGrid`, in Spanish; `packages/react/README.md` is the short one, in English.
 - `packages/gpu/README.md` — `@kinepix/gpu` guide, including when to use it instead of `PixelGridEffect`.
-- `CHANGELOG.md`, `RELEASE.md`, `RELEASE_CHECKLIST.md` — release notes and the exact publish order/workflow (`core` → `effects` → `gpu` → `react` → aggregate, enforced by dependency direction).
+- `CHANGELOG.md`, `RELEASE.md`, `RELEASE_CHECKLIST.md` — release notes and the exact publish order (`core` → `effects` → `gpu` → `kinepix` → `react`, enforced by dependency direction).
 - `BENCHMARKS.md` — benchmark suites and how to read results.
 
 ## Testing conventions

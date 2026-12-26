@@ -8,7 +8,7 @@ export interface Influence {
   priority: number;
   blendMode: BlendMode;
 
-  update(delta: number): void;   // ← IMPORTANTE
+  update(delta: number): void;   // ← required
   isAlive(): boolean;
 
   getBounds(): {

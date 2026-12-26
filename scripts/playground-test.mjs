@@ -39,7 +39,7 @@ async function open(browser, engine) {
     if (message.type() === "error" && !/favicon|Failed to load resource/.test(message.text())) fail(where, message.text().slice(0, 300));
   });
   await page.goto(url);
-  if (engine === "field") await page.getByRole("button", { name: "Campo GPU" }).click();
+  if (engine === "field") await page.getByRole("button", { name: "GPU field" }).click();
   await page.locator(".stage canvas").first().waitFor();
   return { page, at: (next) => { where = next; checks++; } };
 }
@@ -77,7 +77,7 @@ async function scenes(browser, engine) {
 /** Each worker sweeps its share of the options, so the whole run stays short. */
 async function sweeps(browser, engine, worker, workers) {
   const { page, at } = await open(browser, engine);
-  await page.getByRole("button", { name: "Barrido", exact: true }).click();
+  await page.getByRole("button", { name: "Sweep", exact: true }).click();
   const select = page.locator(".sheet-head select");
   const paths = await select.locator("option").evaluateAll((options) => options.map((option) => option.value));
   for (let i = worker; i < paths.length; i += workers) {
@@ -109,7 +109,7 @@ async function views(browser) {
     await setMode("stage.api", api);
     await page.waitForTimeout(600);
     await stage.locator("canvas").evaluate((canvas) => { canvas.dataset.same = "yes"; });
-    const cells = page.locator(".status div", { hasText: "Celdas" }).locator("dd");
+    const cells = page.locator(".status div", { hasText: "Cells" }).locator("dd");
     const initial = { gap: await gap.inputValue(), picture: await stage.screenshot(), cells: await cells.textContent() };
     await gap.fill("24");
     await page.waitForTimeout(900);
@@ -121,8 +121,8 @@ async function views(browser) {
   }
 
   at("drawing backends");
-  await page.locator(".scenes li > button:first-child", { hasText: "Grilla densa" }).click();
-  const backend = page.locator(".status div", { hasText: "Dibujo" }).locator("dd");
+  await page.locator(".scenes li > button:first-child", { hasText: "Dense grid" }).click();
+  const backend = page.locator(".status div", { hasText: "Drawing" }).locator("dd");
   await setMode("stage.drawer", "canvas2d");
   await backend.filter({ hasText: "Canvas 2D" }).waitFor();
   if (colors(await stage.screenshot()) < 4) fail("drawing backends", "Canvas 2D looks empty");
@@ -133,16 +133,16 @@ async function views(browser) {
   if (colors(await stage.screenshot()) < 4) fail("drawing backends", "WebGL2 looks empty");
 
   at("compare");
-  await page.getByRole("button", { name: "Comparar", exact: true }).click();
+  await page.getByRole("button", { name: "Compare", exact: true }).click();
   await page.locator('[data-path="grid.gap"] input[type=number]').fill("30");
   await page.waitForTimeout(600);
   const [a, b] = await Promise.all([0, 1].map((i) => page.locator(".compare .stage").nth(i).screenshot()));
   if (a.equals(b)) fail("compare", "both sides look the same after changing one");
 
   at("code");
-  await page.getByRole("button", { name: "Ver código" }).click();
+  await page.getByRole("button", { name: "View code" }).click();
   if (!(await page.locator(".code textarea").inputValue()).includes("gap={30}")) fail("code", "the changed option is missing");
-  await page.getByRole("button", { name: "Cerrar" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
 
   at("link");
   await page.waitForTimeout(400);
@@ -154,7 +154,7 @@ async function views(browser) {
 
   at("page scroll");
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.locator(".tabs button", { hasText: "Contenido" }).click();
+  await page.locator(".tabs button", { hasText: "Content" }).click();
   await setMode("mask.kind", "sequence");
   const extra = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
   if (extra > 0) fail("page scroll", `the page is ${extra} px taller than the window`);

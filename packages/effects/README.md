@@ -4,7 +4,7 @@
 
 > **Not yet published to npm.** See [Local Usage](../../README.md#local-usage-before-publishing).
 
-In React, use [`@kinepix/react`](../react/README.md), which also takes care of the size, the pointer and the WebGL2 drawing.
+**For a grid in a page, [`kinepix`](../kinepix/README.md) is simpler**, or [`@kinepix/react`](../react/README.md) in React: they take care of the size, the pointer and the WebGL2 drawing. Use this package to combine the grid with your own engine and entities.
 
 ## Install
 

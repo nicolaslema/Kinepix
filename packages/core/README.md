@@ -4,7 +4,7 @@ The engine behind [Kinepix](../../README.md): a fixed-step loop, a scene, a Canv
 
 > **Not yet published to npm.** See [Local Usage](../../README.md#local-usage-before-publishing).
 
-You need it to use [`@kinepix/effects`](../effects/README.md) without React, or to draw your own entities. In React, start with [`@kinepix/react`](../react/README.md).
+Use it to draw your own entities, or to combine them with [`@kinepix/effects`](../effects/README.md). For a grid in a page, start with [`kinepix`](../kinepix/README.md), or [`@kinepix/react`](../react/README.md) in React.
 
 ## Install
 

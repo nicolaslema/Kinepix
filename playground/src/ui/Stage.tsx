@@ -1,9 +1,8 @@
 import { Component, useCallback, useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
-import { Engine as CoreEngine } from "@kinepix/core";
-import { PixelGridEffect } from "@kinepix/effects";
-import { createGridDrawer, type GridDrawer, type PixelField as FieldInstance } from "@kinepix/gpu";
+import type { PixelField as FieldInstance } from "@kinepix/gpu";
 import { PixelField } from "@kinepix/gpu/react";
-import { PixelGrid, resolvePixelGridOptions, type PixelGridHandle, type PixelGridProps } from "@kinepix/react";
+import { PixelGrid, type PixelGridHandle, type PixelGridProps } from "@kinepix/react";
+import { createPixelGrid, type PixelGridEffect, type PixelGridInstance } from "kinepix";
 import { buildField, buildGrid, readValue, zoomGrid } from "../model/build";
 import { log } from "../model/log";
 import { startSeed } from "../model/seed";
@@ -48,7 +47,7 @@ class StageBoundary extends Component<{ children: ReactNode; setup: Values }, { 
     if (this.state.error && previous.setup !== this.props.setup) this.setState({ error: "" });
   }
   override render() {
-    return this.state.error ? <p className="stage-message">Esta configuración falló: {this.state.error}</p> : this.props.children;
+    return this.state.error ? <p className="stage-message">This setup failed: {this.state.error}</p> : this.props.children;
   }
 }
 
@@ -119,17 +118,19 @@ function GridStage({ values, probe, compact }: Omit<StageProps, "engine">) {
   }, [probe]);
   const onError = useCallback((error: Error) => log("error", error.message), []);
 
+  const vanillaProps = useMemo(() => ({ ...props, onError }), [props, onError]);
+
   let content: ReactNode;
   if (get("stage.api") === "vanilla") {
-    content = <VanillaGrid props={props} attach={attach} />;
+    content = <VanillaGrid props={vanillaProps} attach={attach} />;
   } else if (frame === "card") {
     content = (
       <div className="site">
         <PixelGrid {...props} ref={attach} onError={onError} style={{ width: "min(420px, 88%)", height: 280, borderRadius: 16 }}>
           <div className="site-card">
-            <strong>Plan de agosto</strong>
-            <span>El texto y el botón están encima del lienzo.</span>
-            <button type="button">Reservar lugar</button>
+            <strong>August plan</strong>
+            <span>The text and the button are over the canvas.</span>
+            <button type="button">Book a place</button>
           </div>
         </PixelGrid>
       </div>
@@ -137,66 +138,33 @@ function GridStage({ values, probe, compact }: Omit<StageProps, "engine">) {
   } else if (frame === "page") {
     content = (
       <div className="site-page">
-        <section><h2>Bajá para ver el lienzo</h2></section>
+        <section><h2>Scroll down to see the canvas</h2></section>
         <div className="site-band"><PixelGrid {...props} ref={attach} onError={onError} /></div>
-        <section><h2>Y volvé a subir</h2></section>
+        <section><h2>And back up again</h2></section>
       </div>
     );
   } else content = <PixelGrid {...props} ref={attach} onError={onError} />;
   return <div className="stage"><Seed>{content}</Seed></div>;
 }
 
-/** The same grid without React: Engine and PixelGridEffect used directly. */
+/** The same grid without React. */
 function VanillaGrid({ props, attach }: { props: PixelGridProps; attach: (grid: PixelGridHandle | null) => void }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
-  const effectRef = useRef<PixelGridEffect | null>(null);
-  const drawer = useRef<GridDrawer | null>(null);
-  const { quality, drawing = "auto" } = props;
-  const setup = useMemo(() => resolvePixelGridOptions(props), [props]);
-  const latest = useRef(setup);
-  latest.current = setup;
+  const gridRef = useRef<PixelGridInstance | null>(null);
+  const latest = useRef(props);
+  latest.current = props;
 
   useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return undefined;
-    const { clientWidth: width, clientHeight: height } = canvas;
-    const engine = new CoreEngine({ canvas, width, height, quality });
-    const effect = new PixelGridEffect(engine, width, height, latest.current.config, latest.current.influenceOptions);
-    effectRef.current = effect;
-    engine.addEntity(effect);
-    engine.start();
-    attach({
-      effect,
-      getStats() {
-        const { totalCells: cells, activeCells: active, activeRipples: ripples } = effect.getDebugSnapshot();
-        return { cells, active, ripples, fps: engine.getFPS(), drawing: drawer.current?.getBackend() ?? "canvas2d" };
-      }
-    } as PixelGridHandle);
-    const ripple = (event: MouseEvent) => effect.triggerRipple(event.offsetX, event.offsetY);
-    canvas.addEventListener("click", ripple);
-    const parent = canvas.parentElement as HTMLElement;
-    const observer = new ResizeObserver(() => {
-      effect.resize(parent.clientWidth, parent.clientHeight);
-      engine.resize(parent.clientWidth, parent.clientHeight);
-      engine.redraw();
-    });
-    observer.observe(parent);
+    if (!ref.current) return undefined;
+    const grid = createPixelGrid(ref.current, latest.current);
+    gridRef.current = grid;
+    attach(grid);
     return () => {
       attach(null);
-      observer.disconnect();
-      canvas.removeEventListener("click", ripple);
-      engine.destroy();
-      effectRef.current = null;
+      grid.destroy();
     };
-  }, [quality, attach]);
-
-  useEffect(() => {
-    drawer.current = drawing === "auto" ? createGridDrawer() : null;
-    effectRef.current?.setDrawer(drawer.current);
-  }, [quality, drawing]);
-
-  // Everything else changes live, without restarting the grid
-  useEffect(() => effectRef.current?.setOptions(setup.config, setup.influenceOptions), [setup]);
+  }, [props.quality, attach]);
+  useEffect(() => gridRef.current?.setOptions(props), [props]);
 
   return <canvas ref={ref} style={{ display: "block", width: "100%", height: "100%" }} />;
 }
@@ -240,11 +208,11 @@ function FieldStage({ values, probe, compact }: Omit<StageProps, "engine">) {
         adaptive={compact ? false : options.adaptive}
         progress={progress}
         onError={(error) => log("error", error.message)}
-        onQualityChange={(count) => log("info", `La cantidad se ajustó a ${count.toLocaleString("es-AR")} píxeles para mantener la fluidez.`)}
-        fallback={<p className="stage-message">Este navegador no tiene WebGL2.</p>}
+        onQualityChange={(count) => log("info", `The amount was set to ${count.toLocaleString("en-US")} pixels to keep it smooth.`)}
+        fallback={<p className="stage-message">This browser does not have WebGL2.</p>}
       />
       {mode === "scroll" && !compact && (
-        <div ref={scroller} className="field-scroll" tabIndex={0} aria-label="Zona de scroll"><div style={{ height: `${(last + 1) * 100}%` }} /></div>
+        <div ref={scroller} className="field-scroll" tabIndex={0} aria-label="Scroll area"><div style={{ height: `${(last + 1) * 100}%` }} /></div>
       )}
     </div>
   );

@@ -1,11 +1,11 @@
-import { resolvePixelGridOptions, type PixelGridProps } from "@kinepix/react";
+import type { PixelGridProps } from "@kinepix/react";
 import { buildField, buildGrid, cleanValues, readValue } from "./build";
 import { findImage } from "./images";
 import type { Engine, ShapeEntry, Values } from "./schema";
 
 /** Prints a value as a JavaScript literal. Embedded files become a placeholder path. */
 function literal(value: unknown, indent = 0): string {
-  if (typeof value === "string") return JSON.stringify(/^(data|blob):/.test(value) ? "/tu-imagen.png" : value);
+  if (typeof value === "string") return JSON.stringify(/^(data|blob):/.test(value) ? "/your-image.png" : value);
   if (value === null || typeof value !== "object") return String(value);
   const pad = "  ".repeat(indent + 1);
   const end = "  ".repeat(indent);
@@ -47,7 +47,7 @@ export function Demo() {
   return (
     <PixelGrid${attributes(shorten(buildGrid(values)))}${card ? `
     >
-      <h2>Tu contenido</h2>
+      <h2>Your content</h2>
     </PixelGrid>` : "\n    />"}
   );
 }
@@ -55,22 +55,13 @@ export function Demo() {
 }
 
 function gridVanilla(values: Values): string {
-  const props = buildGrid(values);
-  const { config, influenceOptions } = resolvePixelGridOptions(props);
-  const webgl = props.drawing !== "canvas2d";
-  return `import { Engine } from "@kinepix/core";
-import { PixelGridEffect } from "@kinepix/effects";${webgl ? `\nimport { createGridDrawer } from "@kinepix/gpu";` : ""}
+  const { debug: _debug, ...props } = buildGrid(values);
+  return `import { createPixelGrid } from "kinepix";
 
-const canvas = document.querySelector("canvas");
-const { clientWidth: width, clientHeight: height } = canvas;
-const engine = new Engine({ canvas, width, height${props.quality ? `, quality: "${props.quality}"` : ""} });
-
-const effect = new PixelGridEffect(engine, width, height, ${literal(config)}, ${literal(influenceOptions)});
-${webgl ? "effect.setDrawer(createGridDrawer());\n" : ""}
-engine.addEntity(effect);
-engine.start();
-${props.ripple === false ? "" : `canvas.addEventListener("click", (event) => effect.triggerRipple(event.offsetX, event.offsetY));
-`}`;
+// A canvas, or any element to put the grid behind its content
+const target = document.querySelector("#grid");
+const grid = createPixelGrid(target, ${literal(shorten(props))});
+`;
 }
 
 function fieldParts(values: Values) {
@@ -83,7 +74,7 @@ function fieldParts(values: Values) {
     if (entry.kind === "text") {
       used.add("textShape");
       return `textShape({
-    lines: ${literal((entry.text ?? "TEXTO").split("/").map((line) => line.trim()))},
+    lines: ${literal((entry.text ?? "TEXT").split("/").map((line) => line.trim()))},
     fontFamily: "sans-serif",
     colors: { ${["edge", "top", "bottom", "side", "sideFar"].map((key, i) => `${key}: ${literal(colors[i % colors.length])}`).join(", ")} },
     depth: ${Number(get("shapes.textDepth"))}
@@ -99,7 +90,7 @@ function fieldParts(values: Values) {
   const { shapes: _shapes, ...options } = buildField(values);
   return {
     imports: [...used],
-    setup: `${custom.size ? `// Definidas en playground/src/model/shapes.ts: ${[...custom].join(", ")}\n` : ""}const shapes = [\n  ${shapes.join(",\n  ")}\n];`,
+    setup: `${custom.size ? `// Defined in playground/src/model/shapes.ts: ${[...custom].join(", ")}\n` : ""}const shapes = [\n  ${shapes.join(",\n  ")}\n];`,
     options,
     count: list.length
   };
@@ -140,7 +131,7 @@ ${pointer ? `canvas.addEventListener("pointermove", (event) => field.setPointer(
 canvas.addEventListener("pointerleave", () => field.setPointer(null));
 ` : ""}${pulseOnPress ? `canvas.addEventListener("pointerdown", (event) => field.pulse([event.offsetX, event.offsetY]));
 ` : ""}
-// De 0 a shapes.length - 1
+// From 0 to shapes.length - 1
 field.setProgress(1);
 `;
 }
@@ -157,7 +148,7 @@ export function generateCode(engine: Engine, input: Values, format: CodeFormat):
 export function parseSetup(text: string): { engine: Engine; values: Values } {
   const data = JSON.parse(text) as { engine?: unknown; values?: Values };
   if ((data.engine !== "grid" && data.engine !== "field") || typeof data.values !== "object") {
-    throw new Error("Falta \"engine\" (grid o field) o \"values\".");
+    throw new Error("\"engine\" (grid or field) or \"values\" is missing.");
   }
   return { engine: data.engine, values: cleanValues(data.engine, data.values ?? {}) };
 }

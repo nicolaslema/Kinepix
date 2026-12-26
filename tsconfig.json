@@ -16,12 +16,27 @@
     "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": {
-      "@kinepix/core": ["packages/core/src/index.ts"],
-      "@kinepix/effects": ["packages/effects/src/index.ts"],
-      "@kinepix/gpu/react": ["packages/gpu/src/react/index.ts"],
-      "@kinepix/gpu": ["packages/gpu/src/index.ts"],
-      "@kinepix/react": ["packages/react/src/index.ts"]
+      "@kinepix/core": [
+        "packages/core/src/index.ts"
+      ],
+      "@kinepix/effects": [
+        "packages/effects/src/index.ts"
+      ],
+      "@kinepix/gpu/react": [
+        "packages/gpu/src/react/index.ts"
+      ],
+      "@kinepix/gpu": [
+        "packages/gpu/src/index.ts"
+      ],
+      "@kinepix/react": [
+        "packages/react/src/index.ts"
+      ],
+      "kinepix": [
+        "packages/kinepix/src/index.ts"
+      ]
     }
   },
-  "include": ["packages/kinepix/src"]
+  "include": [
+    "packages/kinepix/src"
+  ]
 }

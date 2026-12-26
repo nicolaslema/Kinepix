@@ -24,16 +24,16 @@ export function Panel({ engine, values, onSet, onReset, onSweep }: {
     : groups.filter((group) => group.tab === tab);
 
   return (
-    <aside className="panel" aria-label="Opciones">
+    <aside className="panel" aria-label="Options">
       <div className="panel-top">
-        <input type="search" placeholder="Buscar una opción" aria-label="Buscar una opción" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <input type="search" placeholder="Find an option" aria-label="Find an option" value={search} onChange={(event) => setSearch(event.target.value)} />
         {!query && (
-          <div className="tabs" role="group" aria-label="Secciones">
+          <div className="tabs" role="group" aria-label="Sections">
             {tabs.map((name) => {
               const count = changes(groups.filter((group) => group.tab === name)).length;
               return (
                 <button key={name} type="button" aria-pressed={name === tab} onClick={() => setTab(name)}>
-                  {name}{count > 0 && <span className="count" title={`${count} opciones cambiadas`}>{count}</span>}
+                  {name}{count > 0 && <span className="count" title={`${count} options changed`}>{count}</span>}
                 </button>
               );
             })}
@@ -49,10 +49,10 @@ export function Panel({ engine, values, onSet, onReset, onSweep }: {
             <section key={group.id} className="group">
               <header>
                 <h2>{group.title}</h2>
-                {changed.length > 0 && <button type="button" className="quiet" onClick={() => onReset(changed)}>Restablecer</button>}
+                {changed.length > 0 && <button type="button" className="quiet" onClick={() => onReset(changed)}>Reset</button>}
                 {group.toggle && <input type="checkbox" role="switch" aria-label={group.title} data-path={group.toggle.path} checked={on} onChange={(event) => onSet(group.toggle!.path, event.target.checked)} />}
               </header>
-              {group.hint && (!on || visible.length === 0 || group.tab === "Efectos") && <p className="hint">{group.hint}</p>}
+              {group.hint && (!on || visible.length === 0 || group.tab === "Effects") && <p className="hint">{group.hint}</p>}
               {visible.map((option) => (
                 <OptionRow
                   key={option.path} option={option} value={get(option.path)} changed={option.path in values}
@@ -62,7 +62,7 @@ export function Panel({ engine, values, onSet, onReset, onSweep }: {
             </section>
           );
         })}
-        {shown.length === 0 && <p className="hint">Ninguna opción coincide con “{search}”.</p>}
+        {shown.length === 0 && <p className="hint">No option matches “{search}”.</p>}
       </div>
     </aside>
   );

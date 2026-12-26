@@ -61,6 +61,7 @@ All notable changes to this project are documented in this file.
 - `Engine` and `PixelGridEffect` explain a missing canvas, engine or config, and a size that is not a number, instead of failing later.
 
 ### Added
+- **`createPixelGrid`, in `kinepix`: the grid without React, with the same options as `PixelGrid` and one call.** It works on a canvas or behind the content of any element, and follows its size, the pointer and the screen. `@kinepix/react` is now a thin layer over it, with the same props.
 - `Entity.getRenderVersion`: lets your own entities rest too. Without it they are drawn every frame, as before.
 - `depth`: the grid tilts towards the pointer with perspective, its big cells stand out, and pixels that travel fly over it. It is applied when drawing, with both drawings, so cells still react right under the pointer.
 - `"travel"` transition for mask sequences: the lit pixels of one mask fly to the ones of the next and keep their colors. It works with hover, breathing and the post-effects, to and from steps with two masks, and with both drawings.

@@ -67,7 +67,7 @@ export class InfluenceManager {
   }
 
   // ----------------------------------------
-  // GESTIÓN
+  // MANAGEMENT
   // ----------------------------------------
 
   add(influence: Influence): void {
@@ -299,7 +299,7 @@ export class InfluenceManager {
   }
 
   // ----------------------------------------
-  // COMPRESIÓN
+  // COMPRESSION
   // ----------------------------------------
 
   private compressField(buffer: PixelCellBuffer): void {

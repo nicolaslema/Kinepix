@@ -23,10 +23,8 @@ Two ways to use it, both for React and for plain JavaScript:
 ```bash
 npm install @kinepix/react   # PixelGrid, for React
 npm install @kinepix/gpu     # PixelField, for React or not
-npm install @kinepix/effects @kinepix/core   # the grid without React
+npm install kinepix          # the grid, without React
 ```
-
-`kinepix` is a single package with `core` and `effects` together.
 
 **Not yet published to npm.** These packages aren't on the public npm registry yet — the commands above describe the intended install once they are. Until then, see "Local Usage (Before Publishing)" below for how to consume this repo from another project today.
 
@@ -44,9 +42,10 @@ npm pack --pack-destination ./dist-packs -w @kinepix/core
 npm pack --pack-destination ./dist-packs -w @kinepix/effects
 npm pack --pack-destination ./dist-packs -w @kinepix/react
 npm pack --pack-destination ./dist-packs -w @kinepix/gpu
+npm pack --pack-destination ./dist-packs -w kinepix
 ```
 
-This produces `./dist-packs/kinepix-core-0.1.0.tgz`, `kinepix-effects-0.1.0.tgz`, `kinepix-react-0.1.0.tgz` and `kinepix-gpu-0.1.0.tgz` (version number matches whatever `package.json` currently has).
+This produces `./dist-packs/kinepix-core-0.1.0.tgz`, `kinepix-effects-0.1.0.tgz`, `kinepix-react-0.1.0.tgz`, `kinepix-gpu-0.1.0.tgz` and `kinepix-0.1.0.tgz` (version number matches whatever `package.json` currently has).
 
 ### 2. Install the tarballs together, in one command
 
@@ -57,12 +56,13 @@ npm install react react-dom \
   /path/to/kinepix-core-0.1.0.tgz \
   /path/to/kinepix-effects-0.1.0.tgz \
   /path/to/kinepix-gpu-0.1.0.tgz \
+  /path/to/kinepix-0.1.0.tgz \
   /path/to/kinepix-react-0.1.0.tgz
 ```
 
-**Install all four in a single `npm install` command, not one at a time.** `@kinepix/react`'s `package.json` declares the other three as regular `dependencies` — if you install only the React tarball by itself, npm falls back to resolving those from the public npm registry instead of using your local build. They have not been published there yet, so it would fail or, worse, pick up an unrelated package that uses the same name. Listing all the tarballs explicitly in one `npm install` call avoids this — npm resolves the internal `@kinepix/*` dependency links from what you gave it, not the registry.
+**Install all five in a single `npm install` command, not one at a time.** `@kinepix/react`'s `package.json` needs the others as regular `dependencies` — if you install only the React tarball by itself, npm falls back to resolving those from the public npm registry instead of using your local build. They have not been published there yet, so it would fail or, worse, pick up an unrelated package that uses the same name. Listing all the tarballs explicitly in one `npm install` call avoids this — npm resolves the internal `@kinepix/*` dependency links from what you gave it, not the registry.
 
-Only using the vanilla `@kinepix/core`/`@kinepix/effects` API (no React)? Drop the `react react-dom` and the React tarball from the command above.
+Without React? Drop the `react react-dom` and the React tarball from the command above.
 
 ### 3. Re-sync after making changes
 
@@ -84,33 +84,22 @@ export default function App() {
 
 It fills its container, updates live when a prop changes, and works in a Next.js App Router Server Component tree. See the **[`@kinepix/react` guide](packages/react/README.md)**.
 
-## Quick Start (Vanilla)
+## Quick Start (without React)
 
 ```ts
-import { Engine } from "@kinepix/core";
-import { PixelGridEffect } from "@kinepix/effects";
+import { createPixelGrid } from "kinepix";
 
-const canvas = document.getElementById("app") as HTMLCanvasElement;
-const width = 1000;
-const height = 700;
+const card = document.querySelector<HTMLElement>("#card")!;
+const grid = createPixelGrid(card, { preset: "card-soft", text: "HELLO" });
 
-const engine = new Engine({ canvas, width, height });
-const grid = new PixelGridEffect(engine, width, height, {
-  colors: ["#334155", "#475569", "#64748b"],
-  gap: 6,
-  expandEase: 0.08,
-  breathSpeed: 1
-});
-
-engine.addEntity(grid);
-engine.start();
+grid.ripple();
 ```
 
-Every option is in [`API.md`](API.md#options-of-the-grid).
+The same options as in React, behind the content of any element. See the **[`kinepix` guide](packages/kinepix/README.md)**.
 
 ## Which One Should I Use?
 
-- **`PixelGrid`** (React) / **`PixelGridEffect`**: pixels stay in a grid and react to the pointer. Light, several per page. For cards and backgrounds.
+- **`PixelGrid`** (React) / **`createPixelGrid`**: pixels stay in a grid and react to the pointer. Light, several per page. For cards and backgrounds.
 - **`PixelField`** (`@kinepix/gpu`): pixels travel in 3D between text, images and solids. WebGL2, one main scene per page, needs a fallback. For heroes and scroll stories.
 
 See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
@@ -119,14 +108,16 @@ See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
 
 - `@kinepix/core`: engine lifecycle, loop, scene, renderers, input.
 - `@kinepix/effects`: `PixelGridEffect`, masks, influences, timeline runtime.
-- `@kinepix/react`: the `PixelGrid` component and the `usePixelGrid` hook. Uses the other three.
+- `kinepix`: `createPixelGrid`, the grid ready for a page. Uses the ones above and `@kinepix/gpu`, and also exports `core` and `effects`.
+- `@kinepix/react`: the `PixelGrid` component and the `usePixelGrid` hook, a thin layer over `kinepix`.
 - `@kinepix/gpu`: WebGL2 pixel field, with React in `@kinepix/gpu/react`, and the WebGL2 drawing of the grid. Does not depend on the others.
 
 ## Documentation Map
 
 - `@kinepix/react` guide: `packages/react/README.md`. Longer, in Spanish, from simple to advanced: `Docs/REACT.md`
 - `@kinepix/gpu` guide (shapes, scroll, React, performance, accessibility): `packages/gpu/README.md`
-- Without React, and every option of the grid: `API.md`
+- `kinepix` guide, without React: `packages/kinepix/README.md`
+- The engine by hand, and every option of the grid: `API.md`
 - Migration notes: `MIGRATION.md`
 - Release notes: `CHANGELOG.md`
 - Benchmarks: `BENCHMARKS.md`

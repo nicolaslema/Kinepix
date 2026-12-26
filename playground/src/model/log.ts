@@ -31,7 +31,7 @@ export function captureLibraryMessages(): void {
   const warn = console.warn.bind(console);
   console.warn = (...args: unknown[]) => {
     const text = args.map(String).join(" ");
-    if (/^\[(PixelGridEffect|@kinepix)/.test(text)) queueMicrotask(() => log("warning", text));
+    if (/^\[(PixelGridEffect|@?kinepix)/.test(text)) queueMicrotask(() => log("warning", text));
     warn(...args);
   };
   window.addEventListener("error", (event) => log("error", event.message));

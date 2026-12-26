@@ -87,7 +87,7 @@ jobs:
 
       # Chrome comes with the runner image; everything is drawn by software
       - name: Visual Parity
-        run: npm run parity -- --interaccion
+        run: npm run parity -- --interaction
 
       - name: Upload Parity Captures
         if: failure()

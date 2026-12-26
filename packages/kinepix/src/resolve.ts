@@ -11,7 +11,7 @@ import type {
 } from "@kinepix/effects";
 import { isPlainObject, merge } from "./internal/data";
 import { BASE, PRESETS, STATES, THEMES } from "./looks";
-import type { EffectProps, ImageOptions, PixelGridStep, PixelGridTheme, TextOptions, Toggle, UsePixelGridOptions } from "./types";
+import type { EffectProps, ImageOptions, PixelGridStep, PixelGridTheme, TextOptions, Toggle, PixelGridOptions } from "./types";
 
 export interface PixelGridSetup {
   config: PixelGridConfig;
@@ -72,7 +72,7 @@ function toTimeline(steps: PixelGridStep[], autoplay = true, loop = true): Pixel
   return timelineSteps.length ? { enabled: true, autoplay, loop, items, steps: timelineSteps } : undefined;
 }
 
-function toMasks({ text, image, sequence }: UsePixelGridOptions): Partial<PixelGridConfig> {
+function toMasks({ text, image, sequence }: PixelGridOptions): Partial<PixelGridConfig> {
   const { steps, autoplay, loop } = Array.isArray(sequence) ? { steps: sequence } : (sequence ?? { steps: [] });
   if (steps?.length) return { maskTimeline: toTimeline(steps, autoplay, loop) };
   if (text && image) return { maskTimeline: toTimeline([{ text, image }], false, false) };
@@ -81,7 +81,7 @@ function toMasks({ text, image, sequence }: UsePixelGridOptions): Partial<PixelG
   return {};
 }
 
-function toNoise(noise: UsePixelGridOptions["noise"]): Partial<PixelGridConfig> {
+function toNoise(noise: PixelGridOptions["noise"]): Partial<PixelGridConfig> {
   // Without a radius it covers the canvas, instead of a small circle in the middle
   const cover = (layer: OrganicNoiseOptions): OrganicNoiseOptions =>
     layer.falloff === undefined && layer.radius === undefined ? { ...layer, falloff: "none" } : layer;
@@ -90,7 +90,7 @@ function toNoise(noise: UsePixelGridOptions["noise"]): Partial<PixelGridConfig> 
   return layer ? { organicNoise: layer.enabled ? cover(layer) : layer } : {};
 }
 
-function toTheme(theme: UsePixelGridOptions["theme"], systemIsDark: boolean): Partial<PixelGridConfig> {
+function toTheme(theme: PixelGridOptions["theme"], systemIsDark: boolean): Partial<PixelGridConfig> {
   if (!theme) return {};
   const { colors, background, hoverTint, rippleTint }: PixelGridTheme =
     typeof theme === "object" ? theme : THEMES[theme === "system" ? (systemIsDark ? "dark" : "light") : theme] ?? {};
@@ -106,7 +106,7 @@ function toTheme(theme: UsePixelGridOptions["theme"], systemIsDark: boolean): Pa
  * Turns the options of `PixelGrid` into the ones of `PixelGridEffect`. Layers, from weakest to
  * strongest: preset, theme, the options themselves, and state.
  */
-export function resolvePixelGridOptions(options: UsePixelGridOptions, systemIsDark = false): PixelGridSetup {
+export function resolvePixelGridOptions(options: PixelGridOptions, systemIsDark = false): PixelGridSetup {
   const { hover, ripple, magnetic, breathing, state } = options;
   const hoverOptions: HoverEffectsOptions = { ...toObject(hover), magnetic: toEnabled(magnetic) };
   const { trigger: _trigger, reactive, ...rippleOptions } = toObject(ripple) ?? {};

@@ -1,50 +1,50 @@
 import { palette, range, select, toggle, type Group } from "./schema";
 
 export const SHAPE_KINDS = [
-  ["landscape", "Paisaje"], ["text", "Texto"], ["image", "Imagen"], ["machine", "Máquina"], ["waves", "Mar"],
-  ["sphere", "Esfera"], ["torus", "Toro"], ["terrain", "Terreno"], ["galaxy", "Galaxia"]
+  ["landscape", "Landscape"], ["text", "Text"], ["image", "Image"], ["machine", "Machine"], ["waves", "Sea"],
+  ["sphere", "Sphere"], ["torus", "Torus"], ["terrain", "Terrain"], ["galaxy", "Galaxy"]
 ] as const;
 
 export const SHAPE_MOTIONS = [
-  ["own", "Con su movimiento"], ["still", "Quieta"], ["tilt", "Sigue al puntero"], ["spin", "Gira"], ["waves", "Ondula"], ["breathe", "Respira"]
+  ["own", "Its own motion"], ["still", "Still"], ["tilt", "Follows the pointer"], ["spin", "Spins"], ["waves", "Waves"], ["breathe", "Breathes"]
 ] as const;
 
 export const fieldGroups: Group[] = [
   {
-    id: "shapes", title: "Formas", tab: "Formas",
+    id: "shapes", title: "Shapes", tab: "Shapes",
     options: [
       {
-        type: "shapes", path: "shapes.list", label: "Recorrido",
+        type: "shapes", path: "shapes.list", label: "Journey",
         default: [{ kind: "landscape" }, { kind: "text", text: "KINEPIX" }, { kind: "machine" }, { kind: "waves" }]
       },
-      palette("shapes.palette", "Colores del texto y los sólidos", ["#fff6e6", "#5fe0e0", "#2f97b5", "#ff9452", "#d9623f"], { hint: "Borde, frente de arriba, frente de abajo, costado y fondo." }),
-      range("shapes.textDepth", "Grosor del texto", 0.07, 0.01, 0.4, 0.01),
-      toggle("shapes.stars", "Estrellas con los píxeles sobrantes", true)
+      palette("shapes.palette", "Colors of text and solids", ["#fff6e6", "#5fe0e0", "#2f97b5", "#ff9452", "#d9623f"], { hint: "Edge, top front, bottom front, side and back." }),
+      range("shapes.textDepth", "Text depth", 0.07, 0.01, 0.4, 0.01),
+      toggle("shapes.stars", "Stars with the spare pixels", true)
     ]
   },
   {
-    id: "journey", title: "Avance", tab: "Formas",
+    id: "journey", title: "Progress", tab: "Shapes",
     options: [
-      select("journey.mode", "Se controla con", "auto", [["auto", "El tiempo"], ["manual", "Un deslizador"], ["scroll", "El scroll"]]),
-      range("journey.seconds", "Segundos por forma", 4, 1, 12, 0.5, { unit: "s", when: (get) => get("journey.mode") === "auto" }),
-      range("journey.progress", "Avance", 0, 0, 1, 0.005, { when: (get) => get("journey.mode") === "manual" })
+      select("journey.mode", "Controlled by", "auto", [["auto", "Time"], ["manual", "A slider"], ["scroll", "Scroll"]]),
+      range("journey.seconds", "Seconds per shape", 4, 1, 12, 0.5, { unit: "s", when: (get) => get("journey.mode") === "auto" }),
+      range("journey.progress", "Progress", 0, 0, 1, 0.005, { when: (get) => get("journey.mode") === "manual" })
     ]
   },
   {
-    id: "field", title: "Campo", tab: "Campo",
+    id: "field", title: "Field", tab: "Field",
     options: [
-      range("field.count", "Píxeles", 80000, 1000, 300000, 1000),
-      { type: "color", path: "field.background", label: "Fondo y niebla", default: "#000000" },
-      toggle("field.pointer", "Reacciona al puntero", true),
-      toggle("field.pulseOnPress", "Pulso al presionar", true)
+      range("field.count", "Pixels", 80000, 1000, 300000, 1000),
+      { type: "color", path: "field.background", label: "Background and fog", default: "#000000" },
+      toggle("field.pointer", "Reacts to the pointer", true),
+      toggle("field.pulseOnPress", "Pulse on press", true)
     ]
   },
   {
-    id: "quality", title: "Calidad", tab: "Campo",
+    id: "quality", title: "Quality", tab: "Field",
     options: [
-      range("field.maxPixelRatio", "Densidad máxima", 2, 0.5, 3, 0.5),
-      toggle("field.adaptive", "Bajar píxeles si va lento", true),
-      select("field.reducedMotion", "Movimiento reducido", "auto", [["auto", "Según el sistema"], ["always", "Siempre"], ["never", "Nunca"]])
+      range("field.maxPixelRatio", "Highest density", 2, 0.5, 3, 0.5),
+      toggle("field.adaptive", "Fewer pixels if it is slow", true),
+      select("field.reducedMotion", "Reduced motion", "auto", [["auto", "Follow the system"], ["always", "Always"], ["never", "Never"]])
     ]
   }
 ];

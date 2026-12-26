@@ -8,7 +8,8 @@ export default defineConfig({
       "@kinepix/effects": resolve(__dirname, "packages/effects/src/index.ts"),
       "@kinepix/gpu/react": resolve(__dirname, "packages/gpu/src/react/index.ts"),
       "@kinepix/gpu": resolve(__dirname, "packages/gpu/src/index.ts"),
-      "@kinepix/react": resolve(__dirname, "packages/react/src/index.ts")
+      "@kinepix/react": resolve(__dirname, "packages/react/src/index.ts"),
+      kinepix: resolve(__dirname, "packages/kinepix/src/index.ts")
     }
   },
   test: {

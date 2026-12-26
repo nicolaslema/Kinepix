@@ -18,3 +18,20 @@ export function watchPixelRatio(onChange: () => void): () => void {
   watch();
   return stop;
 }
+
+export interface MediaWatcher {
+  readonly matches: boolean;
+  stop(): void;
+}
+
+/** Follows a media query. Never matches where `matchMedia` is missing. */
+export function watchMedia(query: string, onChange: () => void): MediaWatcher {
+  const media = window.matchMedia?.(query);
+  media?.addEventListener?.("change", onChange);
+  return {
+    get matches() {
+      return media?.matches ?? false;
+    },
+    stop: () => media?.removeEventListener?.("change", onChange)
+  };
+}

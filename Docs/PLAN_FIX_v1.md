@@ -14,12 +14,12 @@ Sale del análisis completo del 2026-12-24, sobre `develop` en `98e890e`. Contin
 ## Avance
 - [x] Etapa A: errores confirmados
 - [x] Etapa A2: reposo sin dibujo
-- [ ] Prueba en equipos reales
-- [ ] Etapa B: listo para publicar en `next`
-- [ ] Diseño de la API
-- [ ] Etapa C: entrada simple sin React
+- [x] Etapa B: paquetes listos
+- [x] Diseño de la API
+- [x] Etapa C: entrada simple sin React
 - [ ] Etapa D: extensiones y peso
 - [ ] Etapa E: crecimiento
+- [ ] Etapa final: publicar
 
 ---
 
@@ -88,15 +88,7 @@ Rama: `feature/fix-v1`. Va aparte porque es el cambio más delicado.
 
 ---
 
-## Prueba en equipos reales (a cargo tuyo)
-
-Apenas termine la etapa A, sin esperar a la B: es el mayor riesgo sin medir y puede cambiar las prioridades.
-
-- [ ] B13. Un Android, un iPhone, Safari y una computadora con placa integrada.
-
----
-
-## Etapa B: listo para publicar en `next`
+## Etapa B: paquetes listos
 
 ### Paquetes
 - [x] B1. Tipos separados para ESM y CommonJS en `exports`, incluido `@kinepix/gpu/react`. Hoy `publint` avisa en los cuatro paquetes.
@@ -107,8 +99,6 @@ Apenas termine la etapa A, sin esperar a la B: es el mayor riesgo sin medir y pu
 ### Versiones
 - [x] B4. Elegir la versión inicial (ver D3) y ordenar el changelog, que llega a 1.0.21 cuando los paquetes dicen 1.0.0.
   - Los cinco paquetes están en `0.1.0`, y `check:packages` falla si no coinciden. El historial de Pixel Engine pasó a `Docs/history/`.
-- [ ] B5. Changesets con los paquetes en grupo `fixed`, y publicación desde GitHub en vez de cinco comandos a mano.
-  - Preparado: `kinepix` ya está en `packages/kinepix`, porque Changesets no versiona la raíz del repo. La raíz ahora es privada.
 
 ### CI y calidad
 - [x] B6. Probar en Firefox y WebKit. WebKit ayuda, pero no reemplaza a Safari real.
@@ -122,34 +112,32 @@ Apenas termine la etapa A, sin esperar a la B: es el mayor riesgo sin medir y pu
   - Lo que instalan los usuarios tiene 0 vulnerabilidades. En las herramientas quedó 1 leve, de 25.
 
 ### Documentación
-- [ ] B10. Inglés como idioma principal para npm; decidir qué queda en español.
+- [x] B10. Inglés en todo el repo, menos en `Docs/`. También el playground y los ejemplos.
 - [x] B11. `CONTRIBUTING.md`, `SECURITY.md` y plantillas de issues.
 - [x] B12. Actualizar `Docs/pixel-engine.md`, que está fuera del repo y quedó en la etapa anterior.
 
-### A cargo tuyo
-- [ ] B14. Organización en npm e imagen del README.
-
-**Listo cuando:** un proyecto nuevo instala desde `next` y funciona, sin avisos de empaquetado.
 
 ---
 
 ## Diseño de la API
 
+Aprobado el 2026-12-26: [`DISENO_API.md`](DISENO_API.md).
+
 Un documento corto, antes de programar C: C1 fija cómo se pasan las opciones y D-5 podría cambiarlo. Se frena hasta tener aprobación.
 
-- [ ] Cómo se pasan los efectos: por nombre o importados (D-5).
-- [ ] Forma de `defineEffect` y qué partes del buffer son públicas (D-1 y D-4).
-- [ ] Dónde vive `createPixelGrid` (decisión D4).
+- [x] Cómo se pasan los efectos: por nombre (D-5).
+- [x] Forma de `defineEffect` y qué partes del buffer son públicas (D-1 y D-4).
+- [x] Dónde vive `createPixelGrid`: en `kinepix`.
 
 ---
 
 ## Etapa C: entrada simple sin React
 
-- [ ] C1. `createPixelGrid(canvas, opciones)`, con las mismas opciones que `PixelGrid`. Resuelve tamaño, densidad, puntero, pausa fuera de pantalla y dibujo automático.
-- [ ] C2. Mover ahí presets, temas, estados y la resolución de opciones. `resolve.ts` y `looks.ts` ya no usan React.
-- [ ] C3. Separar de React la lógica de `useAppear` y `useScrollRipples`.
-- [ ] C4. Dejar `@kinepix/react` como una capa fina encima, sin cambiar sus props.
-- [ ] C5. Guía sin React, con ejemplos que se compilan.
+- [x] C1. `createPixelGrid(canvas, opciones)`, con las mismas opciones que `PixelGrid`. Resuelve tamaño, densidad, puntero, pausa fuera de pantalla y dibujo automático.
+- [x] C2. Mover ahí presets, temas, estados y la resolución de opciones. `resolve.ts` y `looks.ts` ya no usan React.
+- [x] C3. Separar de React la lógica de `useAppear` y `useScrollRipples`.
+- [x] C4. Dejar `@kinepix/react` como una capa fina encima, sin cambiar sus props.
+- [x] C5. Guía sin React, con ejemplos que se compilan: `packages/kinepix/README.md`.
 
 **Listo cuando:** las pruebas actuales de React pasan sin cambios y la misma escena se arma sin React con una sola llamada.
 
@@ -160,11 +148,11 @@ Un documento corto, antes de programar C: C1 fija cómo se pasan las opciones y 
 Cambia la API, así que va antes de la 1.0.
 
 - [ ] D-1. `defineEffect`: efectos propios. Partir de la interfaz interna `PixelGridPostEffect`.
-- [ ] D-2. Influencias propias dentro de `PixelGridEffect`. Hoy se exportan las piezas, pero no se pueden sumar.
-- [ ] D-3. `defineTransition` y `defineNoise`.
+- [ ] (en espera) D-2. Influencias propias dentro de `PixelGridEffect`. Hoy se exportan las piezas, pero no se pueden sumar.
+- [ ] (en espera) D-3. `defineTransition` y `defineNoise`.
 - [ ] D-4. Definir qué partes del buffer de celdas son públicas y estables.
-- [ ] D-5. Efectos importables por separado. Hoy `PixelGrid` suma 42 KB (minificado y gzip, sin React) aunque se use uno solo. Los 11 efectos son cerca del 10% del código, y con ruido, viaje y profundidad se llega al 20%.
-- [ ] D-6. Un esquema único de opciones que genere tipos, validación, documentación y controles del playground.
+- [ ] D-5. Bajar el peso. Los efectos siguen por nombre; mirar la validación y cargar el dibujo con WebGL2 solo cuando hace falta. Hoy `PixelGrid` suma 42 KB (minificado y gzip, sin React) aunque se use uno solo. Los 11 efectos son cerca del 10% del código, y con ruido, viaje y profundidad se llega al 20%.
+- [ ] (en espera) D-6. Un esquema único de opciones que genere tipos, validación, documentación y controles del playground.
 
 **Listo cuando:** un efecto de ejemplo, fuera del repo, funciona con Canvas 2D y WebGL2, y una grilla sin efectos pesa menos que hoy.
 
@@ -183,12 +171,26 @@ Cambia la API, así que va antes de la 1.0.
 
 ---
 
+## Etapa final: publicar
+
+Todo lo que tiene que ver con npm y con equipos reales, junto y al final.
+
+- [ ] B13. Probar en un Android, un iPhone, Safari y una computadora con placa integrada.
+- [ ] B14. Organización en npm e imagen del README.
+- [ ] B5. Changesets con los paquetes en grupo `fixed`, y publicación desde GitHub en vez de cinco comandos a mano.
+  - Preparado: `kinepix` ya está en `packages/kinepix`, porque Changesets no versiona la raíz del repo. La raíz ahora es privada.
+- [ ] Revisar los README: instalación desde npm, sin los avisos de "todavía no publicado".
+
+**Listo cuando:** un proyecto nuevo instala desde `next` y funciona, sin avisos de empaquetado.
+
+---
+
 ## Decisiones pendientes
 
 - **D1. Qué hace `removeEntity` (A5).** Aplicada: libera los recursos, con `{ keep: true }` para conservarlos si la entidad se va a volver a agregar.
 - **D2. Qué hace el motor ante un error (A6).** Aplicada: se detiene de forma limpia, informa el error y permite `start()` de nuevo.
 - **D3. Versión inicial (B4).** Aplicada: `0.1.0`, con la etiqueta `next`, hasta terminar la etapa D.
-- **D4. Dónde vive `createPixelGrid` (C1).** Recomiendo un paquete propio, porque necesita `core`, `effects` y `gpu`. Se cierra en el diseño de la API.
+- **D4. Dónde vive `createPixelGrid` (C1).** Aplicada: en `kinepix`, sin sumar un paquete.
 
 ## Fuera de este plan
 WebGPU, Web Workers y cálculo en la placa. Las mediciones de `RENDIMIENTO.md` no los justifican; se reabre si un celular real va lento.
