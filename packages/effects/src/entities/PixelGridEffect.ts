@@ -135,6 +135,10 @@ export class PixelGridEffect extends Entity {
     this.runtime.render(renderer, alpha);
   }
 
+  override getRenderVersion(): number | null {
+    return this.runtime.getRenderVersion();
+  }
+
   /**
    * Draws the cells with another backend, such as `createGridDrawer()` of `@kinepix/gpu`. Null
    * goes back to Canvas 2D. The effect disposes the drawer when it is replaced or destroyed.

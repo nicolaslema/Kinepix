@@ -11,6 +11,8 @@ interface FrameGateParams {
 export interface FrameGate {
   /** True when computing this frame would leave every cell exactly as it is. */
   canSkip(delta: number): boolean;
+  /** True when every cell is where it was in the previous frame. */
+  isSettled(): boolean;
   /** Call after computing a frame. */
   finish(buffer: PixelCellBuffer): void;
   /** Call when options or the grid itself change. */
@@ -39,6 +41,8 @@ export function createFrameGate({ pointer, getInfluencesVersion, isStill }: Fram
       settled = false;
       return false;
     },
+
+    isSettled: () => settled,
 
     finish(buffer) {
       active = hasActiveCells(buffer);

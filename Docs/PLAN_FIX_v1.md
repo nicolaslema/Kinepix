@@ -13,7 +13,7 @@ Sale del análisis completo del 2026-12-24, sobre `develop` en `98e890e`. Contin
 
 ## Avance
 - [x] Etapa A: errores confirmados
-- [ ] Etapa A2: reposo sin dibujo
+- [x] Etapa A2: reposo sin dibujo
 - [ ] Prueba en equipos reales
 - [ ] Etapa B: listo para publicar en `next`
 - [ ] Diseño de la API
@@ -77,13 +77,14 @@ Rama: `feature/fix-v1`. Los errores se reprodujeron en Chrome, salvo donde se ac
 
 ## Etapa A2: reposo sin dibujo
 
-Rama: `feature/idle-draw`. Va aparte porque es el cambio más delicado.
+Rama: `feature/fix-v1`. Va aparte porque es el cambio más delicado.
 
-- [ ] **A9. Redibujo en reposo.** Una grilla quieta se dibuja igual en cada cuadro, con Canvas 2D y con WebGL2.
+- [x] **A9. Redibujo en reposo.** Una grilla quieta se dibuja igual en cada cuadro, con Canvas 2D y con WebGL2.
   - Medido con Canvas 2D: unos 65.000 rectángulos por segundo con un texto quieto en 400 × 400.
   - Con WebGL2 no se reenvían las celdas, pero se dibuja y se copia el resultado. En Firefox esa copia cuesta unos 15 ms a pantalla completa.
   - Arreglo: no limpiar ni dibujar si nada cambió. Cuidado con otras entidades, tareas del `Scheduler` y la cámara.
   - Listo cuando: en reposo no hay dibujo con ninguno de los dos, y todo vuelve al mover el puntero, cambiar opciones o tamaño.
+  - Resultado, en Chrome: cero dibujo en reposo con los dos. La captura en reposo es idéntica a la redibujada. Las entidades propias se dibujan siempre, salvo que implementen `getRenderVersion`.
 
 ---
 

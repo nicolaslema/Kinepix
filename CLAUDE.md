@@ -69,6 +69,7 @@ npx vitest run packages/effects/src/entities/pixel-grid/visual-baseline.test.ts 
 - `quality` (`"low" | "medium" | "high"` on `EngineOptions`) selects loop-tuning defaults (`fixedTimeStep`/`maxDelta`/`maxUpdatesPerFrame`); explicit `loop` options always override quality defaults. Inspect via `engine.getQuality()` / `engine.getLoopTuning()`.
 - `Scheduler` runs registered tasks in six ordered phases per frame: `preUpdate → update → postUpdate → preRender → render → postRender`, each phase sorted by `priority` then registration order. `Engine.update()`/`render()` interleave `Scene.update/render` between the scheduler phases.
 - `Scene`/`Entity` is a flat entity list with `update(delta)` / `render(renderer, alpha)` / `onDestroy()` lifecycle — no hierarchy/transform tree beyond `Transform.ts`.
+- Frames that would look the same are not drawn (`DrawnFrame.ts`): every active entity must return the number of the last frame from `getRenderVersion`, with the same camera, background and size, and no drawing tasks in the scheduler. The default is `null`, always drawn. Anything new that changes what `PixelGridEffect` draws must change `picture` or set `moving` in the runtime controller.
 - `IRenderer`/`Renderer`/`Canvas2DRenderer` abstract the draw target; only a Canvas2D implementation exists today (`rendererFactory` in `EngineOptions` allows swapping it).
 
 ### Effects layer (`packages/effects/src`)
