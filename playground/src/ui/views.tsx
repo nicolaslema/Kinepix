@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { findOption, groupsFor } from "../model/build";
+import { copyText } from "../model/clipboard";
 import { generateCode, parseSetup, type CodeFormat } from "../model/code";
 import { clearLog, useLog } from "../model/log";
 import type { Scene } from "../model/scenes";
@@ -137,7 +138,7 @@ export function CodeDialog({ engine, values, onClose, onApply }: {
       </header>
       <textarea readOnly={kind !== "json"} spellCheck={false} aria-label="Code" value={draft ?? code} onChange={(event) => setDraft(event.target.value)} />
       <footer>
-        <button type="button" className="primary" onClick={() => navigator.clipboard.writeText(draft ?? code).then(() => setMessage("Copied."), () => setMessage("The browser did not allow copying. Select the text."))}>Copy</button>
+        <button type="button" className="primary" onClick={() => copyText(draft ?? code).then(() => setMessage("Copied."), () => setMessage("The browser did not allow copying. Select the text."))}>Copy</button>
         {kind === "json" && <button type="button" onClick={apply}>Apply</button>}
         <span role="status">{message || (kind === "json" ? "You can also paste a setup and apply it." : "It only includes what you changed.")}</span>
       </footer>

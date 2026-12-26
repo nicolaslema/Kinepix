@@ -1,4 +1,5 @@
 import { useDeferredValue, useEffect, useReducer, useRef, useState } from "react";
+import { copyText } from "./model/clipboard";
 import { clearLog } from "./model/log";
 import { scenesFor, type Scene } from "./model/scenes";
 import type { Engine } from "./model/schema";
@@ -74,7 +75,7 @@ export function App() {
   };
   const share = () => {
     const url = `${location.origin}${location.pathname}#${encode(state)}`;
-    navigator.clipboard.writeText(url).then(() => setNotice("Link copied."), () => setNotice("Copy the link from the address bar."));
+    copyText(url).then(() => setNotice("Link copied."), () => setNotice("Copy the link from the address bar."));
   };
   const origin = findScene(setup.scene, saved);
   const edited = !origin || JSON.stringify(origin.values) !== JSON.stringify(setup.values);

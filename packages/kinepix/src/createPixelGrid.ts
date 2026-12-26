@@ -9,6 +9,7 @@ import { followPointer, onTrigger } from "./internal/pointer";
 import { sendScrollRipples } from "./internal/scroll-ripples";
 import { watchMedia, watchPixelRatio } from "./internal/watch";
 import { getGridLabel } from "./label";
+import { getLegibleGap } from "./legible-gap";
 import { resolvePixelGridOptions } from "./resolve";
 import type { PixelGridOptions, PixelGridProgress } from "./types";
 
@@ -63,22 +64,24 @@ function startGrid(canvas: HTMLCanvasElement, initial: PixelGridOptions, onDestr
   let destroyed = false;
   let started = true;
   let inView = true;
+  // Kept, because reading it from the canvas on every change could make the page compute its layout
+  let [width, height] = [canvas.clientWidth, canvas.clientHeight];
   let drawer: GridDrawer | null = null;
 
   const dark = watchMedia("(prefers-color-scheme: dark)", () => apply());
   const reduced = watchMedia("(prefers-reduced-motion: reduce)", () => apply());
   const stops: Array<() => void> = [dark.stop, reduced.stop];
-  const resolve = () => ({
-    ...resolvePixelGridOptions(options, dark.matches),
-    reducedMotion: options.reducedMotion === "always" || (options.reducedMotion !== "never" && reduced.matches)
-  });
+  const resolve = () => {
+    const setup = resolvePixelGridOptions(options, dark.matches);
+    if (options.legibleText !== false) setup.config.gap = getLegibleGap(setup.config, width, height);
+    return { ...setup, reducedMotion: options.reducedMotion === "always" || (options.reducedMotion !== "never" && reduced.matches) };
+  };
   const getPixelRatio = (): number => Math.min(options.maxPixelRatio ?? 2, window.devicePixelRatio || 1);
 
   let applied = resolve();
   let engine: Engine;
   let effect: PixelGridEffect;
   try {
-    const [width, height] = [canvas.clientWidth, canvas.clientHeight];
     engine = new Engine({
       canvas, width, height, quality: options.quality, devicePixelRatio: getPixelRatio(), clearColor: null,
       rendererFactory: (element) => new Canvas2DRenderer(element, { setStyle: false })
@@ -102,8 +105,9 @@ function startGrid(canvas: HTMLCanvasElement, initial: PixelGridOptions, onDestr
     else engine.stop();
   };
   const resize = (): void => {
-    const [width, height] = [canvas.clientWidth, canvas.clientHeight];
+    [width, height] = [canvas.clientWidth, canvas.clientHeight];
     effect.resize(width, height);
+    applySetup(); // the gap can depend on the size
     engine.resize(width, height, getPixelRatio());
     engine.redraw(); // resizing clears the canvas, and the next frame comes after painting
   };
@@ -112,7 +116,6 @@ function startGrid(canvas: HTMLCanvasElement, initial: PixelGridOptions, onDestr
     engine,
     effect,
     ripple(point) {
-      const { width, height } = engine.getSize();
       const [x, y] = point ?? [width / 2, height / 2];
       effect.triggerRipple(x, y);
     },
@@ -163,13 +166,17 @@ function startGrid(canvas: HTMLCanvasElement, initial: PixelGridOptions, onDestr
     features.set(name, { values, stop: start() });
   };
 
+  function applySetup(): void {
+    const next = resolve();
+    if (isEqual(applied, next)) return;
+    applied = next;
+    effect.setOptions(next.config, next.influenceOptions);
+  }
+
   /** Brings the grid to the current options. They are often written inline: only what changed is applied. */
   function apply(): void {
-    const next = resolve();
-    if (!isEqual(applied, next)) {
-      applied = next;
-      effect.setOptions(next.config, next.influenceOptions);
-    }
+    applySetup();
+    const { reducedMotion } = applied;
     const { drawing = "auto", maxPixelRatio = 2, pointer = true, ripple, scrollRipples, appear } = options;
     const trigger = ripple === false ? "none" : ((typeof ripple === "object" ? ripple.trigger : undefined) ?? "click");
 
@@ -197,8 +204,8 @@ function startGrid(canvas: HTMLCanvasElement, initial: PixelGridOptions, onDestr
       options.onRipple?.(point);
     })));
     use("scroll", scrollRipples, () => (scrollRipples ? sendScrollRipples(canvas, grid, scrollRipples === true ? {} : scrollRipples) : undefined));
-    use("appear", [appear, next.reducedMotion], () =>
-      (appear ? appearOnScreen(canvas, grid, appear === true ? {} : appear, next.reducedMotion) : undefined));
+    use("appear", [appear, reducedMotion], () =>
+      (appear ? appearOnScreen(canvas, grid, appear === true ? {} : appear, reducedMotion) : undefined));
   }
 
   if (typeof ResizeObserver !== "undefined") {

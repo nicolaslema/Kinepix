@@ -49,6 +49,7 @@ export const gridGroups: Group[] = [
       palette("grid.colors", "Colors", ["#334155", "#475569", "#64748b"]),
       { type: "color", path: "grid.canvasBackground", label: "Background", default: "#000000" },
       range("grid.gap", "Gap", 7, 3, 40, 1, { unit: "px", hint: "A smaller gap means more cells and more work." }),
+      toggle("canvas.legibleText", "Readable text on phones", true, { hint: "On narrow canvases, uses a smaller gap if the text could not be read." }),
       range("grid.expandEase", "Growth speed", 0.08, 0.01, 1, 0.01),
       range("grid.breathSpeed", "Base rhythm", 1, 0.1, 5, 0.1),
       select("react.preset", "Library preset", "minimal", [["minimal", "minimal"], ["card-soft", "card-soft"], ["card-ripple", "card-ripple"], ["hero-image", "hero-image"]])

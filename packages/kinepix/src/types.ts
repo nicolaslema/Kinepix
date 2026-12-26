@@ -130,6 +130,11 @@ export interface PixelGridOptions extends EffectProps {
   background?: string | null;
   /** Distance between cells in pixels. Default `7`. */
   gap?: number;
+  /**
+   * On canvases narrower than 600 pixels, like the ones of a phone, uses a smaller `gap` if the
+   * texts could not be read, down to `4`. Default `true`.
+   */
+  legibleText?: boolean;
   /** How fast cells grow, per 1/60 s. Default `0.08`. */
   expandEase?: number;
   /** Base pace of the breathing. Default `1`. */

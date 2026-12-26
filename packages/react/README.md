@@ -34,7 +34,7 @@ Features take `true`, `false`, or an object with their values: `ripple={{ speed:
 
 | Group | Props |
 |---|---|
-| Look | `preset`, `theme`, `state`, `colors`, `background`, `gap`, `expandEase`, `breathSpeed` |
+| Look | `preset`, `theme`, `state`, `colors`, `background`, `gap`, `legibleText`, `expandEase`, `breathSpeed` |
 | Content | `text`, `image`, `sequence`, `children` |
 | Interaction | `hover`, `magnetic`, `ripple`, `pointer` |
 | Ambient | `breathing`, `noise`, `depth` |
