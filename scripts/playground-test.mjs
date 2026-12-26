@@ -28,6 +28,8 @@ let checks = 0;
 const fail = (where, what) => {
   failures.push(`${where}: ${what}`);
   console.log(`FAIL  ${where}: ${what}`);
+  // Shows it in the summary of the run on GitHub, without opening the log
+  if (process.env.GITHUB_ACTIONS) console.log(`::error title=Playground::${where}: ${what}`.replace(/\r?\n/g, " "));
 };
 
 async function open(browser, engine) {
@@ -68,7 +70,8 @@ async function scenes(browser, engine) {
     await page.waitForTimeout(700);
     const picture = await stage.screenshot(shots ? { path: join(shots, `${engine}-${i}.png`) } : {});
     if (colors(picture) < 4) fail(`${engine} scene "${name}"`, "the canvas looks empty");
-    const warnings = await page.locator(".log li").allTextContents();
+    // On a slow computer the field lowers its pixels and says so, which is not a problem
+    const warnings = await page.locator(".log li:not(.is-info)").allTextContents();
     if (warnings.length) fail(`${engine} scene "${name}"`, warnings.join(" | "));
   }
   await page.close();
@@ -112,10 +115,11 @@ async function views(browser) {
     const cells = page.locator(".status div", { hasText: "Cells" }).locator("dd");
     const initial = { gap: await gap.inputValue(), picture: await stage.screenshot(), cells: await cells.textContent() };
     await gap.fill("24");
+    const changed = await cells.filter({ hasNotText: initial.cells }).waitFor({ timeout: 10_000 }).then(() => true, () => false);
     await page.waitForTimeout(900);
     const after = await stage.screenshot();
     if (colors(after) < 4 || initial.picture.equals(after)) fail(`live options: ${api}`, "the new gap is not drawn");
-    if ((await cells.textContent()) === initial.cells) fail(`live options: ${api}`, "the number of cells did not change");
+    if (!changed) fail(`live options: ${api}`, "the number of cells did not change");
     if ((await stage.locator("canvas").getAttribute("data-same")) !== "yes") fail(`live options: ${api}`, "the canvas was created again");
     await gap.fill(initial.gap);
   }
@@ -181,6 +185,8 @@ async function work() {
     const browser = await launch();
     try {
       await task(browser);
+    } catch (error) {
+      fail("the test stopped", error.message);
     } finally {
       await browser.close();
     }
