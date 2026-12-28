@@ -16,6 +16,6 @@ export function computeHoverFalloff(
   const ny = Math.abs(dy) / options.radiusY;
 
   const distance = Math.sqrt(nx * nx + ny * ny);
-  if (distance >= 1) return 0;
+  if (!(distance < 1)) return 0; // also NaN, which a radius of 0 gives at the center
   return 1 - smoothstep(0, 1, distance);
 }

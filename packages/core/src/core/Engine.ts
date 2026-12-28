@@ -1,7 +1,8 @@
 import { GameLoop } from "./GameLoop";
+import { DrawnFrame } from "./DrawnFrame";
 import { EngineLoopOptions, EngineOptions, QualityLevel } from "./types";
 import { Renderer } from "../renderers/Renderer";
-import { Scene } from "../scene/Scene";
+import { Scene, type RemoveEntityOptions } from "../scene/Scene";
 import { Entity } from "../scene/Entity";
 import { InputSystem } from "../input/InputSystem";
 import { Time } from "./Time";
@@ -10,6 +11,7 @@ import { Camera2D } from "../renderers/Camera2D";
 import { IRenderer } from "../renderers/IRenderer";
 
 export class Engine {
+  private readonly canvas: HTMLCanvasElement;
   private renderer: IRenderer;
   private loop: GameLoop;
   private scene: Scene;
@@ -23,9 +25,12 @@ export class Engine {
   private dpr: number;
   private width: number;
   private height: number;
+  /** True when the context may have lost its scale, or kept transforms from a drawing error. */
+  private contextIsDirty = false;
+  private readonly drawnFrame = new DrawnFrame();
 
   // ==============================
-  // Mouse State (expuesto para influences)
+  // Mouse State (read by the influences)
   // ==============================
 
   public mouse = {
@@ -35,15 +40,20 @@ export class Engine {
     down: false
   };
 
-  constructor(private options: EngineOptions) {
+  constructor(options: EngineOptions) {
     const { canvas, width, height, rendererFactory, loop } = options;
+
+    if (typeof canvas?.getContext !== "function") {
+      throw new Error("Engine needs a canvas element. In React, create it inside an effect, once the canvas is mounted.");
+    }
+    checkSize(width, height);
 
     this.width = width;
     this.height = height;
-    this.clearColor = options.clearColor ?? "black";
+    this.clearColor = options.clearColor === undefined ? "black" : options.clearColor;
     this.quality = options.quality ?? "medium";
     this.loopTuning = resolveLoopTuning(this.quality, loop);
-    this.dpr = Math.max(1, options.devicePixelRatio ?? window.devicePixelRatio ?? 1);
+    this.dpr = Math.max(1, resolvePositiveNumber(options.devicePixelRatio, window.devicePixelRatio || 1));
 
     this.renderer = rendererFactory
       ? rendererFactory(canvas)
@@ -54,6 +64,8 @@ export class Engine {
     this.scheduler = new Scheduler();
     this.camera = new Camera2D();
     this.renderer.resize(width, height, this.dpr);
+    this.canvas = canvas;
+    canvas.addEventListener?.("contextrestored", this.handleContextRestored);
 
     this.loop = new GameLoop((deltaTime: number) => {
       this.update(deltaTime);
@@ -62,7 +74,7 @@ export class Engine {
       maxDelta: this.loopTuning.maxDelta,
       maxUpdatesPerFrame: this.loopTuning.maxUpdatesPerFrame,
       onRender: (alpha: number, renderDelta: number) => {
-        this.render(alpha, renderDelta);
+        if (this.needsDrawing()) this.render(alpha, renderDelta);
       },
       getTimeScale: () => this.time.timeScale
     });
@@ -87,7 +99,33 @@ export class Engine {
     this.scheduler.runPhase("postUpdate", fixedSimulationDelta, 1);
   }
 
+  /** False when the canvas already shows what would be drawn. */
+  private needsDrawing(): boolean {
+    const { scheduler, camera } = this;
+    const changed = this.drawnFrame.update(this.scene.getEntities(), [camera.x, camera.y, camera.zoom, this.clearColor]);
+    return changed || this.contextIsDirty ||
+      scheduler.hasTasks("preRender") || scheduler.hasTasks("render") || scheduler.hasTasks("postRender");
+  }
+
+  /** The browser took the canvas back, for example to free graphics memory, and returned it empty. */
+  private readonly handleContextRestored = (): void => {
+    this.contextIsDirty = true;
+  };
+
   private render(alpha = 1, renderDelta = 0): void {
+    if (this.contextIsDirty) {
+      this.renderer.resize(this.width, this.height, this.dpr); // gives the context back as new
+      this.contextIsDirty = false;
+    }
+    try {
+      this.draw(alpha, renderDelta);
+    } catch (error) {
+      this.contextIsDirty = true;
+      throw error;
+    }
+  }
+
+  private draw(alpha: number, renderDelta: number): void {
     this.time.updateRender(renderDelta);
     const ctx = this.renderer.getContext();
 
@@ -109,6 +147,7 @@ export class Engine {
   // Public API
   // ==============================
 
+  /** Also starts again after an error in a frame, which stops the engine. */
   start(): void {
     this.loop.start();
   }
@@ -119,9 +158,13 @@ export class Engine {
 
   destroy(): void {
     this.stop();
-    this.scene.destroy();
-    this.input.destroy();
-    this.renderer.destroy?.();
+    this.canvas.removeEventListener?.("contextrestored", this.handleContextRestored);
+    try {
+      this.scene.destroy();
+    } finally {
+      this.input.destroy();
+      this.renderer.destroy?.();
+    }
   }
 
   // ==============================
@@ -132,8 +175,9 @@ export class Engine {
     this.scene.add(entity);
   }
 
-  removeEntity(entity: Entity): void {
-    this.scene.remove(entity);
+  /** Also destroys the entity. With `keep`, it can be added again, and destroying it is up to you. */
+  removeEntity(entity: Entity, options?: RemoveEntityOptions): void {
+    this.scene.remove(entity, options);
   }
 
   getScene(): Scene {
@@ -172,10 +216,22 @@ export class Engine {
     return this.loop.isRunning();
   }
 
-  resize(width: number, height: number): void {
+  /** `devicePixelRatio` keeps its value when omitted. Resizing clears the canvas: see `redraw`. */
+  resize(width: number, height: number, devicePixelRatio?: number): void {
+    checkSize(width, height);
+    this.dpr = Math.max(1, resolvePositiveNumber(devicePixelRatio, this.dpr));
     this.width = width;
     this.height = height;
     this.renderer.resize(width, height, this.dpr);
+    this.drawnFrame.forget();
+  }
+
+  /**
+   * Draws the current state right away, for example after `resize`, to avoid a blank frame.
+   * Also needed if you draw on the canvas yourself: at rest, the engine does not draw.
+   */
+  redraw(): void {
+    this.render(1, 0);
   }
 
   getSize(): { width: number; height: number } {
@@ -199,6 +255,14 @@ export class Engine {
 
   getLoopTuning(): Readonly<Required<EngineLoopOptions>> {
     return this.loopTuning;
+  }
+}
+
+function checkSize(width: number, height: number): void {
+  for (const [name, value] of Object.entries({ width, height })) {
+    if (!Number.isFinite(value) || value < 0) {
+      throw new Error(`Engine ${name} must be a number of pixels, 0 or more, got ${value}.`);
+    }
   }
 }
 

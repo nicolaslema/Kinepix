@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file.
 - The project is now **Kinepix**. Packages: `pixel-engine` → `kinepix`, `@pixel-engine/{core,effects,react}` → `@kinepix/{core,effects,react}`. Exports: `PixelEngine` → `Engine`, `usePixelEngine` → `useEngine`, and their derived types. There are no compatibility aliases because the old names were never published. Entries below keep the names in use at the time.
 
 ### Internal
+- `kinepix` lives in `packages/kinepix`, and the root of the repository is private. `npm run build` builds the five packages; it replaces `build:packages` and `build:all`. Every package is at 0.1.0.
 - Removed the manually-mirrored root `src/{core,input,scene,renderers,grid,utils,entities,influences}` copy of `packages/core/src` / `packages/effects/src`. `packages/*/src` is now the only source location; root `src/` contains only the aggregate re-export (`src/index.ts`) and playground assets.
 - All unit tests moved from root `src/**/*.test.ts` into their matching `packages/{core,effects}/src/**` locations (colocated with the source they test).
 - Removed `scripts/release/check-package-parity.mjs` and the `parity:check` script/CI step, which existed solely to keep the now-removed mirror in sync.
@@ -27,15 +28,59 @@ All notable changes to this project are documented in this file.
 - Fixed `scripts/smoke-consumer.mjs`'s CI export checks for `PixelGridCanvas`/`PixelCanvas`/`PixelCard`: since item 5.15 wrapped all 4 components in `forwardRef`, they are objects (`$$typeof: Symbol(react.forward_ref)`) at runtime, not functions — `typeof X !== 'function'` was therefore always true and failed CI on every push after 5.15 landed. Now checks for a non-null export instead of a specific `typeof`. `usePixelGridEffect`'s check is unaffected (hooks are plain functions).
 
 ### Fixed
+- `useEngine` left the grid attached to the destroyed engine when `width`, `height` or another prop replaced it, and the canvas went blank. An inline `loop` object no longer replaces the engine on every render.
+- The classic hover ignored `mouse.inside`, so custom pointer sources kept it on with the pointer outside.
+- Documentation of two defaults that did not match the code: `hoverEffects.magnetic.strength` is `2.5` and `effects.dissolve.speed` is `0.85`.
 - Grids drew at half size in the top-left corner on screens with `devicePixelRatio` 2: `Camera2D.apply` replaced the renderer's scale instead of composing with it.
 - `GameLoop` drops the pending backlog once `maxUpdatesPerFrame` is reached, and every quality profile now caps it at 3. A slow update no longer piles up catch-up work.
 - Cells are drawn at subpixel positions and sizes, so movement no longer advances in whole-pixel steps.
 - `usePixelGridEffect` runs the effect's `onDestroy` when the grid is recreated or unmounted.
 - `PixelGridEffect.resize` works in place: surviving cells keep size, color and breathing phase, images are not reloaded, and ripples, post-effects and the mask timeline keep their progress.
 - `expandEase` is applied per 1/60 s, so cells grow at the same speed with every `quality`. `medium` is unchanged; `low` is now faster and `high` slower than before.
+- Each package has separate types for ESM and CommonJS, so strict TypeScript setups no longer treat ESM imports as CommonJS.
+- The canvas is drawn again, at its scale, when the browser takes its memory back and returns it empty.
 - Text masks are drawn again once their web font has loaded.
+- Image masks from other origins work when the server allows it (CORS). Before, they always failed.
+- Pausing a sequence during a `fade`, `morph` or `dissolve` transition freezes it. Before, the text or the image disappeared when its time ended.
+- Transparent areas of an image mask are off with every `sampleMode`. With the default one, a logo without background looked like a solid block.
+- `blurRadius` of image masks no longer freezes the page, and radii that are not whole no longer break the mask.
+- `fade`, `morph` and `dissolve` transitions start without a pause: they read the masks per cell and not per pixel. Resizing during one no longer keeps memory forever.
+- `clearColor: null` in `EngineOptions` gives a transparent canvas; it was black.
+- An error in a frame stops the engine instead of freezing it: `isRunning()` is false, the browser reports the error, and `start()` works again.
+- `engine.stop()` followed by `start()` inside a frame no longer runs two loops at once.
+- Removing an entity during `update` or `render` no longer skips the next one, and an entity that fails while it is destroyed no longer prevents freeing the rest.
+- `PixelGrid` and `PixelField` stay sharp when the window moves to a screen with another density, or the page zoom changes.
+
+### Changed
+- `PixelGrid` reads its `text`, or the texts of its `sequence`, to assistive technology when it has no `aria-label`. `aria-label=""` leaves it as decoration.
+- `Engine.removeEntity` also destroys the entity, which frees its resources. `removeEntity(entity, { keep: true })` keeps it to add it again. See `MIGRATION.md`.
+- **`@kinepix/react` was rewritten around one component, `PixelGrid`, and one hook, `usePixelGrid`.** Every feature is a prop that takes `true`, `false` or an object, the content goes inside, it fills its container, and changing a prop no longer restarts the grid. They replace `PixelGridCanvas`, `PixelCard`, `PixelSurface`, `PixelCanvas`, `usePixelGridEffect`, `useEngine` and their helpers. See `MIGRATION.md`.
+- `@kinepix/react` draws with WebGL2 when it pays off, so it now depends on `@kinepix/gpu`. It no longer needs `react-dom`.
+- `PixelGridEffect` computes a frame about three times faster, with the same result: noise is evaluated by column, cellular noise remembers its points, and per-frame resets work on whole arrays. See `Docs/RENDIMIENTO.md`.
+- A grid at rest stops computing until the pointer, a ripple, an effect or an option changes it. It also stops drawing, with Canvas 2D and with WebGL2: the engine skips frames that would look the same.
+- Cells store colors as numbers (`ColorTable`). Any CSS color still works.
+- Options that are not finite numbers, unknown values of `mode`, `scope`, `triggerMode` and similar, and colors a canvas cannot draw now fall back with a warning instead of breaking the grid. A radius or thickness of `0` no longer spreads `NaN` through the cells.
+- `Engine` and `PixelGridEffect` explain a missing canvas, engine or config, and a size that is not a number, instead of failing later.
 
 ### Added
+- **Texts that can be read on a phone:** on canvases narrower than 600 pixels, `PixelGrid` and `createPixelGrid` use a smaller `gap` when their texts need it, down to `4`. `legibleText` turns it off.
+- **Control of the sequence:** `goTo` a step, `onStep`, and `progress` to move it with the scroll or anything else, in both directions. `getScrollProgress` helps with the scroll. In `PixelGridEffect`: `goToMaskStep`, `seekMaskTimeline` and `onMaskStep`.
+- **`defineEffect`: effects of your own**, in the `effects` of `createPixelGrid` and `PixelGrid`, or the `customEffects` of `PixelGridEffect`. They change the size, the position, the opacity and the color of the cells, with Canvas 2D and WebGL2. One that fails is turned off without stopping the grid.
+- **`createPixelGrid`, in `kinepix`: the grid without React, with the same options as `PixelGrid` and one call.** It works on a canvas or behind the content of any element, and follows its size, the pointer and the screen. `@kinepix/react` is now a thin layer over it, with the same props.
+- `Entity.getRenderVersion`: lets your own entities rest too. Without it they are drawn every frame, as before.
+- `depth`: the grid tilts towards the pointer with perspective, its big cells stand out, and pixels that travel fly over it. It is applied when drawing, with both drawings, so cells still react right under the pointer.
+- `"travel"` transition for mask sequences: the lit pixels of one mask fly to the ones of the next and keep their colors. It works with hover, breathing and the post-effects, to and from steps with two masks, and with both drawings.
+- `fit` in text and image masks: the largest size that fits a share of the grid, also after a resize.
+- `Engine.redraw`, a third argument with the pixel ratio in `Engine.resize`, `InputSystem.setPointer`, and the `setStyle` option of `Canvas2DRenderer`.
+- `Docs/REACT.md`: guide from simple to advanced. `npm run typecheck` compiles its examples and those of the READMEs.
+- `createGridDrawer` (`@kinepix/gpu`) and `PixelGridEffect.setDrawer`: draw the grid with WebGL2. Same picture, about 70 times faster with a graphics card, and Canvas 2D takes over whenever WebGL2 is not available or does not pay off.
+- `npm run test:drawers` compares both drawings on every grid scene of the playground, and `npm run bench:chrome -- --gpu` measures them.
+- `PixelGridEffect.setOptions(config, influenceOptions?)`: changes any option live, keeping cells, ripples, noise, effects and the mask sequence.
+- Optional `Influence.getColumn` and `Influence.getVersion`, for custom influences that cover many cells or that can rest.
+- `npm run check:size` covers every package.
+- `npm run check:packages` (publint and Are the types wrong) and `npm run check:performance`, both in CI. The playground is also tested in Firefox and WebKit.
+- `CONTRIBUTING.md`, `SECURITY.md`, issue templates, and a README and license in every package.
+- New playground (`npm run dev`) for both engines, replacing the vanilla and React ones: scenes, A/B comparison, sweeps of any option, gallery, share links, saved scenes and code export. `npm run test:playground` checks all of it in Chrome.
 - CI checks the size of `@kinepix/gpu`, compares it with the visual reference in Chrome and builds a Next.js app with it.
 - `@kinepix/gpu/react`: `PixelField`, `usePixelField` and `useScrollProgress`.
 - `@kinepix/gpu`: WebGL2 pixel field (`createPixelField`) with text, voxel and function-based shapes. Includes image and surface shapes, web font loading, shape building in short turns, adaptive pixel count, context loss recovery, reduced motion, and automatic pause while hidden or out of view.
@@ -126,459 +171,6 @@ All notable changes to this project are documented in this file.
 ### Tests
 - New `React.StrictMode` mount → unmount → remount coverage for `usePixelEngine` and `usePixelGridEffect` (`usePixelEngine.test.tsx`/`usePixelGridEffect.test.tsx`), confirming with evidence what was previously only true "by inspection": StrictMode's dev-mode double-invoked mount effect creates and fully tears down a "phantom" engine/effect before the surviving instance is created, a genuine unmount tears the surviving instance down too, and a fresh mount cycle after a full unmount works cleanly with no leaked ref/state. For `usePixelGridEffect` specifically, confirmed the grid-creation effect (gated on a stable, non-null `engine`) only creates the `PixelGridEffect` once per real mount, not once per StrictMode phantom pass. Verified both new tests actually catch a regression (temporarily reverted `usePixelEngine`'s `engine.destroy()` call and `usePixelGridEffect`'s `engine.removeEntity()` call, confirmed the new tests failed, then restored them).
 
-## [1.0.21] - 2026-02-24
+---
 
-### Changed
-- React grid lifecycle behavior in `@pixel-engine/react`:
-  - `usePixelGridEffect` / `PixelGridCanvas` now recreate the effect when resolved `gridConfig` or `influenceOptions` changes.
-  - `effectKey` remains available as an additional explicit remount/reset boundary.
-- React scroll-reactive utility hardening:
-  - `useScrollReactiveGrid` now listens to both `scroll` and `wheel`.
-  - Added configurable `scrollReactive.source` support (`auto`, `window`, `HTMLElement`, `RefObject`).
-  - Delta processing now uses queued `pendingDeltaY` + `requestAnimationFrame` flush to improve consecutive gesture handling.
-
-### Docs
-- React documentation was reorganized for readability and completeness:
-  - `README.md` now includes `easy`, `medium`, and `advanced` React usage paths.
-  - Added React options reference tables covering hook/component options and web utility options.
-  - Updated lifecycle notes to reflect current `effectKey` semantics.
-- Phase 10 docs were formally closed and synchronized:
-  - `docs/Version.1.1/issues/phase-10-web-product-utilities.md`
-  - `docs/Version.1.1/ROADMAP.md`
-  - `docs/Version.1.1/INDEX.md`
-  - closure includes manual validation in playground + external React project.
-
-## [1.0.20] - 2026-02-24
-
-### Added
-- Phase 10 PR-10A web product utilities in `@pixel-engine/react`:
-  - `scrollReactive` support in `PixelGridCanvas` (intensity + direction + edge + cooldown + burst cap).
-  - `sectionTransition` support in `PixelGridCanvas` (`fade` / `lift` / `zoom` presets).
-  - new hooks:
-    - `useScrollReactiveGrid`
-    - `useSectionTransitionPreset`
-- Phase 10 PR-10B web product utilities in `@pixel-engine/react`:
-  - `themeSync` support (`light` / `dark` / `brand` with optional system-follow mode).
-  - `statePreset` support (`idle`, `hover`, `active`, `success`, `error`, `loading`).
-  - new exports/helpers:
-    - `useResolvedThemeMode`
-    - `resolveThemeSyncGridOverride`
-    - `resolveStatePresetGridOverride`
-    - `mergeGridConfigPartials`
-- Phase 10 PR-10C web product utilities in `@pixel-engine/react`:
-  - `debugHud` support in `PixelGridCanvas` (runtime stats overlay for fps/quality/loop/cells/ripples/timeline).
-  - `ssrPlaceholder` support in `PixelGridCanvas` (`minimal` / `card-soft` / `hero-image` fallback presets).
-  - new exports/helpers:
-    - `useDebugHudOverlay`
-    - `resolveSsrPlaceholderCanvasStyle`
-- Phase 10 PR-10D web product utilities in `@pixel-engine/react`:
-  - CMS-friendly JSON loader/validator:
-    - `validatePixelConfigDocument(input)`
-    - `loadPixelConfigFromJson(json, fallback?)`
-  - End-to-end docs/examples for CMS-driven website integration patterns.
-- Added public debug runtime API in `PixelGridEffect`:
-  - `getDebugSnapshot()`
-
-### Updated
-- `PixelGridCanvas` now composes section transition styles with user-provided `style`.
-- `PixelCard` grid-mode detection now includes Phase 10 utility props (`scrollReactive`, `sectionTransition`, `themeSync`, `statePreset`).
-- `PixelCard` grid-mode detection now also includes `debugHud` and `ssrPlaceholder`.
-- Phase 10 issue/roadmap tracking updated with PR-10A, PR-10B, PR-10C, and PR-10D completion.
-
-## [1.0.19] - 2026-02-24
-
-### Changed
-- Hover API simplified:
-  - removed `hoverEffects.radiusY`
-  - removed hover `shape` variants from public hover config (circle-only)
-- Added `hoverEffects.magnetic` with:
-  - `enabled`
-  - `mode: "attract" | "repel"`
-  - `strength`
-  - `radius`
-- Reactive/classic hover runtime now supports dedicated magnetic pass.
-
-### Updated
-- Playground hover controls now include magnetic parameters and use single hover radius.
-- Playground left side now uses a single scrollable panel for `Effects / Runtime / I/O`.
-- Magnetic hover strength playground control max increased from `8` to `24`.
-- Phase 9 docs/issue tracking synchronized with hover simplification + magnetic mode.
-- Phase 9 formally closed with PR-9D optional items deferred.
-
-## [1.0.18] - 2026-02-24
-
-### Added
-- Phase 9 PR-9B effect pack additions:
-  - `effects.dissolve`
-  - `effects.shockwaveBurst`
-- New internal effect modules (root + package mirrors):
-  - `pixel-dissolve-effect`
-  - `shockwave-burst-effect`
-- Playground `Effects` panel controls for:
-  - `dissolve` (enabled/speed/amount/scope/threshold)
-  - `shockwaveBurst` (enabled/speed/strength/thickness/maxBursts/triggerMode/threshold)
-
-### Changed
-- `PixelGrid` effect pipeline now supports ordered stacking:
-  - `dissolve` -> `shockwaveBurst` -> `paletteCycle`
-
-## [1.0.17] - 2026-02-24
-
-### Changed
-- `PixelGrid` effects API simplified:
-  - removed `effects.trail`
-  - retained `effects.paletteCycle` as the only built-in post effect in v1.1 baseline
-- Playground `Effects` panel now only exposes `paletteCycle` controls.
-
-### Removed
-- Removed trail runtime modules from root and package mirrors:
-  - `src/entities/pixel-grid/internal/effects/trail-afterimage-effect.ts`
-  - `packages/effects/src/entities/pixel-grid/internal/effects/trail-afterimage-effect.ts`
-
-## [1.0.16] - 2026-02-24
-
-### Added
-- Completed v1.1 Phase 8 pre-effects robustness hardening:
-  - PR-8A: native `PixelGridEffect.resize(width, height)` and React grid/effect resize sync.
-  - PR-8B: pointer-first input path + entity lifecycle hooks (`onAdd`, `onRemove`, `onDestroy`).
-  - PR-8C: explicit engine loop tuning via `PixelEngineOptions.loop`.
-- New engine runtime inspection helpers:
-  - `engine.getQuality()`
-  - `engine.getLoopTuning()`
-- New tests for:
-  - loop update cap behavior (`maxUpdatesPerFrame`)
-  - runtime tuning defaults/overrides
-  - pointer/fallback input behavior
-  - scene/entity lifecycle hooks
-
-### Changed
-- `PixelEngineOptions.quality` now has explicit scheduling semantics (runtime loop profile defaults).
-- `GameLoop` now supports configurable `maxUpdatesPerFrame`.
-- `PixelCanvas` and `PixelGridCanvas` no longer force `width/height: 100%` at base component level.
-
-### Removed
-- Dormant `PerformanceMonitor` module from core runtime surface (was not wired in engine path).
-
-## [1.0.15] - 2026-02-22
-
-### Added
-- Started v1.1 Phase 2 runtime/performance work:
-  - advanced playground runtime control panel (preset switcher, parameter inspector, timeline preview, config JSON IO, runtime stats)
-- Added `PixelGrid` performance config support:
-  - `performance.quality` (`low` | `medium` | `high`)
-  - `performance.viewportCulling`
-  - `performance.cullingPadding`
-  - `performance.minRenderableSize`
-- Added render-pass test coverage for:
-  - minimum renderable size threshold
-  - viewport culling behavior
-
-### Changed
-- `PixelGridEffect` now applies viewport culling at render-time when size context is available from engine.
-- Ripple cap is now quality-aware via resolved performance tier limits.
-- Hot-path improvements:
-  - `InfluenceManager` now early-returns when no influences are active.
-  - `PixelGridEffect` update pipeline callback references are now reused (reduced per-frame closure allocation).
-- Benchmark runner now reports quality-tier snapshots under a larger-than-viewport scenario.
-- Benchmark runner now supports realistic split suites and stable metrics:
-  - `classic` (comparable baseline) and `stress` (heavy overdraw) modes
-  - multi-run execution with median/mean/p95 frame metrics
-  - dedicated scripts: `bench:pixelgrid:classic`, `bench:pixelgrid:stress`, `bench:pixelgrid:all`
-
-## [1.0.14] - 2026-02-22
-
-### Added
-- Completed v1.1 Phase 1:
-  - PR-1A: internal `PixelGridEffect` decoupling modules
-  - PR-1B: React hybrid overlay interaction mode
-- New React pointer bridge utility:
-  - `packages/react/src/pointer-bridge.ts`
-- New React tests for hybrid overlay mode:
-  - `packages/react/src/PixelSurface.test.tsx`
-  - extended `packages/react/src/PixelCard.test.tsx`
-
-### Changed
-- `PixelSurface` and `PixelCard` now support:
-  - `overlayPointerEvents="hybrid"`
-- `PixelGridEffect` update responsibilities are now cleaner via extracted coordinators:
-  - `mask-weight-cache`
-  - `interaction-coordinator`
-
-## [1.0.13] - 2026-02-21
-
-### Added
-- Completed Phase F PR-F3 release automation baseline.
-- Added release scripts:
-  - `release:docs:prepare`
-  - `release:docs:check`
-  - `release:pack:verify`
-- Added `RELEASE_CHECKLIST.md` as formal publish runbook.
-
-### Changed
-- `release:check` now enforces:
-  - release docs validation
-  - generated tarball verification
-  - existing quality/build/smoke checks
-- CI quality gates now include:
-  - `npm run release:docs:check`
-  - `npm run release:pack:verify`
-
-## [1.0.12] - 2026-02-21
-
-### Added
-- Completed Phase F PR-F2:
-  - CI consumer smoke validation step (`npm run smoke:consumer`).
-  - deterministic visual baseline test (`npm run test:visual`).
-- Added `PixelGrid` visual snapshot suite:
-  - `src/entities/pixel-grid/visual-baseline.test.ts`
-  - snapshot baseline file for regression comparisons.
-
-### Changed
-- `scripts/smoke-consumer.mjs` now validates `@pixel-engine/react` package consumption in addition to:
-  - `pixel-engine`
-  - `@pixel-engine/core`
-  - `@pixel-engine/effects`
-- CI workflow now executes:
-  - consumer smoke test
-  - visual baseline regression test
-
-## [1.0.11] - 2026-02-21
-
-### Added
-- Started Phase F with PR-F1 quality-gates baseline.
-- Added GitHub Actions CI workflow: `.github/workflows/ci.yml`.
-- Added `test:ci` script (`vitest run`) for deterministic CI test execution.
-
-### Changed
-- CI now enforces mandatory checks on PRs/push:
-  - `npm run test:ci`
-  - `npm run build`
-  - `npm run typecheck`
-  - `npm run build:packages`
-- Vitest monorepo package resolution hardened via root Vite aliases for:
-  - `@pixel-engine/core`
-  - `@pixel-engine/effects`
-  - `@pixel-engine/react`
-
-## [1.0.10] - 2026-02-21
-
-### Added
-- Completed PR-E3 for Phase E documentation matrix and compatibility guidance.
-- Added preset matrix and component capability matrix in docs.
-- Added React compatibility notes for:
-  - SSR behavior
-  - asset URL handling
-  - overlay pointer-event layering
-  - `effectKey` remount strategy
-
-### Changed
-- React documentation reorganized for progressive adoption:
-  - simple usage
-  - simple config
-  - advanced config
-  - custom config with helpers
-- Phase E status now marked completed in docs.
-
-## [1.0.9] - 2026-02-21
-
-### Added
-- Completed PR-E2 for Phase E preset tuning and validation hardening.
-- New preset catalog helper APIs:
-  - `listPixelPresets()`
-  - `getPixelPresetDefinition(name)`
-- Preset metadata (description, recommended use, mask support guidance).
-
-### Changed
-- `resolveGridConfigInput` now validates and sanitizes nested config values:
-  - clamps invalid ranges (`deactivate`, opacities, etc.)
-  - enforces positive/non-negative numeric constraints
-  - normalizes ripple limits (`maxRipples >= 1`)
-- Added context warnings for preset usage (e.g. `hero-image` without image mask).
-- React docs updated with clearer preset catalog guidance.
-
-### Tests
-- Extended config-helper tests to cover:
-  - preset metadata API
-  - hero-image warning path
-  - nested value sanitization/clamping behavior
-
-## [1.0.8] - 2026-02-21
-
-### Added
-- Started Phase E with PR-E1 foundation for declarative authoring in `@pixel-engine/react`.
-- Preset system:
-  - `minimal`
-  - `card-soft`
-  - `card-ripple`
-  - `hero-image`
-- Declarative mask API:
-  - `mask.type = "text" | "image" | "hybrid"`
-  - helper export `createMaskConfig(mask)`
-- New helper exports:
-  - `createPixelPreset(name, overrides?)`
-  - `mergePixelOptions(base, override)`
-  - `resolveGridConfigInput(...)`
-
-### Changed
-- `usePixelGridEffect` now supports `preset` + `mask` and can run without explicit `gridConfig`.
-- `PixelCard` grid-mode detection now supports preset-driven usage (no `gridConfig` required).
-- Added development-time validation warnings with safe fallback defaults for invalid config values.
-
-### Tests
-- Added coverage for preset/mask normalization and fallback behavior.
-- Added coverage for preset-only `usePixelGridEffect` and preset-driven `PixelCard` mode.
-
-## [1.0.7] - 2026-02-21
-
-### Added
-- Documentation examples expanded for React integration:
-  - `PixelCanvas`
-  - `PixelGridCanvas`
-  - `PixelSurface`
-- External React consumer validation documented (Vite + TypeScript, local package install, positive result).
-
-### Changed
-- `PixelCard` and `PixelSurface` overlay behavior:
-  - default `overlayPointerEvents` is now `none` to avoid blocking hover/ripple interactions on canvas.
-  - can be overridden with `overlayPointerEvents=\"auto\"` when overlay UI must be interactive.
-
-## [1.0.6] - 2026-02-21
-
-### Added
-- Completed PR-D3 for Phase D React product layer.
-- `PixelCard` now supports declarative grid mode through `gridConfig` (5-15 line integration path).
-- React DX hardening for declarative grid:
-  - new `effectKey` option in `usePixelGridEffect` / `PixelGridCanvas`.
-- New tests for:
-  - `PixelCard` engine/grid modes
-  - `usePixelGridEffect` recreation behavior controlled by `effectKey`
-
-### Changed
-- React docs/examples updated with final Phase D copy-paste usage (`PixelCard`, `PixelGridCanvas`, callbacks).
-- Local roadmap/issue tracking updated to mark Phase D completed.
-
-## [1.0.5] - 2026-02-21
-
-### Added
-- Completed PR-D2 for Phase D React product layer.
-- New declarative React integration:
-  - `usePixelGridEffect`
-  - `PixelGridCanvas`
-- New high-level callbacks in React layer:
-  - `onHoverStart`
-  - `onHoverEnd`
-  - `onRipple`
-- Initial React tests for declarative grid integration and interaction callbacks.
-
-### Changed
-- React docs and migration guidance updated to include PR-D2 APIs.
-- Roadmap and local issue templates synchronized to mark PR-D2 completed and PR-D3 as next step.
-
-## [1.0.4] - 2026-02-21
-
-### Added
-- Started Phase D (React product layer) with PR-D1.
-- New workspace package `@pixel-engine/react` with:
-  - `usePixelEngine` SSR-safe lifecycle hook (init, resize, cleanup).
-  - `PixelCanvas`, `PixelSurface`, and `PixelCard` components.
-  - Initial React unit tests for hook/components.
-
-### Changed
-- Root workspace scripts now include React package build/pack:
-  - `build:packages` includes `@pixel-engine/react`
-  - `pack:dry` includes `@pixel-engine/react`
-- Release workflow updated to publish in order:
-  - `@pixel-engine/core` -> `@pixel-engine/effects` -> `@pixel-engine/react` -> `pixel-engine`.
-- Roadmap and phase issue tracking updated to mark PR-D1 as completed and Phase D as in progress.
-
-## [1.0.3] - 2026-02-21
-
-### Changed
-- Completed Phase B API contract cleanup:
-  - aggregate package (`pixel-engine`) now re-exports from `@pixel-engine/core` and `@pixel-engine/effects`.
-  - removed legacy/unused type files under `src/types/*`.
-  - removed empty placeholders:
-    - `src/effects/PixelEffect.ts`
-    - `src/grid/SpatialHash.ts`
-    - `packages/core/src/grid/SpatialHash.ts`
-- Completed Phase C runtime optimization and maintainability pass:
-  - `InfluenceManager` smoothing now reuses a persistent buffer (no per-frame smoothing allocation).
-  - `PixelGridEffect` mask cache recomputation is now conditional (only when needed by runtime features).
-  - `PixelGridEffect` internals were further modularized with extracted update/render/influence setup runtime modules.
-- Added reproducible benchmark flow:
-  - `npm run bench:pixelgrid`
-  - baseline + post-refactor snapshots documented in `BENCHMARKS.md`.
-
-## [1.0.2] - 2026-02-21
-
-### Added
-- External consumer smoke test script (`scripts/smoke-consumer.mjs`) that:
-  - packs local tarballs
-  - installs them in a temporary app
-  - validates real imports for `pixel-engine`, `@pixel-engine/core`, and `@pixel-engine/effects`
-- Release workflow documentation in `RELEASE.md`.
-
-### Changed
-- Completed Phase A package decoupling:
-  - `packages/core` and `packages/effects` now export from local package sources (no root `src` re-exports).
-  - `@pixel-engine/effects` imports runtime contracts from `@pixel-engine/core`.
-- Publish metadata hardened in root/core/effects package manifests.
-- `release:check` now runs:
-  - verify (test + build + typecheck)
-  - pack dry-runs
-  - external consumer smoke test
-- `@pixel-engine/effects` dependency on `@pixel-engine/core` switched from workspace protocol to semver (`^1.0.0`) for publish-safe installs.
-
-## [1.0.1] - 2026-02-20
-
-### Added
-- `canvasBackground?: string | null` in `PixelGridConfig` to control canvas clear color from `PixelGridEffect`.
-- `PixelGridEffect#setCanvasBackground(color: string | null)` for runtime background updates.
-- Transparent clear support (`null` or `"transparent"`) in Canvas2D renderer clear path.
-- Tests for renderer clear behavior and `PixelEngine` clear-color runtime updates.
-
-### Changed
-- Playground background controls were simplified:
-  - canvas background is now controlled only by `PixelGridEffect` config/runtime API
-  - playground UI keeps only page background control for transparency testing
-- Documentation updated (`README.md`, `API.md`, `MIGRATION.md`) to reflect effect-driven canvas background flow.
-
-## [1.0.0] - 2026-02-20
-
-### Added
-- Formal v1 stable baseline for `PixelEngine` + `PixelGridEffect`.
-- Strict `PixelGridConfig` API centered on:
-  - `hoverEffects`
-  - `rippleEffects`
-  - `breathing`
-  - `imageMask` / `textMask`
-  - `autoMorph`
-- Internal modularization of PixelGrid runtime:
-  - `entities/pixel-grid/internal/runtime-state`
-  - `entities/pixel-grid/internal/mask-state-machine`
-  - `entities/pixel-grid/internal/reactive-effects`
-  - `entities/pixel-grid/internal/breathing-system`
-- Workspace package split:
-  - `@pixel-engine/core`
-  - `@pixel-engine/effects`
-- Extended test coverage for internal systems and runtime paths.
-
-### Changed
-- `PixelGridEffect` now supports running with no masks (`imageMask` and `textMask` optional).
-- Better fault tolerance in mask influences:
-  - defensive guards around `getImageData`
-  - safe handling for empty text masks
-  - safe behavior for failed image loads
-- Performance improvements:
-  - fewer allocations in `InfluenceManager` removal paths
-  - per-frame mask weight cache usage in reactive/breathing paths
-  - in-place compaction for active ripples
-
-### Removed
-- Legacy/implicit config compatibility paths were removed from the stable surface:
-  - old top-level hover/ripple fields
-  - legacy reactive alias fields
-
-### Notes
-- `pixel-engine` package remains available as compatibility aggregate entrypoint.
-- New scoped packages provide clearer boundaries for production integration.
+Before the first release, the project was called Pixel Engine: see [its changelog](Docs/history/CHANGELOG-pixel-engine.md).

@@ -11,6 +11,7 @@ import { ImageMaskInfluence } from "./ImageMaskInfluence";
  */
 let mockImageNaturalSize = { width: 20, height: 20 };
 let mockImageShouldFail = false;
+let crossOriginWhenLoading: string | null = null;
 
 class MockImage {
   width: number;
@@ -23,7 +24,10 @@ class MockImage {
     this.height = mockImageNaturalSize.height;
   }
 
+  crossOrigin: string | null = null;
+
   set src(_value: string) {
+    crossOriginWhenLoading = this.crossOrigin;
     queueMicrotask(() => {
       if (mockImageShouldFail) {
         this.onerror?.();
@@ -39,12 +43,16 @@ class MockImage {
 let pixelAlphaAt: (px: number, py: number, sw: number, sh: number) => number = (px) =>
   px % 256;
 
+/** Red, green and blue (0-255) of every pixel. */
+let pixelLightness = 0;
+
 let drawImageSpy: ReturnType<typeof vi.fn>;
 let getImageDataSpy: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   mockImageNaturalSize = { width: 20, height: 20 };
   mockImageShouldFail = false;
+  pixelLightness = 0;
   pixelAlphaAt = (px) => px % 256;
 
   drawImageSpy = vi.fn();
@@ -53,9 +61,7 @@ beforeEach(() => {
     for (let y = 0; y < sh; y++) {
       for (let x = 0; x < sw; x++) {
         const i = (y * sw + x) * 4;
-        data[i] = 0;
-        data[i + 1] = 0;
-        data[i + 2] = 0;
+        data.fill(pixelLightness, i, i + 3);
         data[i + 3] = pixelAlphaAt(x, y, sw, sh);
       }
     }
@@ -261,5 +267,42 @@ describe("ImageMaskInfluence", () => {
     mockImageShouldFail = true;
     expect(() => new ImageMaskInfluence("mock.png", 0, 0, { sampleMode: "alpha" })).not.toThrow();
     await flushLoad();
+  });
+
+  it("asks for permission to read images from other origins", () => {
+    new ImageMaskInfluence("https://example.com/logo.png", 0, 0);
+    expect(crossOriginWhenLoading).toBe("anonymous");
+  });
+
+  it.each([["invert", 0], ["luminance", 255], ["threshold", 255]] as const)(
+    "leaves transparent areas off with %s, and opaque ones as they were",
+    async (sampleMode, lightness) => {
+      pixelLightness = lightness;
+      pixelAlphaAt = (px) => (px < 10 ? 0 : px < 15 ? 51 : 255);
+      const mask = new ImageMaskInfluence("logo.png", 0, 0, { sampleMode });
+      await flushLoad();
+      const [transparent, faint, opaque] = [mask.getBuffer()[0], mask.getBuffer()[12], mask.getBuffer()[19]];
+      expect(transparent).toBe(0);
+      expect(faint).toBeCloseTo(0.2, 6);
+      expect(opaque).toBe(1);
+    }
+  );
+
+  it("blurs with a radius that is not whole, and with a cost that does not depend on it", async () => {
+    mockImageNaturalSize = { width: 512, height: 512 };
+    pixelAlphaAt = (px) => (px < 256 ? 0 : 255);
+    const read = async (blurRadius: number) => {
+      const mask = new ImageMaskInfluence("mock.png", 0, 0, { sampleMode: "alpha", blurRadius });
+      await flushLoad();
+      return mask.getBuffer();
+    };
+    const soft = await read(1.5);
+    expect(soft.every(Number.isFinite)).toBe(true);
+    expect(soft[255]).toBeCloseTo(1 / 3, 5);
+
+    const start = performance.now();
+    const softest = await read(60);
+    expect(performance.now() - start).toBeLessThan(1500); // 3800 million reads with a square window
+    expect(softest[255]).toBeCloseTo(60 / 121, 5);
   });
 });

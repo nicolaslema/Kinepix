@@ -1,3 +1,4 @@
+import type { CustomEffect } from "../custom-effect";
 import { ImageMaskOptions } from "../../influences/Masks/ImageMaskInfluence";
 import { TextMaskRevealOptions } from "../../influences/Masks/TextMaskInfluence";
 import {
@@ -16,8 +17,8 @@ export type MagneticHoverMode = "attract" | "repel";
 export type InitialMask = "image" | "text";
 /** `performance.detail` tier — selects the viewportCulling/cullingPadding/minRenderableSize/maxRipplesCap/maxCellsCap defaults. Default `"medium"`. */
 export type PixelGridDetailLevel = "low" | "medium" | "high";
-/** Mask timeline step transition: `"morph"` interpolates the mask weight fields, `"fade"` cross-fades opacity, `"dissolve"` randomizes the swap order per cell. */
-export type MaskTimelineTransitionMode = "morph" | "fade" | "dissolve";
+/** Mask timeline step transition: `"travel"` moves the lit cells of one mask to the ones of the next; `"morph"` interpolates the mask weight fields, `"fade"` cross-fades opacity, `"dissolve"` randomizes the swap order per cell. */
+export type MaskTimelineTransitionMode = "morph" | "fade" | "dissolve" | "travel";
 export type PixelGridMaskType = InitialMask;
 /** Which cells a post-effect (`PixelGridEffectsOptions`) applies to. `"activeOnly"` (the common default) skips cells at/under `activationThreshold`; `"all"` applies to every cell regardless. */
 export type PostEffectScope = "all" | "activeOnly";
@@ -33,7 +34,7 @@ export interface HoverMagneticOptions {
   enabled?: boolean;
   /** Default `"attract"`. */
   mode?: MagneticHoverMode;
-  /** Pull magnitude. Clamped to `[0, 2.5]`. Default `1` (clamp fallback). */
+  /** Pull magnitude. Floored at `0`. Default `2.5`. */
   strength?: number;
   /** Reach, independent of `hoverEffects.radius` -- may be set larger or smaller with no interaction between the two. Clamped to at least `0.1`. Default `hoverEffects.radius` (120 if that's also unset). */
   radius?: number;
@@ -138,6 +139,23 @@ export interface BreathingOptions {
 }
 
 /** Legacy auto-cycling between the first image and first text mask. Prefer the declarative `maskTimeline` for anything beyond a simple two-asset loop -- when both are set, `maskTimeline` takes precedence (this only supplies the fallback source steps used when neither `maskTimeline.steps` nor mask-derived `items` steps are present). */
+/** Seen from the front, with some volume: the grid tilts and its big cells stand out. Off by default. */
+export interface DepthOptions {
+  enabled?: boolean;
+  /** Degrees it tilts towards the pointer at the edges, from 0 to 45. Default `12`. */
+  tilt?: number;
+  /** Pixels that a full-size cell rises over an empty one. Default `30`. */
+  relief?: number;
+  /** Distance to the viewer, in canvas sizes. Smaller is more dramatic. At least 0.6. Default `1.2`. */
+  perspective?: number;
+  /** Degrees of the slow movement without a pointer. Default `3`. */
+  sway?: number;
+  /** How much the farthest cells fade, from 0 to 1. Default `0.4`. */
+  shade?: number;
+}
+
+export type ResolvedDepthOptions = Required<DepthOptions>;
+
 export interface AutoMorphOptions {
   /** Default `false`. */
   enabled?: boolean;
@@ -232,12 +250,8 @@ export interface MaskTimelineStepOptions {
   /** Alias for `mask`, used only as a fallback hint when no `assetId`/`maskId` is given. */
   maskType?: InitialMask;
   /**
-   * Activates up to one image + one text mask simultaneously for this step (e.g. text
-   * superimposed over an image), blended via the existing "max" (union) blend mode --
-   * no InfluenceManager changes needed. Transitions (morph/fade/dissolve) into or out of
-   * a step using `masks` always hard-cut; only single-mask-to-single-mask steps support
-   * animated transitions. At most one entry per type (image/text) is honored -- extras
-   * are dropped with a warning.
+   * Shows one image and one text at the same time, each with its `assetId` and an optional
+   * `blendMode`. Only the `"travel"` transition animates to or from these steps; the others cut.
    */
   masks?: MaskTimelineStepMaskRefOptions[];
   /** How long this step stays fully shown before transitioning to the next. Default `maskTimeline.defaultHoldMs` (2500). */
@@ -360,7 +374,7 @@ export interface PaletteCycleEffectOptions {
 export interface PixelDissolveEffectOptions {
   /** Default `false`. */
   enabled?: boolean;
-  /** Dissolve speed. Default `0.9`. */
+  /** Dissolve speed. Default `0.85`. */
   speed?: number;
   /** Dissolve intensity, `0-1`. Default `0.35`. */
   amount?: number;
@@ -672,7 +686,9 @@ export interface PixelGridTextMaskConfig {
   id?: string;
   /** The text to rasterize into a mask weight field. Required for the mask to register (masks with empty/missing text are dropped with a warning). */
   text?: string;
+  /** Center in px. Default: the middle of the canvas. */
   centerX?: number;
+  /** Center in px. Default: the middle of the canvas. */
   centerY?: number;
   /** Full CSS font shorthand (e.g. `"bold 160px Arial"`). Takes precedence over `fontSize`/`fontFamily`/`fontWeight` if set; otherwise those 3 are composed into one. Default composed font uses `fontSize: 160`, `fontWeight: "bold"`, `fontFamily: "Arial"`. */
   font?: string;
@@ -682,8 +698,12 @@ export interface PixelGridTextMaskConfig {
   fontFamily?: string;
   /** Only used when `font` is unset. Default `"bold"`. */
   fontWeight?: string | number;
+  /** How big the cells of the text get. Default `0.9`. */
   strength?: number;
+  /** Softens the edges, in px. Default `2`. */
   blurRadius?: number;
+  /** Share of the grid the text may take, from 0 to 1, whatever its size. Replaces `fontSize`; a `font` must be in px. */
+  fit?: number;
   /** Reveals the text progressively (character by character) instead of all at once. See `TextMaskRevealOptions`. */
   reveal?: TextMaskRevealOptions;
 }
@@ -693,7 +713,9 @@ export interface PixelGridImageMaskConfig extends ImageMaskOptions {
   id?: string;
   /** Bundler-resolved image URL. Required for the mask to register (masks with empty/missing `src` are dropped with a warning). */
   src?: string;
+  /** Center in px. Default: the middle of the canvas. */
   centerX?: number;
+  /** Center in px. Default: the middle of the canvas. */
   centerY?: number;
 }
 
@@ -715,6 +737,12 @@ export interface PixelGridMaskErrorEvent {
   reason: string;
 }
 
+/** An effect made with `defineEffect` failed. It stays off until its options change. */
+export interface PixelGridEffectErrorEvent {
+  name: string;
+  error: Error;
+}
+
 export interface PixelGridConfig {
   /** Required, non-empty. Base palette cells are drawn from at rest. No default -- an empty/missing array warns and falls back to a neutral gray palette. */
   colors: string[];
@@ -724,6 +752,7 @@ export interface PixelGridConfig {
   expandEase: number;
   /** Required, must be `> 0`. Base speed for the breathing sine wave (see `breathing.speed`, which scales this). Invalid values warn and fall back to `1`. */
   breathSpeed: number;
+  /** Color behind the grid, or `null` for a transparent canvas. Without it, the engine keeps its `clearColor`. */
   canvasBackground?: string | null;
   /**
    * Whether breathing/ripple/magnetic-hover/jitter motion should be disabled when the
@@ -741,11 +770,16 @@ export interface PixelGridConfig {
   hoverEffects?: HoverEffectsOptions;
   rippleEffects?: RippleEffectsOptions;
   breathing?: BreathingOptions;
+  /** Perspective, tilt and relief. See `DepthOptions`. */
+  depth?: DepthOptions;
   autoMorph?: AutoMorphOptions;
+  /** Sequence of masks that turn into each other. See its own table. */
   maskTimeline?: MaskTimelineOptions;
   performance?: PerformanceOptions;
   /** Post-processing effects layered on top of the base grid (`paletteCycle`, `dissolve`, `shockwaveBurst`, etc.). See `PixelGridEffectsOptions`. */
   effects?: PixelGridEffectsOptions;
+  /** Effects of your own, made with `defineEffect`. They run after `effects`, in this order. */
+  customEffects?: CustomEffect[];
   organicNoise?: OrganicNoiseOptions;
   /**
    * Additional, independent organic-noise instances layered on top of the single
@@ -793,12 +827,14 @@ export interface ResolvedPixelGridConfig {
   hoverEffects: ResolvedHoverEffectsOptions;
   rippleEffects: Required<Omit<RippleEffectsOptions, "maxRadius">> & { maxRadius?: number };
   breathing: Required<BreathingOptions>;
+  depth: ResolvedDepthOptions;
   autoMorph: Required<AutoMorphOptions>;
   organicNoise: Required<OrganicNoiseOptions>;
   organicNoiseLayers: Required<OrganicNoiseOptions>[];
   maskTimeline: ResolvedMaskTimelineOptions;
   performance: ResolvedPerformanceOptions;
   effects: ResolvedPixelGridEffectsOptions;
+  customEffects: CustomEffect[];
   initialMask: InitialMask;
   imageMasks: ResolvedPixelGridImageMaskConfig[];
   textMasks: ResolvedPixelGridTextMaskConfig[];

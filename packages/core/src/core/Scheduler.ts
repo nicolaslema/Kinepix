@@ -77,6 +77,10 @@ export class Scheduler {
     }
   }
 
+  hasTasks(phase: SchedulerPhase): boolean {
+    return this.phaseTasks[phase].size > 0;
+  }
+
   run(delta: number): void {
     this.runPhase("update", delta, 1);
   }

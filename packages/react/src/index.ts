@@ -1,16 +1,29 @@
-export * from "./types";
-export * from "./presets";
-export * from "./grid-config";
-export * from "./useEngine";
-export * from "./usePixelGridEffect";
-export * from "./useScrollReactiveGrid";
-export * from "./useSectionTransitionPreset";
-export * from "./useDebugHudOverlay";
-export * from "./usePrefersReducedMotion";
-export * from "./ssr-placeholder";
-export * from "./theme-state-presets";
-export * from "./cms-config";
-export * from "./PixelCanvas";
-export * from "./PixelGridCanvas";
-export * from "./PixelSurface";
-export * from "./PixelCard";
+export { PixelGrid, type PixelGridProps } from "./PixelGrid";
+export { usePixelGrid, type UsePixelGridOptions, type UsePixelGridResult } from "./usePixelGrid";
+export { defineEffect, getScrollProgress, resolvePixelGridOptions, type PixelGridSetup } from "kinepix";
+export type { PixelGridHandle, PixelGridStats } from "kinepix";
+export type { DebugPosition } from "./DebugPanel";
+export type {
+  AppearOptions,
+  Cells,
+  CustomEffect,
+  CustomEffectDefinition,
+  CustomEffectParts,
+  EffectContext,
+  EffectPointer,
+  EffectProps,
+  GridCells,
+  HoverOptions,
+  ImageOptions,
+  PixelGridPreset,
+  PixelGridProgress,
+  PixelGridState,
+  PixelGridStep,
+  PixelGridTheme,
+  RippleOptions,
+  ScrollRipplesOptions,
+  SequenceOptions,
+  TextOptions,
+  Toggle,
+  Vec2
+} from "kinepix";

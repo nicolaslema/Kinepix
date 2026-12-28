@@ -8,7 +8,7 @@ interface SetupBaseInfluencesParams {
   engine: EnginePointerSource;
   width: number;
   height: number;
-  config: PixelGridConfig;
+  config: Pick<PixelGridConfig, "breathSpeed">;
   options: PixelGridInfluenceOptions;
   hoverEffects: ResolvedPixelGridConfig["hoverEffects"];
   organicNoise: ResolvedPixelGridConfig["organicNoise"];
@@ -16,59 +16,55 @@ interface SetupBaseInfluencesParams {
   influenceManager: InfluenceManager;
 }
 
-/** Returns the noise influences so the caller can recenter them when the grid is resized. */
-export function setupBaseInfluences(params: SetupBaseInfluencesParams): OrganicNoiseInfluence[] {
-  const organicInfluences: OrganicNoiseInfluence[] = [];
-  const hoverMode = params.hoverEffects.mode;
+export interface BaseInfluences {
+  hover: HoverInfluence | null;
+  /** `organicNoise` first, then one per layer. Null when it is off. */
+  noises: Array<OrganicNoiseInfluence | null>;
+}
 
-  if (params.options.hover && hoverMode === "classic") {
-    params.influenceManager.add(
-      new HoverInfluence(
-        params.engine,
-        params.hoverEffects.radius,
-        params.config.breathSpeed,
-        params.hoverEffects.strength
-      )
-    );
+/** With `previous`, replaces those influences and keeps the clock of each noise. */
+export function setupBaseInfluences(
+  params: SetupBaseInfluencesParams,
+  previous?: BaseInfluences
+): BaseInfluences {
+  const { influenceManager, engine, hoverEffects } = params;
+  if (previous) {
+    for (const influence of [previous.hover, ...previous.noises]) {
+      if (influence) influenceManager.remove(influence);
+    }
   }
 
-  if (params.options.organic || params.organicNoise.enabled) {
-    organicInfluences.push(
-      new OrganicNoiseInfluence(
-        params.width * 0.5,
-        params.height * 0.5,
-        params.organicNoise.radius,
-        params.organicNoise.strength,
-        params.organicNoise.speed,
-        params.organicNoise.pattern,
-        params.organicNoise.scale,
-        params.organicNoise.position,
-        params.organicNoise.falloff,
-        params.organicNoise.seed,
-        params.engine
-      )
-    );
-  }
+  const hover = params.options.hover && hoverEffects.mode === "classic"
+    ? new HoverInfluence(engine, hoverEffects.radius, params.config.breathSpeed, hoverEffects.strength)
+    : null;
 
-  for (const layer of params.organicNoiseLayers) {
-    if (!layer.enabled) continue;
-    organicInfluences.push(
-      new OrganicNoiseInfluence(
-        params.width * 0.5,
-        params.height * 0.5,
-        layer.radius,
-        layer.strength,
-        layer.speed,
-        layer.pattern,
-        layer.scale,
-        layer.position,
-        layer.falloff,
-        layer.seed,
-        params.engine
-      )
-    );
-  }
+  const createNoise = (layer: ResolvedPixelGridConfig["organicNoise"], enabled: boolean) =>
+    enabled
+      ? new OrganicNoiseInfluence(
+          params.width * 0.5,
+          params.height * 0.5,
+          layer.radius,
+          layer.strength,
+          layer.speed,
+          layer.pattern,
+          layer.scale,
+          layer.position,
+          layer.falloff,
+          layer.seed,
+          engine
+        )
+      : null;
+  const noises = [
+    createNoise(params.organicNoise, params.options.organic || params.organicNoise.enabled),
+    ...params.organicNoiseLayers.map((layer) => createNoise(layer, layer.enabled))
+  ];
+  noises.forEach((noise, i) => {
+    const before = previous?.noises[i];
+    if (noise && before) noise.continueFrom(before);
+  });
 
-  for (const influence of organicInfluences) params.influenceManager.add(influence);
-  return organicInfluences;
+  for (const influence of [hover, ...noises]) {
+    if (influence) influenceManager.add(influence);
+  }
+  return { hover, noises };
 }

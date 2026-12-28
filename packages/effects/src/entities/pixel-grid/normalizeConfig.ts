@@ -1,5 +1,6 @@
 import {
   InitialMask,
+  MaskTimelineTransitionMode,
   MaskTimelineItemOptions,
   OrganicNoiseOptions,
   PixelGridConfig,
@@ -19,6 +20,8 @@ import {
   OrganicNoisePosition
 } from "../../influences/OrganicNoiseInfluence";
 import { BlendMode } from "../../influences/Influence";
+import { checkCustomEffects } from "../custom-effect";
+import { dropInvalidValues, keepDrawableColors } from "./check-config";
 import { DEFAULT_NOISE_SEED } from "../../utils/math";
 
 const DEFAULT_COLORS = ["#334155", "#475569", "#64748b"];
@@ -30,12 +33,14 @@ const ORGANIC_NOISE_PATTERNS: OrganicNoisePattern[] = ["waves", "perlin", "cells
 const ORGANIC_NOISE_POSITIONS: OrganicNoisePosition[] = ["center", "follow-mouse"];
 const ORGANIC_NOISE_FALLOFFS: OrganicNoiseFalloff[] = ["radial", "none"];
 const WAVE_WOBBLE_DIRECTIONS: WaveWobbleDirection[] = ["horizontal", "vertical", "both"];
+const TRANSITION_MODES: MaskTimelineTransitionMode[] = ["morph", "fade", "dissolve", "travel"];
 const SCAN_LINE_DIRECTIONS: ScanLineDirection[] = ["horizontal", "vertical"];
 
 export function resolvePixelGridConfig(
-  config: PixelGridConfig
+  input: PixelGridConfig
 ): ResolvedPixelGridConfig {
   const warnings: string[] = [];
+  const config = dropInvalidValues(input, warnings);
   const resolvedMasks = normalizeMaskCollections(config, warnings);
   const hoverEffects = config.hoverEffects;
   const rippleEffects = config.rippleEffects;
@@ -43,11 +48,14 @@ export function resolvePixelGridConfig(
   // Required scalars have no fallback at the type level; this is the safety net for
   // consumers constructing PixelGridEffect directly (bypassing @kinepix/react's
   // own preset-aware validation), so an invalid value never reaches createCellBuffer's math.
-  const hasValidColors = Array.isArray(config.colors) && config.colors.length > 0;
+  const drawableColors = Array.isArray(config.colors)
+    ? keepDrawableColors(config.colors, "colors", warnings)
+    : [];
+  const hasValidColors = drawableColors.length > 0;
   if (!hasValidColors) {
     warnings.push("colors must be a non-empty array. Falling back to default colors.");
   }
-  const colors = hasValidColors ? config.colors : DEFAULT_COLORS;
+  const colors = hasValidColors ? drawableColors : DEFAULT_COLORS;
   const gap = ensurePositiveScalar(config.gap, DEFAULT_GAP, "gap", warnings);
   const expandEase = ensurePositiveScalar(config.expandEase, DEFAULT_EXPAND_EASE, "expandEase", warnings);
   const breathSpeed = ensurePositiveScalar(config.breathSpeed, DEFAULT_BREATH_SPEED, "breathSpeed", warnings);
@@ -77,7 +85,7 @@ export function resolvePixelGridConfig(
 
   const resolvedRipple: ResolvedPixelGridConfig["rippleEffects"] = {
     speed: rippleEffects?.speed ?? 0.5,
-    thickness: rippleEffects?.thickness ?? 50,
+    thickness: clampMin(rippleEffects?.thickness, 0.1, 50),
     strength: rippleEffects?.strength ?? 30,
     maxRipples: rippleEffects?.maxRipples ?? 20,
     enabled: rippleEffects?.enabled ?? true,
@@ -278,12 +286,21 @@ export function resolvePixelGridConfig(
     hoverEffects: resolvedHover,
     rippleEffects: resolvedRipple,
     breathing,
+    depth: {
+      enabled: config.depth?.enabled ?? false,
+      tilt: clamp(config.depth?.tilt, 0, 45, 12),
+      relief: clampMin(config.depth?.relief, 0, 30),
+      perspective: clampMin(config.depth?.perspective, 0.6, 1.2),
+      sway: clamp(config.depth?.sway, 0, 45, 3),
+      shade: clamp(config.depth?.shade, 0, 1, 0.4)
+    },
     autoMorph,
     organicNoise,
     organicNoiseLayers,
     maskTimeline,
     performance: resolvedPerformance,
     effects: resolvedEffects,
+    customEffects: checkCustomEffects(input.customEffects, warnings),
     initialMask: config.initialMask ?? "image",
     imageMasks: resolvedMasks.imageMasks,
     textMasks: resolvedMasks.textMasks,
@@ -326,7 +343,7 @@ function resolveOrganicNoiseLayer(
 
   return {
     enabled: raw?.enabled ?? defaultEnabled,
-    radius: raw?.radius ?? legacy?.radius ?? 150,
+    radius: clampMin(raw?.radius ?? legacy?.radius, 0.1, 150),
     strength: raw?.strength ?? legacy?.strength ?? 0.4,
     speed: raw?.speed ?? legacy?.speed ?? 0.002,
     pattern,
@@ -573,10 +590,10 @@ function resolveMaskTimeline(
   type TimelineSourceStep = MaskRefEntry & {
     masks?: MaskRefEntry[];
     holdMs?: number;
-    mode?: "morph" | "fade" | "dissolve";
+    mode?: MaskTimelineTransitionMode;
     durationMs?: number;
     transition?: {
-      mode?: "morph" | "fade" | "dissolve";
+      mode?: MaskTimelineTransitionMode;
       durationMs?: number;
       seed?: number;
     };
@@ -621,7 +638,7 @@ function resolveMaskTimeline(
       ? itemSteps
       : legacySteps;
   const defaultTransition = {
-    mode: config.maskTimeline?.defaultTransition?.mode ?? "morph",
+    mode: resolveTransitionMode(config.maskTimeline?.defaultTransition?.mode, "morph", "maskTimeline.defaultTransition", warnings),
     durationMs: Math.max(1, config.maskTimeline?.defaultTransition?.durationMs ?? autoMorph.morphDurationMs),
     seed: config.maskTimeline?.defaultTransition?.seed ?? 1337
   };
@@ -789,7 +806,7 @@ function resolveMaskTimeline(
       ...(maskRefs.length > 0 ? { maskRefs } : {}),
       holdMs: Math.max(0, step.holdMs ?? defaultHoldMs),
       transition: {
-        mode: step.transition?.mode ?? step.mode ?? defaultTransition.mode,
+        mode: resolveTransitionMode(step.transition?.mode ?? step.mode, defaultTransition.mode, `maskTimeline.steps[${index}]`, warnings),
         durationMs: Math.max(1, step.transition?.durationMs ?? step.durationMs ?? defaultTransition.durationMs),
         seed: step.transition?.seed ?? defaultTransition.seed + index * 97
       }
@@ -884,9 +901,7 @@ function sanitizePalette(
     return gridColors;
   }
 
-  const sanitized = candidate
-    .map((entry) => entry.trim())
-    .filter((entry) => entry.length > 0);
+  const sanitized = keepDrawableColors(candidate, fieldPath, warnings);
 
   if (sanitized.length === 0) {
     warnings.push(`${fieldPath}: no valid colors found, using grid colors.`);
@@ -918,4 +933,15 @@ function resolveScanLineDirection(
     `effects.scanLineReveal.direction: invalid value "${value}". Falling back to "horizontal".`
   );
   return "horizontal";
+}
+
+function resolveTransitionMode(
+  value: MaskTimelineTransitionMode | undefined,
+  fallback: MaskTimelineTransitionMode,
+  path: string,
+  warnings: string[]
+): MaskTimelineTransitionMode {
+  if (value === undefined || TRANSITION_MODES.includes(value)) return value ?? fallback;
+  warnings.push(`${path}: transition mode "${value}" is not recognized. Use ${TRANSITION_MODES.map((mode) => `"${mode}"`).join(", ")}. Falling back to "${fallback}".`);
+  return fallback;
 }

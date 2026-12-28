@@ -20,7 +20,7 @@ function run(command, cwd = repoRoot) {
 
 function findPack(prefix) {
   const files = readdirSync(packsDir);
-  const match = files.find((file) => file.startsWith(prefix) && file.endsWith(".tgz"));
+  const match = files.find((file) => (prefix instanceof RegExp ? prefix.test(file) : file.startsWith(prefix)) && file.endsWith(".tgz"));
   if (!match) {
     throw new Error(`Missing tarball for ${prefix}`);
   }
@@ -28,13 +28,13 @@ function findPack(prefix) {
 }
 
 try {
-  run(`npm pack --pack-destination "${packsDir}"`);
+  run(`npm pack --pack-destination "${packsDir}" -w kinepix`);
   run(`npm pack --pack-destination "${packsDir}" -w @kinepix/core`);
   run(`npm pack --pack-destination "${packsDir}" -w @kinepix/effects`);
   run(`npm pack --pack-destination "${packsDir}" -w @kinepix/gpu`);
   run(`npm pack --pack-destination "${packsDir}" -w @kinepix/react`);
 
-  const aggregateTgz = findPack("kinepix-");
+  const aggregateTgz = findPack(/^kinepix-\d/);
   const coreTgz = findPack("kinepix-core-");
   const effectsTgz = findPack("kinepix-effects-");
   const gpuTgz = findPack("kinepix-gpu-");
@@ -59,10 +59,10 @@ try {
       'import { createRequire } from "node:module";',
       'import { Engine as CoreEngine } from "@kinepix/core";',
       'import { PixelGridEffect as EffectsGrid } from "@kinepix/effects";',
-      'import { PixelGridCanvas, PixelCanvas, PixelCard, usePixelGridEffect } from "@kinepix/react";',
+      'import { PixelGrid, usePixelGrid } from "@kinepix/react";',
       'import { createPixelField } from "@kinepix/gpu";',
       'import { PixelField, useScrollProgress } from "@kinepix/gpu/react";',
-      'import { Engine as AggregateEngine, PixelGridEffect as AggregateGrid } from "kinepix";',
+      'import { createPixelGrid, Engine as AggregateEngine, PixelGridEffect as AggregateGrid } from "kinepix";',
       "",
       "const require = createRequire(import.meta.url);",
       'const cjsCore = require("@kinepix/core");',
@@ -75,18 +75,16 @@ try {
       "if (require('@kinepix/gpu/react').PixelField == null) throw new Error('Missing CJS @kinepix/gpu/react exports');",
       "if (typeof CoreEngine !== 'function') throw new Error('Missing CoreEngine export');",
       "if (typeof EffectsGrid !== 'function') throw new Error('Missing EffectsGrid export');",
+      "if (typeof createPixelGrid !== 'function' || typeof cjsAggregate.createPixelGrid !== 'function' || typeof cjsAggregate.defineEffect !== 'function') throw new Error('Missing createPixelGrid or defineEffect export');",
       "if (typeof AggregateEngine !== 'function') throw new Error('Missing aggregate CoreEngine export');",
       "if (typeof AggregateGrid !== 'function') throw new Error('Missing aggregate EffectsGrid export');",
       "if (AggregateEngine !== CoreEngine) throw new Error('ESM boundary mismatch: kinepix Engine differs from @kinepix/core');",
       "if (AggregateGrid !== EffectsGrid) throw new Error('ESM boundary mismatch: kinepix PixelGridEffect differs from @kinepix/effects');",
       "if (cjsAggregate.Engine !== cjsCore.Engine) throw new Error('CJS boundary mismatch: kinepix Engine differs from @kinepix/core');",
       "if (cjsAggregate.PixelGridEffect !== cjsEffects.PixelGridEffect) throw new Error('CJS boundary mismatch: kinepix PixelGridEffect differs from @kinepix/effects');",
-      // forwardRef-wrapped components (item 5.15) are objects (`$$typeof: Symbol(react.forward_ref)`),
-      // not functions -- check for a rendered element type instead of `typeof === 'function'`.
-      "if (PixelGridCanvas == null) throw new Error('Missing React PixelGridCanvas export');",
-      "if (PixelCanvas == null) throw new Error('Missing React PixelCanvas export');",
-      "if (PixelCard == null) throw new Error('Missing React PixelCard export');",
-      "if (typeof usePixelGridEffect !== 'function') throw new Error('Missing React usePixelGridEffect export');",
+      // A component made with forwardRef is an object, not a function
+      "if (PixelGrid == null || typeof usePixelGrid !== 'function') throw new Error('Missing @kinepix/react exports');",
+      "if (require('@kinepix/react').PixelGrid == null) throw new Error('Missing CJS @kinepix/react exports');",
       "console.log('Smoke consumer import + package-boundary check passed');"
     ].join("\n")
   );

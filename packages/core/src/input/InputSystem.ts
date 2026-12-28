@@ -105,6 +105,15 @@ export class InputSystem {
     this.mouse.inside = true;
   };
 
+  /**
+   * Sets the pointer from outside, in canvas pixels, for a canvas that does not receive events
+   * itself, like one behind the content of a page. Null means outside.
+   */
+  setPointer(pointer: { x: number; y: number; isDown: boolean } | null): void {
+    if (pointer) Object.assign(this.mouse, pointer, { inside: true });
+    else this.resetPointerState();
+  }
+
   getMouse(): Readonly<MouseState> {
     return this.mouse;
   }

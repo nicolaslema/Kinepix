@@ -41,4 +41,13 @@ describe("Engine clearColor", () => {
     (engine as any).render();
     expect(renderer.clear).toHaveBeenLastCalledWith(null);
   });
+
+  it("keeps the canvas transparent when it is created with null", () => {
+    const renderer = makeMockRenderer();
+    const engine = new Engine({
+      canvas: document.createElement("canvas"), width: 300, height: 200, clearColor: null, rendererFactory: () => renderer
+    });
+    engine.redraw();
+    expect(renderer.clear).toHaveBeenLastCalledWith(null);
+  });
 });

@@ -31,18 +31,18 @@ function App() {
           progress={progress}
           count={count}
           background="#15183f"
-          fallback={<p>Este navegador no tiene WebGL2.</p>}
+          fallback={<p>This browser does not have WebGL2.</p>}
         />
       </div>
       <main ref={main}>
         <section>
-          <h1>PixelField en React</h1>
-          <p>El scroll mueve las formas sin volver a renderizar React.</p>
+          <h1>PixelField in React</h1>
+          <p>The scroll moves the shapes without rendering React again.</p>
           <button onClick={() => setCount(count === 80_000 ? 30_000 : 80_000)}>
-            {count.toLocaleString("es-AR")} píxeles
+            {count.toLocaleString("en-US")} pixels
           </button>
-          <button onClick={() => setSwapped(!swapped)}>Cambiar el orden de las formas</button>
-          <button onClick={() => setClicks(clicks + 1)}>Clics: {clicks}</button>
+          <button onClick={() => setSwapped(!swapped)}>Change the order of the shapes</button>
+          <button onClick={() => setClicks(clicks + 1)}>Clicks: {clicks}</button>
         </section>
         <section /><section /><section />
       </main>

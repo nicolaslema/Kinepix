@@ -6,7 +6,7 @@ import {
   getHoverWeight,
   shouldAffectCell
 } from "./reactive-effects";
-import { createTestCell, createTestCellBuffer } from "./test-utils/cell-buffer";
+import { createTestCell, createTestCellBuffer, colorOf } from "./test-utils/cell-buffer";
 import { RippleInfluence } from "../../../influences/RippleInfluence";
 import { PixelCellBuffer } from "./cell-buffer";
 import { computeHoverFalloff } from "../../../influences/HoverShape";
@@ -60,7 +60,7 @@ describe("pixel-grid reactive-effects", () => {
     });
 
     expect(buffer.targetSize[index]).toBeLessThan(1);
-    expect(buffer.color[index]).toBe("#123");
+    expect(colorOf(buffer, index)).toBe("#123");
   });
 
   it("applies magnetic hover pull when enabled", () => {

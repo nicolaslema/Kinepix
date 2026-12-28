@@ -11,7 +11,7 @@ const base: PixelGridConfig = {
   breathSpeed: 1
 };
 const bufferOf = (effect: PixelGridEffect): PixelCellBuffer =>
-  (effect as unknown as { cellBuffer: PixelCellBuffer }).cellBuffer;
+  (effect as unknown as { runtime: { getCellBufferForDebug(): PixelCellBuffer } }).runtime.getCellBufferForDebug();
 
 describe("PixelGridEffect.resize", () => {
   let imagesCreated = 0;
@@ -163,7 +163,7 @@ describe("PixelGridEffect.resize", () => {
     effect.resize(320, 200);
     for (let i = 0; i < 5; i++) effect.update(16);
     const buffer = bufferOf(effect);
-    expect(buffer.color.every((c) => typeof c === "string")).toBe(true);
+    expect(buffer.color.every((c) => base.colors.includes(buffer.colors.css[c]))).toBe(true);
     expect(buffer.targetSize.every(Number.isFinite)).toBe(true);
     expect(buffer.offsetY.every(Number.isFinite)).toBe(true);
   });

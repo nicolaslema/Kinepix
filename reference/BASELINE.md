@@ -1,14 +1,14 @@
-# Línea base (fase 0)
+# Baseline (phase 0)
 
-Medida sobre `5d875aa`, antes de modificar el código. Windows 11, Node 22.22.0, npm 11.5.1.
+Measured on `5d875aa`, before changing the code. Windows 11, Node 22.22.0, npm 11.5.1.
 
-| Comando | Resultado |
+| Command | Result |
 | --- | --- |
-| `npm ci` | correcto |
-| `npm run verify` | correcto |
-| Tests | 378 de 378, en 53 archivos |
-| Lint | 0 errores, 1 advertencia (`useDebugHudOverlay.tsx`, `exhaustive-deps`) |
-| `node scripts/parity.mjs reference/prototype reference/prototype` | `0.0000 %` en las 10 capturas |
+| `npm ci` | passes |
+| `npm run verify` | passes |
+| Tests | 378 of 378, in 53 files |
+| Lint | 0 errors, 1 warning (`useDebugHudOverlay.tsx`, `exhaustive-deps`) |
+| `node scripts/parity.mjs reference/prototype reference/prototype` | `0.0000 %` in the 10 captures |
 
-Control del comparador: con la fuerza del resorte en 55 en vez de 70, fallan 8 de las 10 capturas.
-`prototype/` es la referencia visual y no se modifica. `prototype/pixel-engine-actual.js` es el motor original de `5d875aa`.
+Check of the comparison itself: with a spring force of 55 instead of 70, 8 of the 10 captures fail.
+`prototype/` is the visual reference and must not change. `prototype/pixel-engine-actual.js` is the original engine of `5d875aa`.

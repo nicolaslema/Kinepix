@@ -1,4 +1,5 @@
-import { MaskInfluence } from "./MaskInfluence";
+import { boxBlur } from "../../utils/box-blur";
+import { MaskArea, MaskInfluence } from "./MaskInfluence";
 
 export type SampleMode =
   | "alpha"
@@ -7,11 +8,19 @@ export type SampleMode =
   | "invert";
 
 export interface ImageMaskOptions {
+  /** Share of the grid the image may take, from 0 to 1, keeping its proportions. Replaces `scale`. */
+  fit?: number;
+  /** Canvas pixels per image pixel. In a grid, default `3`. */
   scale?: number;
+  /** How big the cells of the image get. In a grid, default `1.5`. */
   strength?: number;
+  /** What lights a cell: dark areas (`"invert"`, the default in a grid), light ones (`"luminance"`), opaque ones (`"alpha"`), or light ones over a `"threshold"`. Transparent areas are always off. */
   sampleMode?: SampleMode;
+  /** Only with `sampleMode: "threshold"`, from 0 to 1. Default `0.5`. */
   threshold?: number;
+  /** Softens the image, in px. Default `0`. */
   blurRadius?: number;
+  /** Adds a slight noise that hides bands of color. Default `false`. */
   dithering?: boolean;
   /**
    * Grid cell spacing (world units). When provided, the mask buffer is generated
@@ -54,13 +63,15 @@ export class ImageMaskInfluence extends MaskInfluence {
   private blurRadius: number;
   private dithering: boolean;
   private gap?: number;
+  private fit?: number;
+  private area?: MaskArea;
   private onError?: (reason: string) => void;
 
   constructor(
     imageSrc: string,
     centerX: number,
     centerY: number,
-    options: ImageMaskOptions = {}
+    options: ImageMaskOptions & { area?: MaskArea } = {}
   ) {
     super(centerX, centerY, options.strength ?? 1);
 
@@ -70,12 +81,15 @@ export class ImageMaskInfluence extends MaskInfluence {
     this.blurRadius = options.blurRadius ?? 0;
     this.dithering = options.dithering ?? false;
     this.gap = options.gap;
+    this.fit = options.fit;
+    this.area = options.area;
     this.onError = options.onError;
 
     this.canvas = document.createElement("canvas");
     this.ctx = this.canvas.getContext("2d")!;
 
     this.image = new Image();
+    this.image.crossOrigin = "anonymous"; // without it, the pixels of other origins cannot be read
     this.image.src = imageSrc;
 
     this.image.onload = () => {
@@ -90,11 +104,25 @@ export class ImageMaskInfluence extends MaskInfluence {
     };
   }
 
-  update(_: number): void {
-    // máscara estática
+  /** Changes the options without loading the image again. */
+  setOptions(options: Omit<ImageMaskOptions, "onError">): void {
+    this.strength = options.strength ?? 1;
+    this.scale = options.scale ?? 1;
+    this.sampleMode = options.sampleMode ?? "luminance";
+    this.threshold = options.threshold ?? 0.5;
+    this.blurRadius = options.blurRadius ?? 0;
+    this.dithering = options.dithering ?? false;
+    this.gap = options.gap;
+    this.fit = options.fit;
+    if (this.loaded) this.generateMask();
+    this.touch();
   }
 
-  isAlive(): boolean {
+  override update(_: number): void {
+    // the mask does not move
+  }
+
+  override isAlive(): boolean {
     // Keep alive while loading so async images are not removed by manager.
     return !this.failed;
   }
@@ -115,11 +143,19 @@ export class ImageMaskInfluence extends MaskInfluence {
     };
   }
 
+  getVersion(): number {
+    return this.version;
+  }
+
   generateMask(): void {
+    this.touch();
     if (!this.image.width || !this.image.height) return;
 
-    this.width = Math.max(1, Math.floor(this.image.width * this.scale));
-    this.height = Math.max(1, Math.floor(this.image.height * this.scale));
+    const scale = this.fit && this.area
+      ? this.fit * Math.min(this.area.width / this.image.width, this.area.height / this.image.height)
+      : this.scale;
+    this.width = Math.max(1, Math.floor(this.image.width * scale));
+    this.height = Math.max(1, Math.floor(this.image.height * scale));
 
     if (this.width <= 0 || this.height <= 0) return;
 
@@ -176,17 +212,17 @@ export class ImageMaskInfluence extends MaskInfluence {
           break;
 
         case "luminance":
-          value = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          value = a * (0.299 * r + 0.587 * g + 0.114 * b) / 255;
           break;
 
         case "threshold": {
           const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-          value = lum > this.threshold ? 1 : 0;
+          value = lum > this.threshold ? a : 0;
           break;
         }
 
         case "invert":
-          value = 1 - (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          value = a * (1 - (0.299 * r + 0.587 * g + 0.114 * b) / 255);
           break;
       }
 
@@ -203,13 +239,21 @@ export class ImageMaskInfluence extends MaskInfluence {
     this.updateSampleBlock();
 
     if (this.blurRadius > 0) {
-      this.applyBlur();
+      this.buffer = boxBlur(this.buffer, bufferWidth, bufferHeight, this.blurRadius);
     }
+  }
+
+  /** Size of the grid, for `fit`. */
+  setArea(area: MaskArea): void {
+    if (this.area?.width === area.width && this.area.height === area.height) return;
+    this.area = area;
+    if (this.fit && this.loaded) this.generateMask();
   }
 
   /** Follows a grid spacing change without reloading or resampling the image. */
   setGap(gap: number): void {
     this.gap = gap;
+    this.touch();
     this.updateSampleBlock();
   }
 
@@ -217,39 +261,5 @@ export class ImageMaskInfluence extends MaskInfluence {
     if (!this.gap || this.bufferWidth === 0) return;
     this.sampleBlockX = Math.min(8, Math.max(1, Math.round(this.gap * this.bufferWidth / this.width)));
     this.sampleBlockY = Math.min(8, Math.max(1, Math.round(this.gap * this.bufferHeight / this.height)));
-  }
-
-  private applyBlur() {
-    const width = this.bufferWidth;
-    const height = this.bufferHeight;
-    const temp = new Float32Array(this.buffer.length);
-
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-
-        let sum = 0;
-        let count = 0;
-
-        for (let dy = -this.blurRadius; dy <= this.blurRadius; dy++) {
-          for (let dx = -this.blurRadius; dx <= this.blurRadius; dx++) {
-
-            const nx = x + dx;
-            const ny = y + dy;
-
-            if (
-              nx >= 0 && nx < width &&
-              ny >= 0 && ny < height
-            ) {
-              sum += this.buffer[ny * width + nx];
-              count++;
-            }
-          }
-        }
-
-        temp[y * width + x] = sum / count;
-      }
-    }
-
-    this.buffer = temp;
   }
 }

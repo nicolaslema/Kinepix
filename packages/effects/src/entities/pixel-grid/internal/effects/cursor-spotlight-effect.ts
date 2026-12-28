@@ -16,6 +16,14 @@ export class CursorSpotlightEffect implements PixelGridPostEffect {
 
   update(): void {}
 
+  isIdle(): boolean {
+    return true;
+  }
+
+  applyToTravelers(travelers: PixelCellBuffer): void {
+    this.apply(travelers);
+  }
+
   apply(buffer: PixelCellBuffer): void {
     if (!this.pointer.inside) return;
 

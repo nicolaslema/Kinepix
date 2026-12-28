@@ -1,5 +1,12 @@
 import { type EnginePointerSource } from "@kinepix/core";
-import { Influence, BlendMode } from "./Influence";
+import { Influence, BlendMode, InfluenceColumn } from "./Influence";
+import {
+  CELLS_BASE_FREQUENCY,
+  NoiseColumns,
+  NoiseSettings,
+  PERLIN_BASE_FREQUENCY,
+  TURBULENCE_BASE_FREQUENCY
+} from "./noise-columns";
 import {
   cellularNoise2D,
   DEFAULT_NOISE_SEED,
@@ -13,18 +20,12 @@ export type OrganicNoisePattern = "waves" | "perlin" | "cells" | "turbulence";
 export type OrganicNoisePosition = "center" | "follow-mouse";
 export type OrganicNoiseFalloff = "radial" | "none";
 
-// Base spatial frequencies at scale=1, chosen so every pattern reads as comparably grained
-// at the default radius=150 (waves' own 0.03/0.04/0.02 -- unchanged, backward-compat
-// requirement -- already sit in this same order of magnitude).
-const PERLIN_BASE_FREQUENCY = 0.015;
-const CELLS_BASE_FREQUENCY = 0.02;
-const TURBULENCE_BASE_FREQUENCY = 0.015;
-
 export class OrganicNoiseInfluence implements Influence {
   priority = 1;
   blendMode: BlendMode = "add";
 
   private time = 0;
+  private readonly noiseColumns = new NoiseColumns();
 
   constructor(
     private centerX: number,
@@ -43,6 +44,11 @@ export class OrganicNoiseInfluence implements Influence {
   setCenter(x: number, y: number): void {
     this.centerX = x;
     this.centerY = y;
+  }
+
+  /** Takes the clock of the influence it replaces, so the noise does not jump. */
+  continueFrom(previous: OrganicNoiseInfluence): void {
+    this.time = previous.time;
   }
 
   update(delta: number): void {
@@ -139,5 +145,29 @@ export class OrganicNoiseInfluence implements Influence {
       maxSize *
       this.strength
     );
+  }
+
+  private noiseSettings(): NoiseSettings {
+    return { pattern: this.pattern, time: this.time, scale: this.scale, seed: this.seed };
+  }
+
+  getColumn(column: InfluenceColumn, maxSize: number, out: Float64Array): void {
+    const { x, ys, from, to } = column;
+    this.noiseColumns.fill(this.noiseSettings(), x, column.index, column.columns, ys, from, to, out);
+
+    if (this.falloff === "none") {
+      for (let row = from; row <= to; row++) out[row] = out[row] * maxSize * this.strength;
+      return;
+    }
+
+    const [cx, cy] = this.getCenter();
+    const dx = x - cx;
+    for (let row = from; row <= to; row++) {
+      const dy = ys[row] - cy;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      out[row] = distance > this.radius
+        ? 0
+        : (1 - smoothstep(0, this.radius, distance)) * out[row] * maxSize * this.strength;
+    }
   }
 }

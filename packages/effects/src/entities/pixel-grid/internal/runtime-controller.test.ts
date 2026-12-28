@@ -61,7 +61,6 @@ describe("createPixelGridRuntimeController", () => {
       engine,
       width: 220,
       height: 140,
-      config,
       influenceOptions: {
         hover: true,
         ripple: true,
@@ -124,7 +123,6 @@ describe("createPixelGridRuntimeController", () => {
       engine,
       width: 220,
       height: 140,
-      config,
       influenceOptions: {
         hover: true,
         ripple: true,
@@ -179,7 +177,6 @@ describe("createPixelGridRuntimeController", () => {
       engine,
       width: 200,
       height: 120,
-      config,
       influenceOptions: { hover: true, ripple: true, organic: false },
       resolvedConfig: resolvePixelGridConfig(config)
     });
@@ -231,7 +228,6 @@ describe("createPixelGridRuntimeController", () => {
       engine,
       width: 200,
       height: 120,
-      config,
       influenceOptions: { hover: true, ripple: true, organic: false },
       resolvedConfig: resolvePixelGridConfig(config)
     });
@@ -271,7 +267,6 @@ describe("createPixelGridRuntimeController", () => {
         engine,
         width: 400,
         height: 300,
-        config,
         influenceOptions: { hover: true, ripple: true, organic: false },
         resolvedConfig
       });
@@ -299,7 +294,6 @@ describe("createPixelGridRuntimeController", () => {
         engine,
         width: 200,
         height: 120,
-        config,
         influenceOptions: { hover: true, ripple: true, organic: false },
         resolvedConfig: resolvePixelGridConfig(config)
       });
@@ -327,7 +321,6 @@ describe("createPixelGridRuntimeController", () => {
         engine,
         width: 400,
         height: 300,
-        config,
         influenceOptions: { hover: true, ripple: true, organic: false },
         resolvedConfig
       });
@@ -358,7 +351,6 @@ describe("createPixelGridRuntimeController", () => {
         engine,
         width: 400,
         height: 300,
-        config,
         influenceOptions: { hover: true, ripple: true, organic: false },
         resolvedConfig: resolvePixelGridConfig(config)
       });
@@ -390,7 +382,6 @@ describe("createPixelGridRuntimeController", () => {
         engine,
         width: 400,
         height: 300,
-        config,
         influenceOptions: { hover: true, ripple: true, organic: false },
         resolvedConfig: resolvePixelGridConfig(config)
       });

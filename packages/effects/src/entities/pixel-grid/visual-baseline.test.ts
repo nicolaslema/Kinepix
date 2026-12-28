@@ -33,7 +33,7 @@ function round(value: number): number {
 }
 
 function captureCellsSnapshot(effect: PixelGridEffect) {
-  const buffer = (effect as unknown as { cellBuffer: PixelCellBuffer }).cellBuffer;
+  const buffer = (effect as unknown as { runtime: { getCellBufferForDebug(): PixelCellBuffer } }).runtime.getCellBufferForDebug();
   const sampleCount = Math.min(28, buffer.count);
   const sample = [];
   for (let i = 0; i < sampleCount; i++) {
@@ -43,7 +43,7 @@ function captureCellsSnapshot(effect: PixelGridEffect) {
       ox: round(buffer.offsetX[i]),
       oy: round(buffer.offsetY[i]),
       o: round(buffer.opacity[i]),
-      c: buffer.color[i]
+      c: buffer.colors.css[buffer.color[i]]
     });
   }
 

@@ -120,7 +120,7 @@ export function applyReactiveEffectsToCell(
   if (options.tintPalette.length > 0) {
     const normalized = Math.max(0, Math.min(0.999, strength));
     const colorIndex = Math.floor(normalized * options.tintPalette.length);
-    buffer.color[index] = options.tintPalette[colorIndex];
+    buffer.color[index] = buffer.colors.add(options.tintPalette[colorIndex]);
   }
 }
 

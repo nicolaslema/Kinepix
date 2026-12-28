@@ -1,7 +1,7 @@
 import { Entity, IRenderer, type EnginePointerSource } from "@kinepix/core";
-import { PixelCellBuffer } from "./pixel-grid/internal/cell-buffer";
 import {
   PixelGridConfig,
+  PixelGridEffectErrorEvent,
   PixelGridInfluenceOptions,
   PixelGridMaskErrorEvent,
   ResolvedPixelGridConfig
@@ -11,6 +11,7 @@ import {
   createPixelGridRuntimeController,
   PixelGridRuntimeController
 } from "./pixel-grid/internal/runtime-controller";
+import { PixelGridDrawer } from "./pixel-grid/drawer";
 import { prefersReducedMotion } from "../utils/reduced-motion";
 
 export interface PixelGridDebugSnapshot {
@@ -22,22 +23,26 @@ export interface PixelGridDebugSnapshot {
 
 export interface PixelGridEffectEvents {
   onMaskError?: (event: PixelGridMaskErrorEvent) => void;
+  /** The sequence arrived at another step. */
+  onMaskStep?: (stepIndex: number) => void;
+  /** One of `customEffects` failed. Without it, the error goes to the console. */
+  onEffectError?: (event: PixelGridEffectErrorEvent) => void;
+}
+
+function toPixels(value: number, name: string): number {
+  if (!Number.isFinite(value)) {
+    throw new Error(`PixelGridEffect ${name} must be a number of pixels, got ${value}.`);
+  }
+  return Math.max(1, Math.round(value));
 }
 
 export class PixelGridEffect extends Entity {
   private runtime: PixelGridRuntimeController;
-  private cellBuffer: PixelCellBuffer;
-  private readonly influenceOptions: PixelGridInfluenceOptions;
-  private readonly resolvedConfig: ResolvedPixelGridConfig;
-  /**
-   * `config` with the required scalars (colors/gap/expandEase/breathSpeed) replaced by
-   * their validated `resolvedConfig` values, so the runtime controller never has to
-   * re-validate them and can't be constructed from an invalid gap/colors even when
-   * this effect is built directly (bypassing @kinepix/react's own validation).
-   */
-  private readonly sanitizedConfig: PixelGridConfig;
-  private readonly reducedMotionActive: boolean;
+  private influenceOptions: PixelGridInfluenceOptions;
+  private reducedMotionActive = false;
   private readonly events: PixelGridEffectEvents;
+  private shownWarnings = new Set<string>();
+  private canvasBackground: string | null | undefined;
   private width: number;
   private height: number;
 
@@ -45,7 +50,7 @@ export class PixelGridEffect extends Entity {
     private engine: EnginePointerSource,
     width: number,
     height: number,
-    private config: PixelGridConfig,
+    config: PixelGridConfig,
     influenceOptions: PixelGridInfluenceOptions = {
       ripple: true,
       hover: true,
@@ -54,43 +59,54 @@ export class PixelGridEffect extends Entity {
     events: PixelGridEffectEvents = {}
   ) {
     super();
+    if (!engine?.mouse) {
+      throw new Error("PixelGridEffect needs an engine: an Engine, or an object with a mouse.");
+    }
+    if (typeof config !== "object" || config === null) {
+      throw new Error("PixelGridEffect needs a config object with colors, gap, expandEase and breathSpeed.");
+    }
     this.events = events;
 
     this.influenceOptions = { ...influenceOptions };
-    this.resolvedConfig = resolvePixelGridConfig(config);
-    this.emitConfigWarnings(this.resolvedConfig.warnings);
-    this.reducedMotionActive = this.resolvedConfig.respectReducedMotion && prefersReducedMotion();
-    if (this.reducedMotionActive) {
-      this.resolvedConfig.breathing.enabled = false;
-      this.resolvedConfig.hoverEffects.magnetic.enabled = false;
-      this.resolvedConfig.hoverEffects.jitter = 0;
-    }
-    this.sanitizedConfig = {
-      ...this.config,
-      colors: this.resolvedConfig.colors,
-      gap: this.resolvedConfig.gap,
-      expandEase: this.resolvedConfig.expandEase,
-      breathSpeed: this.resolvedConfig.breathSpeed
-    };
-    this.applyCanvasBackgroundFromConfig();
-    this.width = Math.max(1, Math.round(width));
-    this.height = Math.max(1, Math.round(height));
+    const resolvedConfig = this.resolveConfig(config);
+    this.width = toPixels(width, "width");
+    this.height = toPixels(height, "height");
     this.runtime = createPixelGridRuntimeController({
       engine: this.engine,
       width: this.width,
       height: this.height,
-      config: this.sanitizedConfig,
       influenceOptions: this.influenceOptions,
-      resolvedConfig: this.resolvedConfig,
-      onMaskError: this.events.onMaskError
+      resolvedConfig,
+      onMaskError: this.events.onMaskError,
+      onMaskStep: this.events.onMaskStep,
+      onEffectError: (name, reason) => {
+        const error = reason instanceof Error ? reason : new Error(String(reason));
+        if (this.events.onEffectError) this.events.onEffectError({ name, error });
+        else console.error(`[PixelGridEffect] The effect "${name}" failed and is off.`, error);
+      }
     });
     this.emitConfigWarnings(this.runtime.getWarnings());
-    this.cellBuffer = this.runtime.getCellBufferForDebug();
   }
 
-  private applyCanvasBackgroundFromConfig(): void {
-    if (this.config.canvasBackground === undefined) return;
-    this.engine.setClearColor?.(this.config.canvasBackground);
+  /** Validates the options and applies the ones that do not belong to the grid itself. */
+  private resolveConfig(config: PixelGridConfig): ResolvedPixelGridConfig {
+    const resolved = resolvePixelGridConfig(config);
+    this.emitConfigWarnings(resolved.warnings);
+    this.reducedMotionActive = resolved.respectReducedMotion && prefersReducedMotion();
+    if (this.reducedMotionActive) {
+      resolved.breathing.enabled = false;
+      resolved.hoverEffects.magnetic.enabled = false;
+      resolved.hoverEffects.jitter = 0;
+      resolved.depth.tilt = resolved.depth.sway = 0; // the relief stays, because it does not move
+      for (const { transition } of resolved.maskTimeline.steps) {
+        if (transition.mode === "travel") transition.mode = "fade";
+      }
+    }
+    if (config.canvasBackground !== undefined && config.canvasBackground !== this.canvasBackground) {
+      this.engine.setClearColor?.(config.canvasBackground);
+    }
+    this.canvasBackground = config.canvasBackground;
+    return resolved;
   }
 
   private emitConfigWarnings(warnings: string[]): void {
@@ -98,16 +114,48 @@ export class PixelGridEffect extends Entity {
     if (typeof console === "undefined" || typeof console.warn !== "function") return;
 
     for (const warning of warnings) {
+      if (this.shownWarnings.has(warning)) continue;
+      this.shownWarnings.add(warning);
       console.warn(`[PixelGridEffect] ${warning}`);
     }
   }
 
-  update(delta: number): void {
+  /**
+   * Changes the options without restarting. `config` replaces the previous one completely, as
+   * if it had been passed to the constructor; cells, ripples, noise and the mask sequence
+   * carry on where they were. Images load again only if their `src` changes.
+   */
+  setOptions(
+    config: PixelGridConfig,
+    influenceOptions: PixelGridInfluenceOptions = this.influenceOptions
+  ): void {
+    this.influenceOptions = { ...influenceOptions };
+    const resolvedConfig = this.resolveConfig(config);
+    this.runtime.setOptions(resolvedConfig, this.influenceOptions);
+    const gridWarnings = this.runtime.getWarnings();
+    this.emitConfigWarnings(gridWarnings);
+    // Forgets warnings that no longer apply, so they show again if the problem comes back.
+    this.shownWarnings = new Set([...resolvedConfig.warnings, ...gridWarnings]);
+  }
+
+  override update(delta: number): void {
     this.runtime.update(delta);
   }
 
-  render(renderer: IRenderer, alpha = 1): void {
+  override render(renderer: IRenderer, alpha = 1): void {
     this.runtime.render(renderer, alpha);
+  }
+
+  override getRenderVersion(): number | null {
+    return this.runtime.getRenderVersion();
+  }
+
+  /**
+   * Draws the cells with another backend, such as `createGridDrawer()` of `@kinepix/gpu`. Null
+   * goes back to Canvas 2D. The effect disposes the drawer when it is replaced or destroyed.
+   */
+  setDrawer(drawer: PixelGridDrawer | null): void {
+    this.runtime.setDrawer(drawer);
   }
 
   triggerRipple(x: number, y: number): void {
@@ -124,18 +172,17 @@ export class PixelGridEffect extends Entity {
    * breathing phase; masks, ripples and the mask timeline carry on where they were.
    */
   resize(width: number, height: number): void {
-    const nextWidth = Math.max(1, Math.round(width));
-    const nextHeight = Math.max(1, Math.round(height));
+    const nextWidth = toPixels(width, "width");
+    const nextHeight = toPixels(height, "height");
     if (nextWidth === this.width && nextHeight === this.height) return;
 
     this.width = nextWidth;
     this.height = nextHeight;
     this.runtime.resize(this.width, this.height);
     this.emitConfigWarnings(this.runtime.getWarnings());
-    this.cellBuffer = this.runtime.getCellBufferForDebug();
   }
 
-  onDestroy(): void {
+  override onDestroy(): void {
     this.runtime.destroy();
   }
 
@@ -149,6 +196,22 @@ export class PixelGridEffect extends Entity {
 
   pauseMaskTimeline(): void {
     this.runtime.pauseMaskTimeline();
+  }
+
+  /**
+   * Goes to a step of the sequence with the transition of the current step, or at once with
+   * `animate: false`. A sequence that was playing goes on from there, and one that was not stays.
+   */
+  goToMaskStep(stepIndex: number, { animate = true }: { animate?: boolean } = {}): void {
+    this.runtime.goToMaskStep(stepIndex, animate);
+  }
+
+  /**
+   * Stops the sequence at a position, in any direction: `0` is the first step, `1` the second
+   * one, and `0.5` is halfway through the transition between them. For example, with the scroll.
+   */
+  seekMaskTimeline(position: number): void {
+    this.runtime.seekMaskTimeline(position);
   }
 
   resetMaskTimeline(): void {

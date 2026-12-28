@@ -18,6 +18,10 @@ export class HoverInfluence implements Influence {
     void this.breathSpeed;
   }
 
+  getVersion(): number {
+    return 0; // only depends on the pointer
+  }
+
   isAlive(): boolean {
     return true;
   }
@@ -38,7 +42,8 @@ export class HoverInfluence implements Influence {
     y: number,
     maxSize: number
   ): number {
-    const { x: mx, y: my } = this.engine.mouse;
+    const { x: mx, y: my, inside } = this.engine.mouse;
+    if (!inside) return 0;
 
     const dx = x - mx;
     const dy = y - my;

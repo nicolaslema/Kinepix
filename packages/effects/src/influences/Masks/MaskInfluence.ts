@@ -1,4 +1,10 @@
-import { Influence, BlendMode } from "../Influence";
+import { Influence, BlendMode, nextInfluenceVersion } from "../Influence";
+
+/** Size of the grid a mask can fit into. */
+export interface MaskArea {
+  width: number;
+  height: number;
+}
 
 export abstract class MaskInfluence implements Influence {
   priority = 8;
@@ -19,16 +25,23 @@ export abstract class MaskInfluence implements Influence {
 
   protected buffer!: Float32Array;
 
+  /** For subclasses that only change on demand: they expose it as `getVersion`. */
+  protected version = nextInfluenceVersion();
+
+  protected touch(): void {
+    this.version = nextInfluenceVersion();
+  }
+
   constructor(
     protected centerX: number,
     protected centerY: number,
     protected strength: number = 1
   ) {}
 
-  // 🔥 UPDATE FINAL (no abstract)
+  // 🔥 Final update, not abstract
   update(delta: number): void {
     this.onUpdate(delta);
-    this.generateMask(); // siempre regeneramos
+    this.generateMask(); // always drawn again
   }
 
   protected abstract onUpdate(delta: number): void;
@@ -50,6 +63,7 @@ export abstract class MaskInfluence implements Influence {
   setCenter(x: number, y: number): void {
     this.centerX = x;
     this.centerY = y;
+    this.touch();
   }
 
   getBuffer(): Float32Array {

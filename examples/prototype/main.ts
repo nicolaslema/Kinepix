@@ -47,8 +47,8 @@ function showStats(field: PixelField): void {
   const { count, fps, scriptMs } = field.getStats();
   if (!fps) return;
   $("stat").innerHTML =
-    `<b>${count.toLocaleString("es-AR")}</b> píxeles, <b>${Math.round(fps)}</b> fps, ` +
-    `<b>${scriptMs.toFixed(1).replace(".", ",")} ms</b> de JavaScript por cuadro`;
+    `<b>${count.toLocaleString("en-US")}</b> pixels, <b>${Math.round(fps)}</b> fps, ` +
+    `<b>${scriptMs.toFixed(1)} ms</b> of JavaScript per frame`;
 }
 
 function listen(field: PixelField): void {
@@ -113,7 +113,7 @@ async function boot(): Promise<void> {
       background: "#15183f",
       progress: readProgress(),
       onQualityChange: (count) =>
-        say(`Ajusté la cantidad a ${count.toLocaleString("es-AR")} píxeles para mantener la fluidez en este equipo.`),
+        say(`The amount was set to ${count.toLocaleString("en-US")} pixels to keep it smooth on this device.`),
       onError: (error) => say(error.message)
     });
     syncScroll(field);

@@ -48,6 +48,14 @@ export class GlitchRgbSplitEffect implements PixelGridPostEffect {
     this.bursts.length = write;
   }
 
+  isIdle(): boolean {
+    return this.bursts.length === 0;
+  }
+
+  applyToTravelers(travelers: PixelCellBuffer): void {
+    this.apply(travelers);
+  }
+
   apply(buffer: PixelCellBuffer): void {
     if (this.bursts.length === 0 || buffer.count === 0) return;
 

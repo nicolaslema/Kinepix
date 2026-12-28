@@ -14,7 +14,7 @@ function run(command) {
 }
 
 function assertTarball(prefix) {
-  const file = readdirSync(outDir).find((name) => name.startsWith(prefix) && name.endsWith(".tgz"));
+  const file = readdirSync(outDir).find((name) => (prefix instanceof RegExp ? prefix.test(name) : name.startsWith(prefix)) && name.endsWith(".tgz"));
   if (!file) {
     throw new Error(`Missing tarball with prefix "${prefix}"`);
   }
@@ -26,13 +26,13 @@ function assertTarball(prefix) {
 }
 
 try {
-  run(`npm pack --pack-destination "${outDir}"`);
+  run(`npm pack --pack-destination "${outDir}" -w kinepix`);
   run(`npm pack --pack-destination "${outDir}" -w @kinepix/core`);
   run(`npm pack --pack-destination "${outDir}" -w @kinepix/effects`);
   run(`npm pack --pack-destination "${outDir}" -w @kinepix/gpu`);
   run(`npm pack --pack-destination "${outDir}" -w @kinepix/react`);
 
-  assertTarball("kinepix-");
+  assertTarball(/^kinepix-\d/);
   assertTarball("kinepix-core-");
   assertTarball("kinepix-effects-");
   assertTarball("kinepix-gpu-");

@@ -5,11 +5,11 @@ This document defines the publish order and release checks for the Kinepix monor
 ## 0. Prerequisites
 
 - Confirm repository metadata is correct:
-- root `package.json`
 - `packages/core/package.json`
 - `packages/effects/package.json`
 - `packages/gpu/package.json`
 - `packages/react/package.json`
+- `packages/kinepix/package.json`
 - Be authenticated in npm:
   - `npm whoami`
 - Ensure clean git state on your release branch.
@@ -24,9 +24,9 @@ npm run release:check
 
 This executes:
 - tests
-- full builds (root + workspace packages)
+- build of every package
 - typecheck
-- `"use client"` and `@kinepix/gpu` size checks
+- `"use client"` and package size checks
 - release docs version check (`CHANGELOG.md`, `MIGRATION.md`)
 - dry-run pack for:
   - `kinepix`
@@ -40,8 +40,10 @@ This executes:
 The GPU engine also needs Chrome (`CHROME_PATH` if it is not found):
 
 ```bash
-npm run parity -- --interaccion
+npm run parity -- --interaction
 npm run test:gpu
+npm run test:drawers
+npm run test:playground
 npm run smoke:next
 ```
 
@@ -70,20 +72,22 @@ Publish strictly in this order:
 1. `@kinepix/core`
 2. `@kinepix/effects`
 3. `@kinepix/gpu`
-4. `@kinepix/react`
-5. `kinepix` (aggregate compatibility package)
+4. `kinepix`
+5. `@kinepix/react`
 
 Reason:
 - `effects` depends on `core`.
 - `gpu` does not depend on the others; it goes here so that every release uses the same order.
-- `react` depends on `core` and `effects`.
-- aggregate package should be published last to avoid broken install windows.
+- `kinepix` depends on `core`, `effects` and `gpu`.
+- `react` depends on `kinepix`.
 
 ## 3. Versioning strategy
 
 - Stable releases -> `latest` tag.
 - Pre-releases -> `next` tag.
-- Use semver:
+- Every package has the same version. `npm run check:packages` fails otherwise.
+- Below 1.0, a `minor` can break the API and a `patch` cannot.
+- From 1.0 on, use semver:
   - `patch`: fixes, no API breaks
   - `minor`: additive features
   - `major`: breaking API changes
@@ -94,8 +98,8 @@ Reason:
 npm publish -w @kinepix/core --access public
 npm publish -w @kinepix/effects --access public
 npm publish -w @kinepix/gpu --access public
+npm publish -w kinepix --access public
 npm publish -w @kinepix/react --access public
-npm publish --access public
 ```
 
 For pre-release channel:
@@ -104,8 +108,8 @@ For pre-release channel:
 npm publish -w @kinepix/core --tag next --access public
 npm publish -w @kinepix/effects --tag next --access public
 npm publish -w @kinepix/gpu --tag next --access public
+npm publish -w kinepix --tag next --access public
 npm publish -w @kinepix/react --tag next --access public
-npm publish --tag next --access public
 ```
 
 ## 5. Post-release checklist

@@ -6,7 +6,7 @@ function formatDate(date = new Date()) {
 }
 
 const root = process.cwd();
-const packageJsonPath = resolve(root, "package.json");
+const packageJsonPath = resolve(root, "packages/core/package.json");
 const changelogPath = resolve(root, "CHANGELOG.md");
 const migrationPath = resolve(root, "MIGRATION.md");
 
@@ -53,7 +53,7 @@ if (!changelog.includes(changelogHeading)) {
 let migration = readFileSync(migrationPath, "utf8");
 const migrationVersionMarker = `v${version}`;
 if (!migration.includes(migrationVersionMarker) && !migration.includes(`[${version}]`)) {
-  const headerMarker = "This guide covers migration to the formal v1 stable baseline and the new package split.\n\n";
+  const headerMarker = "it helps if you used the repository before.\n\n";
   const updateBlock = [
     `## Update: Release ${migrationVersionMarker} (${today})`,
     "",

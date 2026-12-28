@@ -1,8 +1,13 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPixelField, type PixelField, type PixelFieldOptions, type Shape } from "@kinepix/gpu";
 
 /** A number, or a function or ref that is read on every frame without rendering React. */
-export type ProgressSource = number | (() => number) | RefObject<number>;
+export type ProgressSource = number | (() => number) | { readonly current: number };
+
+/** A ref for a canvas. Written out because `RefObject` means different things in the types of React 18 and 19. */
+export interface CanvasRef {
+  current: HTMLCanvasElement | null;
+}
 
 export interface UsePixelFieldOptions extends Omit<PixelFieldOptions, "canvas" | "random" | "progress"> {
   /** From 0 to `shapes.length - 1`. Default `0`. */
@@ -15,7 +20,7 @@ export interface UsePixelFieldOptions extends Omit<PixelFieldOptions, "canvas" |
 
 export interface UsePixelFieldResult {
   /** Attach it to a canvas whose size is set with CSS. */
-  canvasRef: RefObject<HTMLCanvasElement | null>;
+  canvasRef: CanvasRef;
   /** `null` until it is created. */
   field: PixelField | null;
   /** Why the field could not start, for example because WebGL2 is not available. */

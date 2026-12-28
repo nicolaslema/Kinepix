@@ -169,12 +169,28 @@ try {
 
 In React, use `fallback`. If an image fails later, `onError` is called and the previous shape stays. A lost graphics context is recovered automatically.
 
+## Drawing a `PixelGridEffect` with WebGL2
+
+```ts
+import { createGridDrawer } from "@kinepix/gpu";
+
+effect.setDrawer(createGridDrawer());
+```
+
+All the effects, masks and sequences work the same, because only the drawing changes. On a 1920 x 1080 canvas with 57,600 cells, drawing went from about 28 ms to 0.4 ms (Chrome, RTX 5080).
+
+- Canvas 2D takes over by itself when there is no WebGL2 or graphics card, while the context is lost, and when WebGL2 would not pay off: grids under 1500 cells (`minCells`), or browsers where copying the result is slow, like Firefox with few cells in view.
+- `drawer.getBackend()` tells what drew the last frame.
+- Every grid of the page shares one graphics context, so there is no limit on how many you use.
+- The effect frees the drawer when it is destroyed. `effect.setDrawer(null)` goes back to Canvas 2D.
+- A grid that is rotated or mirrored with the canvas transform is drawn with Canvas 2D.
+
 ## `PixelField` or `PixelGridEffect`?
 
 | | `PixelField` (`@kinepix/gpu`) | `PixelGridEffect` (`@kinepix/effects`, `@kinepix/react`) |
 |---|---|---|
 | Pixels | Travel in 3D from one shape to another | Stay in a grid and change size, color and offset |
-| Drawing | WebGL2 | Canvas 2D |
+| Drawing | WebGL2 | Canvas 2D, or WebGL2 with `createGridDrawer` |
 | Good for | Heroes, scroll stories, one main scene | Cards, buttons, light backgrounds, several per page |
 | Progress | Controlled by you, in both directions | Timeline with its own duration |
 | Without WebGL2 | Needs a fallback | Works |

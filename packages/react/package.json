@@ -1,6 +1,6 @@
 {
   "name": "@kinepix/react",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "React integration layer for Kinepix.",
   "license": "MIT",
   "repository": {
@@ -27,9 +27,14 @@
   "types": "dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.js"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
     }
   },
   "sideEffects": false,
@@ -37,12 +42,10 @@
     "dist"
   ],
   "dependencies": {
-    "@kinepix/core": "^1.0.0",
-    "@kinepix/effects": "^1.0.0"
+    "kinepix": "^0.1.0"
   },
   "peerDependencies": {
-    "react": "^18.0.0 || ^19.0.0",
-    "react-dom": "^18.0.0 || ^19.0.0"
+    "react": "^18.0.0 || ^19.0.0"
   },
   "publishConfig": {
     "access": "public"
