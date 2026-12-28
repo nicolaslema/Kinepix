@@ -1,0 +1,93 @@
+# Publishes the five packages to npm. It only runs by hand: Actions > Release > Run workflow.
+# There is no token: npm trusts this file (see RELEASE.md). Renaming it breaks that.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: next to try it first, latest for everyone
+        type: choice
+        options: [next, latest]
+        default: next
+      dry-run:
+        description: Only rehearse, without publishing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish To npm
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      # The tests are not repeated: this commit must have passed all of CI
+      - name: CI Passed On This Commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)
+          if [ "$passed" = 0 ]; then
+            echo "::error::CI has not passed on $GITHUB_SHA"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Publish
+        env:
+          TAG: ${{ inputs.tag }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: node scripts/release/publish.mjs --tag "$TAG" $DRY_RUN
+
+  github-release:
+    name: GitHub Release
+    needs: publish
+    if: ${{ !inputs.dry-run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Tag And Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=v$(jq -r .version packages/core/package.json)
+          if gh release view "$version" > /dev/null 2>&1; then
+            echo "$version already exists"
+            exit 0
+          fi
+          gh release create "$version" --target "$GITHUB_SHA" --title "$version" \
+            --notes "See [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$version/CHANGELOG.md)."

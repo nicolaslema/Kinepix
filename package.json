@@ -17,7 +17,7 @@
   "scripts": {
     "dev": "vite --config playground/vite.config.ts --open",
     "build": "npm run build -w @kinepix/core && npm run build -w @kinepix/effects && npm run build -w @kinepix/gpu && npm run build -w kinepix && npm run build -w @kinepix/react",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p examples/tsconfig.json && tsc --noEmit -p playground/tsconfig.json && tsc -p tsconfig.react18.json && node scripts/check-doc-examples.mjs && node scripts/options-reference.mjs --check",
+    "typecheck": "tsc --noEmit && npm run typecheck --workspaces && tsc --noEmit -p examples/tsconfig.json && tsc --noEmit -p playground/tsconfig.json && tsc -p tsconfig.react18.json && node scripts/check-doc-examples.mjs && node scripts/options-reference.mjs --check",
     "lint": "eslint \"packages/*/src/**/*.{ts,tsx}\" \"playground/**/*.{ts,tsx}\" \"examples/**/*.{ts,tsx}\" \"scripts/**/*.{mjs,cjs}\"",
     "format": "prettier --write \"packages/*/src/**/*.{ts,tsx}\" \"playground/**/*.{ts,tsx}\" \"scripts/**/*.{mjs,cjs}\"",
     "bench:pixelgrid": "npm run build && node scripts/bench/pixelgrid-bench.cjs --suite=all --runs=3",
@@ -47,6 +47,8 @@
     "check:performance": "node scripts/check-performance.mjs",
     "release:docs:prepare": "node scripts/release/prepare-release-docs.mjs",
     "release:docs:check": "node scripts/release/check-release-docs.mjs",
+    "release:version": "node scripts/release/set-version.mjs",
+    "release:publish": "node scripts/release/publish.mjs",
     "release:pack:verify": "node scripts/release/verify-packages.mjs",
     "pack:dry": "npm pack --dry-run --workspaces",
     "smoke:consumer": "node scripts/smoke-consumer.mjs",

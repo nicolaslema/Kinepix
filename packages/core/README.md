@@ -2,8 +2,6 @@
 
 The engine behind [Kinepix](../../README.md): a fixed-step loop, a scene, a Canvas 2D renderer, a camera and the pointer. No dependencies, about 5 KB.
 
-> **Not yet published to npm.** See [Local Usage](../../README.md#local-usage-before-publishing).
-
 Use it to draw your own entities, or to combine them with [`@kinepix/effects`](../effects/README.md). For a grid in a page, start with [`kinepix`](../kinepix/README.md), or [`@kinepix/react`](../react/README.md) in React.
 
 ## Install
