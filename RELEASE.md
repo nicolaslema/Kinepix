@@ -58,6 +58,6 @@ Once, in npmjs.com, for **each of the five packages**: Settings → Trusted publ
 | Environment name | empty |
 | Allowed actions | `npm publish` |
 
-**Do it when the next version is ready**: npm drops a new permission that is not used within 2 days. npm does not check the values when saving; a mistake only shows when publishing.
+**Do it when the next version is ready**: npm drops a new permission that is not used within 2 days. npm does not check the values when saving. The step "npm Trusts This Workflow" of the release does, also when rehearsing, and shows the answer of npm for each package.
 
 After the first release from GitHub, in Settings → Publishing access, choose "Require two-factor authentication and disallow tokens".
