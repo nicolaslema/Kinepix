@@ -10,8 +10,6 @@ No production dependencies. React is optional.
 npm install @kinepix/gpu
 ```
 
-Not on npm yet: see [Local Usage](../../README.md#local-usage-before-publishing) to try it from this repository.
-
 ## Minimal example
 
 ```ts

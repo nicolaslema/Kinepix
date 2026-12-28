@@ -2,7 +2,9 @@
 
 All notable changes to this project are documented in this file.
 
-## [Unreleased]
+## [0.1.0] - 2026-12-28
+
+The first version on npm. What follows is the work since Pixel Engine, its previous name.
 
 ### Renamed
 - The project is now **Kinepix**. Packages: `pixel-engine` → `kinepix`, `@pixel-engine/{core,effects,react}` → `@kinepix/{core,effects,react}`. Exports: `PixelEngine` → `Engine`, `usePixelEngine` → `useEngine`, and their derived types. There are no compatibility aliases because the old names were never published. Entries below keep the names in use at the time.
