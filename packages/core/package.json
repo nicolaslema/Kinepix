@@ -11,7 +11,7 @@
   "bugs": {
     "url": "https://github.com/nicolaslema/Kinepix/issues"
   },
-  "homepage": "https://github.com/nicolaslema/Kinepix/tree/main/packages/core",
+  "homepage": "https://kinepix-landing.vercel.app",
   "keywords": [
     "kinepix",
     "canvas",
