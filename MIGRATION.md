@@ -135,7 +135,3 @@ gridConfig: {
 
 - Removed the runtime-only `hoverEffects.radiusY`/`hoverEffects.shape` legacy-detection warnings. These fields were already removed from the public type in v1.0.20 (see below); the defensive `console.warn` shim for untyped/JS callers still passing them has now been removed as well. Passing them is simply a no-op (ignored), not an error.
 - No other public API changes. Mask id generation/resolution behavior is unchanged for typical usage (see `API.md`'s "Mask id resolution order" note); an internal duplicate-id bug that could silently disable an auto-derived mask timeline for hybrid `texts[]`/`images[]` input with more than one unlabeled mask of the same type was fixed — no consumer action needed.
-
----
-
-Older changes, from when the project was called Pixel Engine: see [its guide](Docs/history/MIGRATION-pixel-engine.md).

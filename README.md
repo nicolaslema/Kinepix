@@ -4,6 +4,8 @@
 
 # Kinepix
 
+**[Website](https://kinepix-landing.vercel.app)** · [Playground](https://kinepix-landing.vercel.app/playground) · [Components](https://kinepix-landing.vercel.app/components) · [Wiki](https://kinepix-landing.vercel.app/wiki/choosing)
+
 Interactive pixels for the web: a 2D grid engine for cards and backgrounds, and a WebGL2 field where the same pixels travel between shapes.
 
 Two ways to use it, both for React and for plain JavaScript:
@@ -114,7 +116,8 @@ See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
 
 ## Documentation Map
 
-- `@kinepix/react` guide: `packages/react/README.md`. Longer, in Spanish, from simple to advanced: `Docs/REACT.md`
+- Website, with demos and a wiki, in English and [Spanish](https://kinepix-landing.vercel.app/es): https://kinepix-landing.vercel.app
+- `@kinepix/react` guide: `packages/react/README.md`
 - `@kinepix/gpu` guide (shapes, scroll, React, performance, accessibility): `packages/gpu/README.md`
 - `kinepix` guide, without React: `packages/kinepix/README.md`
 - The engine by hand, and every option of the grid: `API.md`

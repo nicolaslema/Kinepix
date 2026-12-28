@@ -1,5 +1,7 @@
 # kinepix
 
+**[Website](https://kinepix-landing.vercel.app)** · [Playground](https://kinepix-landing.vercel.app/playground) · [Components](https://kinepix-landing.vercel.app/components) · [Wiki](https://kinepix-landing.vercel.app/wiki/choosing)
+
 An interactive grid of pixels for the web, with one call and no framework. It reacts to the pointer, sends ripples, draws texts and images, and turns one into another.
 
 In React, use [`@kinepix/react`](../react/README.md): it takes the same options as props. For pixels that travel in 3D between shapes, [`@kinepix/gpu`](../gpu/README.md).

@@ -1,5 +1,7 @@
 # @kinepix/react
 
+**[Website](https://kinepix-landing.vercel.app)** · [Playground](https://kinepix-landing.vercel.app/playground) · [Components](https://kinepix-landing.vercel.app/components) · [Wiki](https://kinepix-landing.vercel.app/wiki/choosing)
+
 An interactive grid of pixels for React. One component, `PixelGrid`, and one hook, `usePixelGrid`.
 
 ## Install
@@ -124,4 +126,4 @@ export function Custom() {
 
 `resolvePixelGridOptions(options)` gives the `config` and `influenceOptions` that `PixelGridEffect` takes.
 
-A longer guide, from simple to advanced, is in [`Docs/REACT.md`](../../Docs/REACT.md) (in Spanish).
+The [wiki](https://kinepix-landing.vercel.app/wiki/choosing) explains how each part works, in English and Spanish.
