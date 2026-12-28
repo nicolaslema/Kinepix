@@ -1,122 +1,61 @@
-# Release Workflow
+# Release
 
-This document defines the publish order and release checks for the Kinepix monorepo.
+The five packages always share one version and are published together, in this order: `@kinepix/core`, `@kinepix/effects`, `@kinepix/gpu`, `kinepix`, `@kinepix/react`. Each one goes after the ones it depends on. The runbook is `RELEASE_CHECKLIST.md`.
 
-## 0. Prerequisites
+## Versions and tags
 
-- Confirm repository metadata is correct:
-- `packages/core/package.json`
-- `packages/effects/package.json`
-- `packages/gpu/package.json`
-- `packages/react/package.json`
-- `packages/kinepix/package.json`
-- Be authenticated in npm:
-  - `npm whoami`
-- Ensure clean git state on your release branch.
+- Below 1.0, a `minor` can break the API and a `patch` cannot. From 1.0 on, semver.
+- `next` is for trying a version first, and `latest` is what `npm install` gives. A pre-release (`0.2.0-beta.1`) can only go to `next`.
+- npm also gives `latest` to the first version of a package, whatever its tag.
 
-## 1. Validate before publish
-
-Run from repo root:
+To move a version that is already published from `next` to `latest`, run this for each package:
 
 ```bash
-npm run release:check
+npm dist-tag add @kinepix/core@0.1.1 latest
 ```
 
-This executes:
-- tests
-- build of every package
-- typecheck
-- `"use client"` and package size checks
-- release docs version check (`CHANGELOG.md`, `MIGRATION.md`)
-- dry-run pack for:
-  - `kinepix`
-  - `@kinepix/core`
-  - `@kinepix/effects`
-  - `@kinepix/gpu`
-  - `@kinepix/react`
-- generated tarball verification (`npm pack` artifacts exist and are non-empty)
-- consumer smoke test from local tarballs (real install + import check)
-
-The GPU engine also needs Chrome (`CHROME_PATH` if it is not found):
+## Prepare a version
 
 ```bash
-npm run parity -- --interaction
-npm run test:gpu
-npm run test:drawers
-npm run test:playground
-npm run smoke:next
+npm run release:version -- 0.1.1   # the five packages, and what they need from each other
+npm run release:docs:prepare       # templates in CHANGELOG.md and MIGRATION.md, to fill in
+npm run release:check              # everything CI checks without a browser
 ```
 
-## 1.1 Optional docs scaffold automation
+Commit it and take it to `main`. CI has to pass there: the release does not start otherwise.
 
-Before finalizing release notes, you can scaffold docs entries automatically:
+## Publish from GitHub
+
+**Actions → Release → Run workflow**, on `main`. Choose the tag, and leave **Only rehearse** on the first time: it does everything except publishing. Then run it again with it off.
+
+It publishes with provenance (npm shows the commit each package comes from), and creates the tag and the release in GitHub. If a package fails halfway, run it again: the published ones are skipped.
+
+The workflow is `.github/workflows/release.yml`, and the work is in `scripts/release/publish.mjs`.
+
+## The first version, by hand
+
+npm sets up the permission of GitHub in the settings of each package, so the packages have to exist first. From a clean `main`, with two-factor authentication on in npm:
 
 ```bash
-npm run release:docs:prepare
+npm login
+npm run release:publish -- --tag next --dry-run
+npm run release:publish -- --tag next
 ```
 
-Or for a specific target version:
+Then run the Release workflow once, with **Only rehearse** off: as everything is already on npm, it only creates the tag and the release in GitHub.
 
-```bash
-npm run release:docs:prepare -- 1.0.13
-```
+## Give permission to GitHub
 
-This inserts templates (only if missing) in:
-- `CHANGELOG.md`
-- `MIGRATION.md`
+Once, in npmjs.com, for **each of the five packages**: Settings → Trusted publishing → GitHub Actions.
 
-## 2. Publish order
+| Field | Value |
+|---|---|
+| Organization or user | `nicolaslema` |
+| Repository | `Kinepix` |
+| Workflow filename | `release.yml` |
+| Environment name | empty |
+| Allowed actions | `npm publish` |
 
-Publish strictly in this order:
+**Do it when the next version is ready**: npm drops a new permission that is not used within 2 days. npm does not check the values when saving; a mistake only shows when publishing.
 
-1. `@kinepix/core`
-2. `@kinepix/effects`
-3. `@kinepix/gpu`
-4. `kinepix`
-5. `@kinepix/react`
-
-Reason:
-- `effects` depends on `core`.
-- `gpu` does not depend on the others; it goes here so that every release uses the same order.
-- `kinepix` depends on `core`, `effects` and `gpu`.
-- `react` depends on `kinepix`.
-
-## 3. Versioning strategy
-
-- Stable releases -> `latest` tag.
-- Pre-releases -> `next` tag.
-- Every package has the same version. `npm run check:packages` fails otherwise.
-- Below 1.0, a `minor` can break the API and a `patch` cannot.
-- From 1.0 on, use semver:
-  - `patch`: fixes, no API breaks
-  - `minor`: additive features
-  - `major`: breaking API changes
-
-## 4. Publish commands (example)
-
-```bash
-npm publish -w @kinepix/core --access public
-npm publish -w @kinepix/effects --access public
-npm publish -w @kinepix/gpu --access public
-npm publish -w kinepix --access public
-npm publish -w @kinepix/react --access public
-```
-
-For pre-release channel:
-
-```bash
-npm publish -w @kinepix/core --tag next --access public
-npm publish -w @kinepix/effects --tag next --access public
-npm publish -w @kinepix/gpu --tag next --access public
-npm publish -w kinepix --tag next --access public
-npm publish -w @kinepix/react --tag next --access public
-```
-
-## 5. Post-release checklist
-
-- Verify package pages in npm.
-- Smoke test installation in a clean React project.
-- Update `CHANGELOG.md`.
-- Update `MIGRATION.md` if API changed.
-
-For an actionable runbook, use: `RELEASE_CHECKLIST.md`.
+After the first release from GitHub, in Settings → Publishing access, choose "Require two-factor authentication and disallow tokens".

@@ -138,6 +138,7 @@ Nearly everything follows the same shape: a `*Options` (all-optional, user-facin
 - `Docs/REACT.md` — guide of `PixelGrid`, in Spanish; `packages/react/README.md` is the short one, in English.
 - `packages/gpu/README.md` — `@kinepix/gpu` guide, including when to use it instead of `PixelGridEffect`.
 - `CHANGELOG.md`, `RELEASE.md`, `RELEASE_CHECKLIST.md` — release notes and the exact publish order (`core` → `effects` → `gpu` → `kinepix` → `react`, enforced by dependency direction).
+- Publishing: `.github/workflows/release.yml` (by hand, npm trusted publishing: do not rename the file) runs `scripts/release/publish.mjs`. `npm run release:version -- <version>` sets the version of the five packages.
 - `BENCHMARKS.md` — benchmark suites and how to read results.
 
 ## Testing conventions
