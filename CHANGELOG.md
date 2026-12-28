@@ -2,10 +2,15 @@
 
 All notable changes to this project are documented in this file.
 
-## [Unreleased]
+## [0.1.1] - 2026-12-28
+
+The code is the same as in 0.1.0.
 
 ### Changed
 - The packages and their READMEs link to the website: https://kinepix-landing.vercel.app
+
+### Fixed
+- The README of `@kinepix/react` had a link to a guide that is no longer in the repository.
 
 ## [0.1.0] - 2026-12-28
 
