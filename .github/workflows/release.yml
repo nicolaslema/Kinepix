@@ -52,8 +52,11 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: 24
-          registry-url: https://registry.npmjs.org
           package-manager-cache: false
+
+      # Also when rehearsing: npm publish does not say why it has no permission
+      - name: npm Trusts This Workflow
+        run: node scripts/release/check-trust.mjs
 
       - name: Install
         run: npm ci
