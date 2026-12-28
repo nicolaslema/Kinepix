@@ -2,8 +2,6 @@
 
 An interactive grid of pixels for the web, with one call and no framework. It reacts to the pointer, sends ripples, draws texts and images, and turns one into another.
 
-> **Not yet published to npm.** See [Local Usage](../../README.md#local-usage-before-publishing).
-
 In React, use [`@kinepix/react`](../react/README.md): it takes the same options as props. For pixels that travel in 3D between shapes, [`@kinepix/gpu`](../gpu/README.md).
 
 ## Install

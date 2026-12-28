@@ -2,8 +2,6 @@
 
 An interactive grid of pixels for React. One component, `PixelGrid`, and one hook, `usePixelGrid`.
 
-> **Not yet published to npm.** See [Local Usage](../../README.md#local-usage-before-publishing).
-
 ## Install
 
 ```bash

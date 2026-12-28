@@ -26,11 +26,11 @@ npm install @kinepix/gpu     # PixelField, for React or not
 npm install kinepix          # the grid, without React
 ```
 
-**Not yet published to npm.** These packages aren't on the public npm registry yet — the commands above describe the intended install once they are. Until then, see "Local Usage (Before Publishing)" below for how to consume this repo from another project today.
+To try changes that are not on npm yet, see [Using a Local Build](#using-a-local-build).
 
-## Local Usage (Before Publishing)
+## Using a Local Build
 
-The fastest way to use this in another project right now is `npm pack` + installing the generated tarballs directly — no publishing, no registry required.
+Only to try this repository from another project before a release: pack it and install the files.
 
 ### 1. Build and pack
 
@@ -60,7 +60,7 @@ npm install react react-dom \
   /path/to/kinepix-react-0.1.0.tgz
 ```
 
-**Install all five in a single `npm install` command, not one at a time.** `@kinepix/react`'s `package.json` needs the others as regular `dependencies` — if you install only the React tarball by itself, npm falls back to resolving those from the public npm registry instead of using your local build. They have not been published there yet, so it would fail or, worse, pick up an unrelated package that uses the same name. Listing all the tarballs explicitly in one `npm install` call avoids this — npm resolves the internal `@kinepix/*` dependency links from what you gave it, not the registry.
+**Install all five in a single `npm install` command, not one at a time.** `@kinepix/react`'s `package.json` needs the others as regular `dependencies` — if you install only the React tarball by itself, npm takes those from the registry instead of your local build. Listing all the tarballs explicitly in one `npm install` call avoids this — npm resolves the internal `@kinepix/*` dependency links from what you gave it, not the registry.
 
 Without React? Drop the `react react-dom` and the React tarball from the command above.
 
@@ -157,7 +157,7 @@ See the [comparison](packages/gpu/README.md#pixelfield-or-pixelgrideffect).
 
 ## Project Status
 
-Ready to try, not published yet. Tested in Chrome, Firefox and WebKit. Safari and real phones are still to be tried.
+First versions, on npm. Below 1.0, a minor version can change the API; `MIGRATION.md` says how to update. Tested in Chrome, Firefox and WebKit. Safari and real phones are still to be tried.
 
 ## License
 
