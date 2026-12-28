@@ -1,5 +1,7 @@
 # @kinepix/core
 
+**[Website](https://kinepix-landing.vercel.app)** · [Playground](https://kinepix-landing.vercel.app/playground) · [Components](https://kinepix-landing.vercel.app/components) · [Wiki](https://kinepix-landing.vercel.app/wiki/choosing)
+
 The engine behind [Kinepix](../../README.md): a fixed-step loop, a scene, a Canvas 2D renderer, a camera and the pointer. No dependencies, about 5 KB.
 
 Use it to draw your own entities, or to combine them with [`@kinepix/effects`](../effects/README.md). For a grid in a page, start with [`kinepix`](../kinepix/README.md), or [`@kinepix/react`](../react/README.md) in React.

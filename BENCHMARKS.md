@@ -601,7 +601,7 @@ Comparison vs. the 2026-07-28b (Phase 3b.2) baseline, same methodology: both sta
 
 ### Targeted benchmark: `ripple-storm-dense-gap` (items 1.1 + 1.2 repro)
 
-Neither `classic` nor `stress` isolates the specific reported bug (gap≤3 with several large-radius ripples active simultaneously from rapid clicking), so a new scenario was added specifically for it — see `Docs/pixel-engine.md` Etapa 1 items 1.1/1.2 for the root-cause writeup (`RippleInfluence`'s square AABB grows to cover the whole grid while its actual ring stays thin, wasting `O(radius²)` work to find `O(radius·thickness)` useful cells — fixed via an optional `Influence.getRowRange()` per-row narrowing hook, implemented for `RippleInfluence` and used by both `InfluenceManager.apply()` and `reactive-effects.ts`'s `applyReactiveRipple()`).
+Neither `classic` nor `stress` isolates the specific reported bug (gap≤3 with several large-radius ripples active simultaneously from rapid clicking), so a new scenario was added specifically for it (`RippleInfluence`'s square AABB grows to cover the whole grid while its actual ring stays thin, wasting `O(radius²)` work to find `O(radius·thickness)` useful cells — fixed via an optional `Influence.getRowRange()` per-row narrowing hook, implemented for `RippleInfluence` and used by both `InfluenceManager.apply()` and `reactive-effects.ts`'s `applyReactiveRipple()`).
 
 Measurement command:
 

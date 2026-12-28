@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Changed
+- The packages and their READMEs link to the website: https://kinepix-landing.vercel.app
+
 ## [0.1.0] - 2026-12-28
 
 The first version on npm. What follows is the work since Pixel Engine, its previous name.
@@ -58,7 +63,7 @@ The first version on npm. What follows is the work since Pixel Engine, its previ
 - `Engine.removeEntity` also destroys the entity, which frees its resources. `removeEntity(entity, { keep: true })` keeps it to add it again. See `MIGRATION.md`.
 - **`@kinepix/react` was rewritten around one component, `PixelGrid`, and one hook, `usePixelGrid`.** Every feature is a prop that takes `true`, `false` or an object, the content goes inside, it fills its container, and changing a prop no longer restarts the grid. They replace `PixelGridCanvas`, `PixelCard`, `PixelSurface`, `PixelCanvas`, `usePixelGridEffect`, `useEngine` and their helpers. See `MIGRATION.md`.
 - `@kinepix/react` draws with WebGL2 when it pays off, so it now depends on `@kinepix/gpu`. It no longer needs `react-dom`.
-- `PixelGridEffect` computes a frame about three times faster, with the same result: noise is evaluated by column, cellular noise remembers its points, and per-frame resets work on whole arrays. See `Docs/RENDIMIENTO.md`.
+- `PixelGridEffect` computes a frame about three times faster, with the same result: noise is evaluated by column, cellular noise remembers its points, and per-frame resets work on whole arrays.
 - A grid at rest stops computing until the pointer, a ripple, an effect or an option changes it. It also stops drawing, with Canvas 2D and with WebGL2: the engine skips frames that would look the same.
 - Cells store colors as numbers (`ColorTable`). Any CSS color still works.
 - Options that are not finite numbers, unknown values of `mode`, `scope`, `triggerMode` and similar, and colors a canvas cannot draw now fall back with a warning instead of breaking the grid. A radius or thickness of `0` no longer spreads `NaN` through the cells.
@@ -74,7 +79,7 @@ The first version on npm. What follows is the work since Pixel Engine, its previ
 - `"travel"` transition for mask sequences: the lit pixels of one mask fly to the ones of the next and keep their colors. It works with hover, breathing and the post-effects, to and from steps with two masks, and with both drawings.
 - `fit` in text and image masks: the largest size that fits a share of the grid, also after a resize.
 - `Engine.redraw`, a third argument with the pixel ratio in `Engine.resize`, `InputSystem.setPointer`, and the `setStyle` option of `Canvas2DRenderer`.
-- `Docs/REACT.md`: guide from simple to advanced. `npm run typecheck` compiles its examples and those of the READMEs.
+- `npm run typecheck` compiles the examples of the READMEs.
 - `createGridDrawer` (`@kinepix/gpu`) and `PixelGridEffect.setDrawer`: draw the grid with WebGL2. Same picture, about 70 times faster with a graphics card, and Canvas 2D takes over whenever WebGL2 is not available or does not pay off.
 - `npm run test:drawers` compares both drawings on every grid scene of the playground, and `npm run bench:chrome -- --gpu` measures them.
 - `PixelGridEffect.setOptions(config, influenceOptions?)`: changes any option live, keeping cells, ripples, noise, effects and the mask sequence.
@@ -162,7 +167,6 @@ The first version on npm. What follows is the work since Pixel Engine, its previ
 
 ### Docs
 - `API.md`: documented mask id resolution order (plural array first, singular appended last); updated for the `performance.detail` rename.
-- `CLAUDE.md`: updated the effects-layer architecture and performance-notes sections to describe `PixelCellBuffer`/structure-of-arrays instead of the removed `PixelCell`/array-of-structs design and the removed dead `grid/` module.
 - `API.md`: documented that `magnetic` and `hoverEffects.mode: "reactive"` compose additively into the same offset — `reactive`'s own `displace` pushes cells away from the cursor independently of `magnetic`'s pull/push, so the two can visually cancel or muddy each other; use `mode: "classic"` (or `displace`/`jitter: 0`) to see magnetic in isolation. Added a matching inline hint in the React playground's Configurator (`playground/react/Configurator.tsx`), shown when magnetic is enabled alongside a nonzero `displace`/`jitter` in reactive mode.
 - `API.md`: new "`influenceOptions` reference" section clarifying exactly what `PixelGridInfluenceOptions`'s `ripple`/`hover`/`organic` flags each control, since they don't map 1:1 onto `gridConfig`'s per-effect `enabled` fields the way their flat, no-`enabled`-wrapper shape might suggest — `hover` has no `hoverEffects.enabled` counterpart at all (it's the sole switch), `ripple` is a broader master switch than `gridConfig.rippleEffects.enabled` (which only gates the automatic reactive-ripple-on-interaction pass, not manual `triggerRipple()` calls), and `organic` intentionally OR's with `gridConfig.organicNoise.enabled` (a deliberate design from the organic-noise work, not a duplicate to clean up). Investigated as part of auditing this API's shape consistency; found the actual behavior more nuanced than initially assumed, so documented the real relationships instead of a code change.
 - Full JSDoc pass on every public nested option type in `packages/react/src/types.ts` (`ScrollReactiveGridOptions`, `SectionTransitionOptions`, `ThemeSyncOptions`, `DebugHudOptions`, `SsrPlaceholderOptions`, `UsePixelEngineOptions`, `UsePixelGridEffectOptions`, `PixelGridCanvasProps`, mask input types, etc.) and `packages/effects/src/entities/pixel-grid/types.ts` (`HoverEffectsOptions`/`HoverMagneticOptions`, `RippleEffectsOptions`, `BreathingOptions`, `AutoMorphOptions`, `OrganicNoiseOptions`, the mask-timeline option types, `PerformanceOptions`, all 11 post-effect `*EffectOptions` types, `PixelGridConfig`, `PixelGridInfluenceOptions`, etc.) — defaults and behavior notes sourced from `normalizeConfig.ts`/the hook implementations, cross-referenced against `API.md` rather than duplicated prose. The V1 JSDoc pass (item 5.12) covered the 4 components and 2 main hooks but not the option types themselves, so IDE autocomplete previously gave no guidance beyond 1-2 levels of nesting (e.g. `gridConfig.hoverEffects.magnetic.strength` had zero doc comments along the way). `Resolved*` internal variants intentionally left undocumented — they mirror the corresponding `*Options` type's meaning and aren't something a consumer constructs by hand.
@@ -175,4 +179,4 @@ The first version on npm. What follows is the work since Pixel Engine, its previ
 
 ---
 
-Before the first release, the project was called Pixel Engine: see [its changelog](Docs/history/CHANGELOG-pixel-engine.md).
+Before the first release, the project was called Pixel Engine. Those versions were never published to npm.

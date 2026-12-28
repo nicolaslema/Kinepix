@@ -1,5 +1,7 @@
 # @kinepix/gpu
 
+**[Website](https://kinepix-landing.vercel.app)** · [Playground](https://kinepix-landing.vercel.app/playground) · [Components](https://kinepix-landing.vercel.app/components) · [Wiki](https://kinepix-landing.vercel.app/wiki/choosing)
+
 A field of pixels that travel between shapes, simulated and drawn on the GPU with WebGL2. The same pixels form a landscape, a title, a 3D object or your own image, and your code decides the progress: scroll, a timer or an animation library.
 
 No production dependencies. React is optional.

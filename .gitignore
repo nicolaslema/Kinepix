@@ -5,5 +5,7 @@ coverage
 
 # Local planning docs (keep in workspace, do not publish to GitHub)
 ROADMAP_INTEGRADO.md
+/Docs/
+/CLAUDE.md
 
 parity-out/

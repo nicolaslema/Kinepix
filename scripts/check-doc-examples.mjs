@@ -1,10 +1,11 @@
 // Compiles every ts and tsx example of the guides against the source of the packages, so that they
 // cannot get out of date. Runs as part of `npm run typecheck`.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
 
-const guides = ["Docs/REACT.md", "README.md", ...["core", "effects", "react", "kinepix"].map((name) => `packages/${name}/README.md`)];
+// Docs/ is not in the repository: its guide is only checked where it exists
+const guides = ["Docs/REACT.md", "README.md", ...["core", "effects", "react", "kinepix"].map((name) => `packages/${name}/README.md`)].filter((guide) => existsSync(guide));
 const { options } = ts.parseJsonConfigFileContent(ts.readConfigFile("tsconfig.json", ts.sys.readFile).config, ts.sys, process.cwd());
 
 const examples = new Map();
