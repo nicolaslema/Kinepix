@@ -30,6 +30,8 @@ Commit it and take it to `main`. CI has to pass there: the release does not star
 
 It publishes with provenance (npm shows the commit each package comes from), and creates the tag and the release in GitHub. If a package fails halfway, run it again: the published ones are skipped.
 
+npm can take some minutes to show a new version. Meanwhile, a new package gives a 404 or shows `0.0.0-stage`: wait, and do not publish again.
+
 The workflow is `.github/workflows/release.yml`, and the work is in `scripts/release/publish.mjs`.
 
 ## The first version, by hand
